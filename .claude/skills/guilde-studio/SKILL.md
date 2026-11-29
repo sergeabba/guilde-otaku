@@ -34,6 +34,7 @@ On garde de ces skills : le refus du générique, la rigueur des bords, le texte
 | Composant animé prêt à adapter | `motion-primitives` (interface) | `react-bits` (effets spectaculaires) |
 | Tester une interface jusqu'à la casser | `break-ui` | `guilde-qa` |
 | Plusieurs variantes à comparer | `prototype` (Emil) | |
+| Finitions (rayons, alignement optique, chiffres, appui, icônes) | `make-interfaces-feel-better` (bibliothèque) | `emil-design-eng` |
 | Retenir une correction de goût | `learn-taste` (vers `guilde-design` ou ce routeur) | |
 | Choisir une bibliothèque | `pick-ui-library` | ce routeur, section 4 |
 | Fighters : coups, équilibrage, test | `fighters-studio` | `game-feel`, `design-action-combat`, `game-dev-combat-animation` |

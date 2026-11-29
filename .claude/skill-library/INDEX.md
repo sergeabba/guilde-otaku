@@ -5,6 +5,9 @@ lire son `SKILL.md` avec l'outil Read, au chemin indiqué, puis suivre ses instr
 Le routeur `guilde-studio` dit lesquels servent à quoi.
 
 
+## make-interfaces-feel-better
+- `make-interfaces-feel-better/SKILL.md` (make-interfaces-feel-better) : Finitions d'interface (Jakub Krehel, MIT) : rayons concentriques, alignement optique, chiffres tabulaires, appui à 0,96, zones de toucher, icônes, retenue du mouvement. Arbitrage local dans `SOURCE.md` (nos traits d'encre et ombres dures restent la règle).
+
 ## emil
 
 - `emil/animate-expo/SKILL.md` (animate-expo) : Build animations in React Native and Expo, making the decisions in the order that determines whether they feel right — should it animate, which thread it runs on, which properties, spring or timing, h
