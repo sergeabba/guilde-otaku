@@ -9,6 +9,13 @@
 .pm-word { position: absolute; z-index: -2; left: -2vw; bottom: -4vh; margin: 0; font: 400 clamp(8rem, 24vw, 26rem)/.8 var(--gk-font-impact); text-transform: uppercase; color: transparent; -webkit-text-stroke: 2px rgba(255, 250, 240, .22); letter-spacing: -.02em; transform: rotate(-8deg); white-space: nowrap; }
 /* Sceau du grade de l'hôte, coupé par le bord, derrière le personnage. */
 .pm-seal { position: absolute; z-index: -2; left: 6vw; top: 8vh; width: min(70vh, 46vw) !important; height: auto !important; opacity: .9; rotate: -12deg; }
+/* DA v5 : cercle magique à la couleur de l'hôte, rōmaji du grade gravé dessous. */
+.pm-circle { display: block; aspect-ratio: 1; color: var(--pm-acc); filter: drop-shadow(4px 4px 0 var(--gu-ink)); }
+.pm-circle .cm { width: 100%; height: 100%; }
+.pm-circle .cm circle, .pm-circle .cm polygon { stroke-width: 1.3; }
+.pm-circle-name { position: absolute; left: 50%; bottom: -2%; translate: -50% 0; padding: 2px 12px; background: var(--pm-acc); color: var(--gu-ink); font: 900 italic clamp(.8rem, 1.2vw, 1rem) var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; rotate: 12deg; }
+@media (prefers-reduced-motion: no-preference) { .pm-circle .cm { animation: pm-spin 90s linear infinite; } }
+@keyframes pm-spin { to { rotate: 360deg; } }
 /* Personnage : traverse la bande et le mot, coupé par le bas de l'écran. */
 .pm-host { position: absolute; z-index: -1; left: 2vw; bottom: 0; width: 52vw; height: 96svh; }
 .pm-host img, .pm-echo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom center; }
@@ -32,7 +39,12 @@
 
 /* Entrées déstructurées : chacune sa place, sa taille, son angle. */
 .pm-menu ul { list-style: none; margin: 0; padding: 0; }
-.pm-menu li { position: absolute; z-index: 2; left: var(--x); top: var(--y); font-size: var(--s); rotate: var(--r); }
+/* Colonne en flux à droite du personnage : retraits et tailles variés, jamais de chevauchement.
+   La taille suit aussi la hauteur de l'écran pour que toutes les entrées tiennent. */
+.pm-menu { position: absolute; z-index: 2; right: clamp(16px, 4vw, 72px); top: clamp(118px, 19vh, 170px); bottom: clamp(14px, 3vh, 32px); width: min(46vw, 700px); }
+.pm-menu ul { height: 100%; display: flex; flex-direction: column; justify-content: space-evenly; align-items: flex-start; }
+.pm-menu li { position: relative; z-index: 2; margin-left: var(--x); max-width: calc(100% - var(--x)); font-size: min(var(--s), 4.9vh, 3.3vw); line-height: 1; white-space: nowrap; rotate: var(--r); }
+.pm-menu li.is-on { z-index: 3; }
 .pm-menu a { display: inline-flex; align-items: center; gap: .2em; color: inherit; text-decoration: none; }
 .pm-menu .lame-face { padding: .12em .45em .14em; }
 .pm-menu li:not(.is-on) .lame-face { background: transparent; color: var(--gu-white); -webkit-text-stroke: .045em var(--gu-ink); paint-order: stroke fill; text-shadow: .06em .06em 0 var(--gu-ink); }
@@ -61,8 +73,8 @@
   .pm-why { order: 5; }
   .pm-host.is-photo { width: 84%; height: auto; justify-self: center; }
   .pm-echo { translate: 14px -8px; }
-  .pm-menu { margin-top: -16px; position: relative; z-index: 3; }
-  .pm-menu ul { display: grid; gap: 6px; }
+  .pm-menu { margin-top: -16px; position: relative; z-index: 3; inset: auto; width: auto; }
+  .pm-menu ul { height: auto; display: grid; gap: 6px; }
   .pm-menu li { position: relative; left: auto; top: auto; font-size: clamp(1.4rem, 7.4vw, 2rem); rotate: -3deg; }
   .pm-menu li:nth-child(even) { margin-left: 8vw; }
   .pm-menu a { min-height: 48px; }

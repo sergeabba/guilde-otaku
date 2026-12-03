@@ -11,18 +11,20 @@ import type { ExploMember } from "../../../lib/explo-data";
 import type { V3Entry } from "../../../lib/home-v3";
 import Lame from "../guilde/Lame";
 import Sceau from "../guilde/Sceau";
+import CercleMagique, { RANK_POINTS } from "../guilde/CercleMagique";
 import Ransom from "../Ransom";
 import { rankRomaji, type Rank } from "../../config/ranks";
 import { useFace } from "../../../lib/face";
 import FaceToggle from "../FaceToggle";
 import "../../styles/pause-menu.css";
 
-// Places des entrées sur ordinateur (x, y en %, taille en rem, angle) : un escalier
-// volontairement irrégulier autour du personnage, jamais aligné.
-const SLOTS: [number, number, number, number][] = [
-  [56, 16, 4.6, -7], [66, 30, 3.3, -4], [52, 41, 2.6, -9], [70, 50, 3.8, -6],
-  [58, 62, 2.4, -3], [74, 69, 2.9, -8], [50, 76, 2.2, -5], [66, 84, 2.6, -10],
-];
+// Entrées sur ordinateur : un escalier irrégulier (retrait en %, taille en rem, angle) dans
+// une colonne en flux, si bien qu'aucune entrée ne peut en chevaucher une autre, quel que soit
+// leur nombre ou la largeur de l'écran. La première (l'annuaire) est la plus grande.
+const INDENT = [4, 22, 0, 28, 10, 26, 0, 18, 8, 30];
+const SIZE = [3.0, 2.4, 3.4, 2.3, 2.8, 2.2, 2.6];
+const ROT = [-7, -4, -9, -6, -3, -8, -5, -10];
+const slot = (i: number): [number, number, number] => [INDENT[i % INDENT.length], i === 0 ? 4.2 : SIZE[(i - 1) % SIZE.length], ROT[i % ROT.length]];
 
 function Host({ m }: { m: ExploMember }) {
   const face = useFace();
@@ -49,7 +51,8 @@ export default function PauseMenu({ members, entries, date, week, count, ranks }
     <section className="pm" style={{ "--pm-acc": host.accent } as React.CSSProperties} aria-label="Accueil de la Guilde">
       <div className="pm-band" aria-hidden="true" />
       <p className="pm-word" aria-hidden="true">Nakama</p>
-      <Sceau className="pm-seal" rank={host.rank} text={rankRomaji[host.rank as Rank]} tone="rank" accent={host.accent} size="100%" />
+      {/* Cercle magique du grade de l'hôte (DA v5) : la signature magique derrière le personnage. */}
+      <span className="pm-seal pm-circle" aria-hidden="true"><CercleMagique points={RANK_POINTS[host.rank] ?? 6} seed={host.id} /><span className="pm-circle-name">{rankRomaji[host.rank as Rank]}</span></span>
       <Host m={host} />
 
       {/* Bloc date : repère permanent, toujours au même endroit. */}
@@ -64,9 +67,9 @@ export default function PauseMenu({ members, entries, date, week, count, ranks }
       <nav className="pm-menu" aria-label="Entrées de la Guilde">
         <ul>
           {entries.map((x, i) => {
-            const [l, t, size, rot] = SLOTS[i % SLOTS.length];
+            const [indent, size, rot] = slot(i);
             return (
-              <li key={x.id} className={i === cur ? "is-on" : ""} style={{ "--x": `${l}%`, "--y": `${t}%`, "--s": `${size}rem`, "--r": `${rot}deg` } as React.CSSProperties}>
+              <li key={x.id} className={i === cur ? "is-on" : ""} style={{ "--x": `${indent}%`, "--s": `${size}rem`, "--r": `${rot}deg`, "--i": i } as React.CSSProperties}>
                 <a href={x.href} onMouseEnter={() => setCur(i)} onFocus={() => setCur(i)} aria-describedby={i === cur ? "pm-why" : undefined}>
                   <Sceau className="pm-item-seal" rubric={x.rubric} tone={i === cur ? "red" : "paper"} size="1.25em" />
                   <Lame tone={i === cur ? "paper" : "ink"} shadow={i === cur ? "red" : "none"} seed={x.id} tilt={0}>{x.label}</Lame>
