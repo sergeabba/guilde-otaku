@@ -1,0 +1,71 @@
+/* ═══ CARTE DE MAGE (annuaire) : arcane de Persona × carte de membre de guilde ═══════
+   Lecture de la carte, de gauche à droite : bande d'arcane (numéro gravé en haut, grade
+   à la verticale), fenêtre en arche où le mage apparaît devant son cercle magique, plaque
+   du nom en lame noire, marque de guilde tamponnée. Trois tenues de cadre selon le rang :
+   or (fondation, monarques), astre (ordre céleste, revenants), brume (fantômes) ; les
+   autres grades portent la tenue « mage ». Le visage n'est jamais couvert : le numéro vit
+   dans la bande, hors de l'arche. */
+.mc.is-mage {
+  --mc-paper: #fff8ea; --mc-ink: #0d0c10; --mc-frame: var(--mc-ink);
+  aspect-ratio: 5 / 8; overflow: visible; isolation: isolate;
+  background: var(--mc-paper); border: 3px solid var(--mc-frame);
+  box-shadow: 6px 6px 0 var(--mc-ink); rotate: calc((var(--i) % 3 - 1) * .7deg);
+  transition: rotate 240ms cubic-bezier(.2, 1.4, .4, 1), translate 240ms cubic-bezier(.2, 1.4, .4, 1), box-shadow 240ms ease;
+}
+/* Papier : fibres et légère vignette (matière, pas un dégradé décoratif). */
+.mc.is-mage::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.6), transparent 60%), repeating-linear-gradient(96deg, rgba(120, 90, 40, .05) 0 1px, transparent 1px 7px); }
+
+/* Fenêtre en arche, champ à la couleur du grade, cercle magique. */
+.mc.is-mage .mc-field { position: absolute; inset: 7% 7% 23% 19%; overflow: hidden; border: 2.5px solid var(--mc-ink); border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rk) 55%, #fff) 0 18%, var(--rk) 60%, color-mix(in srgb, var(--rk) 60%, #000) 100%); }
+.mc.is-mage .mc-circle { position: absolute; left: 50%; top: 40%; width: 128%; aspect-ratio: 1; translate: -50% -50%; rotate: var(--spin); color: rgba(255,255,255,.55); transition: rotate 1.2s cubic-bezier(.2, .8, .2, 1), color 300ms ease; }
+.mc.is-mage .mc-media { inset: 7% 7% 23% 19%; overflow: hidden; border-radius: 50% 50% 0 0 / 30% 30% 0 0; }
+.mc.is-mage .mc-media img { object-position: 50% 15%; }
+/* Avec détourage : même cadrage pour tous (largeur pleine, tête en haut), cheveux qui
+   dépassent de l'arche. Le recadrage individuel de l'admin (animeFocus) s'applique. */
+/* Découpe en arche légèrement plus haute que la fenêtre : les cheveux dépassent, mais un
+   détourage plein cadre ne sort jamais en rectangle. */
+.mc.is-mage.has-cut .mc-media { overflow: visible; inset: 0 7% 23% 19%; border-radius: 0; }
+.mc.is-mage .mc-cut { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; translate: none; object-fit: cover; object-position: 50% 0%; clip-path: inset(0 round 50% 50% 0 0 / 27% 27% 0 0);
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 1px var(--mc-ink)); transition: translate 260ms cubic-bezier(.2, 1.4, .4, 1); }
+
+/* Bande d'arcane (gauche). */
+.mc.is-mage .mc-band { position: absolute; z-index: 3; left: 0; top: 0; bottom: 23%; width: 17%; display: grid; grid-template-rows: auto 1fr; justify-items: center; background: var(--mc-ink); color: var(--mc-paper); border-right: 2.5px solid var(--mc-ink); }
+.mc.is-mage .mc-no { position: static; translate: none; display: block; padding: 6px 0 4px; width: 100%; text-align: center; background: var(--rk); color: var(--rk-on, #0d0c10); font: 400 max(.78rem, min(clamp(.85rem, 2.2vw, 1.1rem), calc(3.3rem / var(--len, 2))))/1 var(--gk-font-impact); letter-spacing: -.01em; white-space: nowrap; -webkit-text-stroke: 0; }
+.mc.is-mage .mc-rank { position: static; rotate: 0deg; writing-mode: vertical-rl; transform: rotate(180deg); align-self: center; padding: 6px 0; background: none; border: 0; box-shadow: none; color: var(--mc-paper); font: 800 clamp(.6rem, 1.6vw, .74rem)/1 var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; overflow: hidden; max-height: 100%; }
+
+/* Plaque du nom : voix Persona (condensé italique), lame noire inclinée, ombre au grade. */
+.mc.is-mage .mc-plate { left: 4%; right: 4%; bottom: 3.5%; z-index: 4; display: grid; justify-items: start; gap: 3px; }
+.mc.is-mage .mc-name { max-width: 100%; padding: 4px 12px 3px 9px; background: var(--mc-ink); color: #fff; clip-path: polygon(0 4%, 100% 0, 97% 100%, 2% 96%); font: 900 italic clamp(.92rem, 2.6vw, 1.18rem)/1.05 var(--gk-font-title); letter-spacing: .01em; text-transform: uppercase; filter: drop-shadow(3px 3px 0 var(--rk)); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
+.mc.is-mage .mc-meta { justify-content: flex-start; padding-left: 4px; color: #4c463e; font: 600 .74rem var(--gk-font-body); }
+.mc.is-mage .mc-badge { position: absolute; top: auto; bottom: calc(100% + 4px); left: 0; translate: none; max-width: 100%; }
+
+/* Marque de guilde. */
+.mc.is-mage .mc-mark { position: absolute; z-index: 4; right: 3%; bottom: 7%; width: clamp(26px, 13%, 40px); aspect-ratio: 1; color: var(--rk); filter: drop-shadow(1px 1px 0 var(--mc-ink)) drop-shadow(-1px -1px 0 var(--mc-ink)); rotate: -10deg; }
+
+/* Tenues de cadre selon le rang. Toutes : filet intérieur et ombre dure à la couleur du grade
+   (sur le fond de nuit, une ombre d'encre disparaîtrait). */
+.mc.is-mage { box-shadow: 6px 6px 0 color-mix(in srgb, var(--rk) 70%, #000); }
+.mc.is-mage::after { content: ""; position: absolute; inset: 4px; z-index: 5; pointer-events: none; border: 1.5px solid color-mix(in srgb, var(--rk) 75%, transparent); }
+html[data-theme="light"] .mc.is-mage:not(.t-or) { box-shadow: 6px 6px 0 var(--mc-ink); }
+.mc.is-mage.t-or { --mc-frame: #b88a1e; box-shadow: 0 0 0 3px var(--mc-ink), 6px 6px 0 3px var(--mc-ink); }
+.mc.is-mage.t-or::after { border-color: #e9c46a; }
+.mc.is-mage.t-or .mc-band { background: linear-gradient(#2a1d05, var(--mc-ink)); }
+.mc.is-mage.t-astre .mc-field::after { content: ""; position: absolute; inset: 0; background: radial-gradient(1.2px 1.2px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), radial-gradient(1.4px 1.4px at 80% 60%, #fff, transparent), radial-gradient(1px 1px at 35% 70%, #fff, transparent); }
+.mc.is-mage.t-brume { --mc-paper: #f1efea; }
+.mc.is-mage.t-brume .mc-field { filter: saturate(.55); }
+.mc.is-mage.t-brume .mc-media img { filter: grayscale(.35); }
+
+/* Sélection : la carte se lève, le cercle tourne et s'allume. */
+@media (hover: hover) {
+  .mc.is-mage:hover { rotate: 0deg; translate: 0 -8px; box-shadow: 10px 12px 0 color-mix(in srgb, var(--rk) 70%, #000); }
+  .mc.is-mage.t-or:hover { box-shadow: 0 0 0 3px var(--mc-ink), 10px 12px 0 3px var(--mc-ink); }
+  .mc.is-mage:hover .mc-circle { rotate: calc(var(--spin) + 60deg); color: rgba(255,255,255,.9); }
+  .mc.is-mage.has-cut:hover .mc-cut { translate: 0 -4%; }
+}
+.mc.is-mage:focus-visible { outline: 3px solid var(--rk); outline-offset: 5px; }
+.mc.is-mage:focus-visible .mc-circle { color: rgba(255,255,255,.9); }
+@media (prefers-reduced-motion: reduce) { .mc.is-mage, .mc.is-mage .mc-circle, .mc.is-mage .mc-cut { transition: none; } }
+/* Anciennes pièces de l'arcane devenues inutiles. */
+.mc.is-mage .mc-seal, .mc.is-mage .mc-tone { display: none; }

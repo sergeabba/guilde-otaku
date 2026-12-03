@@ -5,6 +5,8 @@
 :root {
   --gu-night: #0b0a12; --gu-ink: #0d0c10; --gu-paper: #f2eadb; --gu-white: #fffaf0;
   --gu-red: #c8102e; --gu-gold: #e9c46a; --gu-gold-deep: #9a7428;
+  /* DA v5 : chaleur de guilde (fêtes, accueil, cérémonies), jamais en dégradé plein écran. */
+  --gk-warm-ember: #ff7a3d; --gk-warm-amber: #f5b544; --gk-warm-lantern: #ffe1a3; --gu-paper-warm: #fff8ea; --gu-gold-frame: #b88a1e;
   --gu-ease-snap: cubic-bezier(.2, 1.4, .4, 1);
   --gu-ease-cut: cubic-bezier(.8, 0, .2, 1);
   --gu-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27220%27%20height%3D%27220%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.85%27%20numOctaves%3D%272%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%20.22%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E");
@@ -75,23 +77,11 @@ a.lame:active .lame-shadow, button.lame:active .lame-shadow { translate: .05em .
 @media (max-width: 699px) { .gu-scene.is-clip { --gu-cut: 6vw; } }
 .hm-arcanes { padding-block: 4vw 6vw !important; background: var(--gu-night) !important; }
 
-/* ── Marque de rubrique : grand sceau placé selon la rubrique, étiquette en lame ── */
+/* ── Marque de rubrique : petit sceau et étiquette en lame (v5 : plus de filigrane) ── */
 .rm-tag { position: relative; z-index: 1; margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 1rem; }
 .rm-tag .lame { --gu-acc: var(--gk-accent, var(--gu-red)); }
 .rm-no { margin-right: .5em; padding-right: .5em; border-right: 2px solid currentColor; font-style: normal; }
 .rm-romaji { font: 700 italic .9rem var(--gk-font-ui); letter-spacing: .12em; color: var(--gk-faint, currentColor); }
-.rm-big { position: absolute; z-index: -1; pointer-events: none; width: clamp(220px, 34vw, 460px); aspect-ratio: 1; opacity: .16; right: -4%; top: -14%; rotate: -12deg; }
-.rm-big .sceau { width: 100%; height: 100%; }
-/* Chaque rubrique place son emblème autrement (composition propre). */
-.rm-big.rm-birthdays { right: 2%; top: -30%; rotate: 8deg; opacity: .2; }
-.rm-big.rm-jeux { left: auto; right: -8%; top: 10%; rotate: 18deg; width: clamp(260px, 40vw, 560px); }
-.rm-big.rm-bibliotheque { right: 18%; top: -40%; rotate: -4deg; opacity: .12; }
-.rm-big.rm-atelier { right: -10%; top: -6%; rotate: -24deg; }
-.rm-big.rm-bons-plans { right: 4%; top: 6%; rotate: 30deg; width: clamp(180px, 26vw, 360px); }
-.rm-big.rm-calendrier { right: -2%; top: -50%; rotate: 0deg; opacity: .14; }
-.rm-big.rm-wanted { right: auto; left: 52%; top: -10%; opacity: .1; }
-.rm-big.rm-teams { right: -6%; top: 0; opacity: .14; }
-@media (max-width: 699px) { .rm-big { width: 70vw; right: -20%; top: -6%; opacity: .1; } }
 :is(.gk-hero, .bb-masthead, .cal-head, .tm-hero, .wt-hero) { overflow-x: clip; }
 
 /* ── Filtres, onglets, sélecteurs : la voix des lames partout ───────────────────

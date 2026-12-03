@@ -5,9 +5,27 @@ description: Système visuel et règles de contenu de Guilde Otaku (tokens gk-*,
 
 # Guilde Otaku : système visuel
 
+**DA v5 « La Guilde des mages » (Persona × Fairy Tail)** : bible complète dans `DESIGN.md`,
+planche vivante sur `/specimens` (vrais composants, vrais membres). Lire DESIGN.md avant
+toute page ou composant visuel.
+
 Esthétique « shōnen / manga » : traits francs, ombres dures décalées, jamais de halo
 flou sur les cartes, italique condensé en majuscules pour l'interface, couleur
 d'accent = couleur du rang du membre.
+
+## DA v5 en bref
+
+- Signatures, par ordre : lame (`guilde/Lame`), cercle magique (`guilde/CercleMagique`,
+  branches `RANK_POINTS`), marque de guilde (`RANK_GLYPHS`, pleine, couleur du grade),
+  sceau opaque (un par écran), phylactère, ornement.
+- **Interdit** : grand sceau transparent en filigrane (l'ancien `.rm-big` est supprimé),
+  numéro ou badge sur un visage, particules à la place d'une composition, dégradé décoratif.
+- Carte de membre = carte de mage (`MemberCard`, `app/styles/mage-card.css`, base dans
+  `arcane-card.css`) : tenues `t-or` / `t-astre` / `t-brume` / `t-mage` selon le grade.
+- Chaleur : `--gk-warm-ember`, `--gk-warm-amber`, `--gk-warm-lantern`, `--gu-paper-warm`,
+  `--gu-gold-frame` (fêtes, accueil, cérémonies ; jamais en fond dégradé).
+- Portraits : recadrage `extras.animeFocus` / `photoFocus` via `objectPosition()` ; un
+  détourage plein cadre reste dans l'arche, jamais en rectangle qui dépasse.
 
 ## Où sont les choses
 

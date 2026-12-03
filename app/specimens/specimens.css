@@ -1,0 +1,60 @@
+/* Planche de spécimens (DA v5). Papier chaud sur nuit, sections numérotées comme un sommaire. */
+.sp { padding: clamp(20px, 5vw, 64px) clamp(16px, 5vw, 72px) 120px; max-width: 1280px; margin: 0 auto; color: var(--gk-text); }
+.sp-head { position: relative; padding-bottom: 28px; border-bottom: 3px solid currentColor; }
+.sp-kicker { margin: 0 0 6px; font: 800 .82rem var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gu-gold); }
+.sp-title { margin: 0; font: 900 italic clamp(2.6rem, 9vw, 6rem)/.9 var(--gk-font-title); text-transform: uppercase; letter-spacing: -.01em; }
+.sp-lede { max-width: 60ch; margin: 14px 0 0; font: 400 1.05rem/1.55 var(--gk-font-body); color: var(--gk-dim); }
+.sp-sec { padding-block: clamp(32px, 6vw, 64px); border-bottom: 1.5px solid var(--gk-rule); }
+.sp-h2 { display: flex; align-items: baseline; gap: 14px; margin: 0 0 22px; font: 900 italic clamp(1.6rem, 4vw, 2.4rem)/1 var(--gk-font-title); text-transform: uppercase; }
+.sp-h2 span { font: 400 1em/1 var(--gk-font-impact); font-style: normal; color: var(--gu-red); }
+.sp-h3 { margin: 32px 0 14px; font: 800 1rem var(--gk-font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.sp-note { max-width: 62ch; margin: -8px 0 22px; color: var(--gk-dim); font: 400 .98rem/1.5 var(--gk-font-body); }
+
+.sp-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.sp-fig { margin: 0; display: grid; gap: 10px; }
+.sp-fig figcaption { font: 400 .92rem/1.45 var(--gk-font-body); color: var(--gk-dim); }
+.sp-fig figcaption b { display: block; color: var(--gk-text); font: 900 italic 1.05rem var(--gk-font-title); text-transform: uppercase; }
+.sp-stage { display: grid; place-items: center; aspect-ratio: 4 / 3; border: 2.5px solid #0d0c10; box-shadow: 5px 5px 0 #0d0c10; font: 900 italic 1.1rem var(--gk-font-title); text-transform: uppercase; }
+.sp-stage.is-ink { background: #0d0c10; color: #fff8ea; border-color: #fff8ea33; }
+.sp-stage.is-paper { background: #fff8ea; color: #0d0c10; }
+.sp-stage.is-circle { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--rk) 55%, #fff) 0 16%, var(--rk) 60%, color-mix(in srgb, var(--rk) 60%, #000)); color: rgba(255,255,255,.75); overflow: hidden; }
+.sp-circle { width: 86%; aspect-ratio: 1; }
+@media (prefers-reduced-motion: no-preference) { .sp-circle { animation: sp-spin 40s linear infinite; } }
+@keyframes sp-spin { to { rotate: 360deg; } }
+.sp-mark { width: 40%; filter: drop-shadow(2px 2px 0 #0d0c10) drop-shadow(-1px -1px 0 #0d0c10); rotate: -10deg; }
+
+.sp-type { list-style: none; margin: 0; padding: 0; display: grid; }
+.sp-type li { display: grid; grid-template-columns: 7.5rem 1fr; align-items: baseline; gap: 16px; padding: 14px 0; border-top: 1px solid var(--gk-rule); }
+.sp-type-role { font: 700 .82rem var(--gk-font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--gk-faint); }
+.sp-t-affiche { font: 900 italic clamp(1.8rem, 5vw, 3rem)/1 var(--gk-font-title); text-transform: uppercase; }
+.sp-t-impact { font: 400 clamp(2rem, 6vw, 3.4rem)/1 var(--gk-font-impact); }
+.sp-t-prestige { font: 600 clamp(1.4rem, 4vw, 2.2rem)/1.1 "Cinzel", "Cinzel Decorative", Georgia, serif; letter-spacing: .06em; }
+.sp-t-recit { font: italic 400 clamp(1.15rem, 2.6vw, 1.45rem)/1.4 var(--gk-font-story, "Fraunces Variable", Georgia, serif); }
+.sp-t-lecture { font: 400 1rem/1.5 var(--gk-font-body); }
+.sp-t-main { font: 600 clamp(1.6rem, 4vw, 2.2rem)/1 var(--gk-font-hand); color: var(--gk-warm-ember); }
+@media (max-width: 560px) { .sp-type li { grid-template-columns: 1fr; gap: 4px; } }
+
+.sp-swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.sp-swatches li { display: grid; gap: 2px; font: 400 .85rem var(--gk-font-body); }
+.sp-sw { height: 64px; border: 2px solid #0d0c10; box-shadow: 4px 4px 0 #0d0c10; margin-bottom: 8px; }
+.sp-swatches b, .sp-ranks b { font: 900 italic 1rem var(--gk-font-title); text-transform: uppercase; }
+.sp code { font: 500 .8rem/1.3 ui-monospace, monospace; color: var(--gk-dim); }
+.sp small { color: var(--gk-dim); font-size: .82rem; }
+
+.sp-ranks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.sp-ranks li { position: relative; display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto auto; column-gap: 12px; align-items: center; padding: 12px; background: #fff8ea; color: #0d0c10; border: 2.5px solid #0d0c10; border-left: 10px solid var(--rk); box-shadow: 4px 4px 0 #0d0c10; overflow: hidden; }
+.sp-ranks li small, .sp-ranks li code { color: #4c463e; }
+.sp-rank-circle { grid-row: 1 / 4; width: 56px; aspect-ratio: 1; border-radius: 50%; background: var(--rk); color: rgba(255,255,255,.8); display: grid; }
+.sp-rank-mark { position: absolute; right: 10px; top: 10px; width: 28px; color: var(--rk); filter: drop-shadow(1px 1px 0 #0d0c10) drop-shadow(-1px -1px 0 #0d0c10); }
+
+.sp-cardrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 30px 22px; padding-top: 18px; }
+@media (max-width: 560px) { .sp-cardrow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; } }
+
+.sp-rubrics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sp-rubrics li { display: grid; gap: 2px; padding: 12px; border: 2px solid var(--gk-border, currentColor); }
+.sp-rubrics svg { width: 40px; color: var(--gk-text); margin-bottom: 6px; }
+.sp-rubrics b { font: 900 italic 1rem var(--gk-font-title); text-transform: uppercase; }
+.sp { --sp-tile: var(--gk-bg); }
+
+.sp-donts { margin: 0; padding: 0 0 0 1.2em; display: grid; gap: 8px; font: 400 1rem/1.5 var(--gk-font-body); }
+.sp-donts li::marker { content: "✕  "; color: var(--gu-red); font-weight: 900; }

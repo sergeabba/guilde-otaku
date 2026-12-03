@@ -170,54 +170,7 @@
 @media (min-width: 900px)  { .hm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 1180px) { .hm-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
-/* Fiche membre : une case, un portrait, un cartouche */
-.mc {
-  position: relative; display: block; width: 100%;
-  aspect-ratio: 3 / 4.1;
-  background: var(--gk-surface-2);
-  border: var(--gk-stroke) solid var(--gk-border);
-  box-shadow: 4px 4px 0 var(--gk-panel-shadow);
-  overflow: hidden; cursor: pointer; padding: 0; text-align: left; color: inherit;
-  transition: transform var(--gk-fast) var(--gk-ease), box-shadow var(--gk-fast) var(--gk-ease);
-}
-.mc-media { position: absolute; inset: 0; }
-.mc-media img { object-fit: cover; object-position: top; transition: transform 500ms var(--gk-ease); }
-.mc-media.is-swap { animation: gk-wipe 420ms var(--gk-ease) both; }
-.mc-tone { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--gk-med); mix-blend-mode: multiply;
-  background-image: radial-gradient(rgba(0,0,0,0.5) 1.3px, transparent 1.5px); background-size: 6px 6px;
-  -webkit-mask-image: linear-gradient(200deg, #000, transparent 55%); mask-image: linear-gradient(200deg, #000, transparent 55%); }
-.mc-rank {
-  position: absolute; left: 0; top: 10px; z-index: 2;
-  padding: 4px 9px 3px 8px;
-  font: 900 0.72rem/1 var(--gk-font-ui); letter-spacing: 0.08em; text-transform: uppercase;
-  background: var(--rk); color: var(--rk-on, #111);
-  border: 2px solid #121016; border-left: 0;
-}
-.mc-no { position: absolute; right: 8px; top: 6px; z-index: 2; font: 400 1.5rem/1 var(--gk-font-display); color: #fff; -webkit-text-stroke: 1px #121016; paint-order: stroke fill; opacity: 0.9; }
-.mc-plate {
-  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2;
-  background: var(--gk-white); color: #121016;
-  border: 2px solid #121016;
-  padding: 7px 9px 6px;
-}
-.mc-name { font: 900 italic clamp(1rem, 3.3vw, 1.3rem)/0.95 var(--gk-font-ui); text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
-.mc-meta { display: flex; align-items: center; gap: 5px; margin-top: 4px; font: 700 0.76rem var(--gk-font-ui); letter-spacing: 0.04em; color: #55504a; }
-.mc-badge {
-  position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px);
-  display: inline-flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%;
-  padding: 3px 7px;
-  font: 900 0.66rem/1.15 var(--gk-font-ui); letter-spacing: 0.06em; text-transform: uppercase;
-  background: var(--gk-gold); color: #111; border: 2px solid #121016;
-  transform: rotate(-2deg);
-}
-.mc-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--gk-faint); font: 400 3rem var(--gk-font-display); }
-@media (hover: hover) {
-  .mc:hover { transform: translate(-3px, -3px); box-shadow: 8px 8px 0 var(--rk); }
-  .mc:hover .mc-media img { transform: scale(1.05); }
-  .mc:hover .mc-tone { opacity: 0.5; }
-}
-.mc:active { transform: translate(4px, 4px); box-shadow: 0 0 0 transparent; }
-@media (max-width: 420px) { .mc-plate { left: 5px; right: 5px; bottom: 5px; padding: 5px 7px; } .mc-rank { font-size: 0.62rem; } .mc-no { font-size: 1.15rem; } }
+/* Carte de membre : styles de base dans arcane-card.css (importés par MemberCard). */
 
 /* Bascule flottante Réel / Anime */
 .hm-float {

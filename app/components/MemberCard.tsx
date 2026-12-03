@@ -10,19 +10,24 @@ import { onColor } from "../utils/color";
 import VideoPlayer from "./VideoPlayer";
 import { objectPosition } from "../../lib/member-extras";
 import { rescuedByFallback } from "../../lib/local-image";
-import Sceau from "./guilde/Sceau";
-import { starTile } from "./guilde/textures";
+import { RANK_GLYPHS } from "./guilde/glyphs";
+import CercleMagique, { RANK_POINTS } from "./guilde/CercleMagique";
 import "../styles/arcane-card.css";
+import "../styles/mage-card.css";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
-const roman = (n: number) => (n <= 21 ? ROMAN[n - 1] : String(n));
-const TILE = starTile("rgba(0,0,0,.2)", 26);
+const roman = (n: number) => {
+  if (n <= 21) return ROMAN[n - 1];
+  let out = "", r = n;
+  for (const [sym, v] of [["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]] as const) while (r >= v) { out += sym; r -= v; }
+  return out;
+};
 
 /**
- * Carte de membre en arcane : cadre de papier, champ étoilé à la couleur du grade, numéro
- * romain gravé, sceau du grade, nom sur ruban. Avec un détourage fiable (vue Anime), le
- * personnage sort de sa carte par le haut ; sinon le portrait remplit le champ (anime ou
- * photo réelle, cadrage gardé).
+ * Carte de mage (DA v5, `app/styles/mage-card.css`) : bande d'arcane (numéro romain, grade),
+ * fenêtre en arche avec cercle magique et personnage, plaque du nom en lame, marque de guilde.
+ * Avec un détourage fiable (vue Anime), les cheveux dépassent de l'arche ; sinon le portrait
+ * remplit la fenêtre (anime ou photo réelle, recadrage de l'admin respecté).
  */
 export default function MemberCard({ member, index, viewMode, onClick, cut }: {
   member: Member;
@@ -37,6 +42,7 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
 }) {
   const [errors, setErrors] = useState<{ real?: boolean; anime?: boolean }>({});
 
+  const tier = ({ Fondateur: "or", Monarque: "or", "Ex Monarque": "or", "Ordre Céleste": "astre", Revenant: "astre", "Fantôme": "brume" } as Record<string, string>)[member.rank] ?? "mage";
   const accent = rankAccents[member.rank as keyof typeof rankAccents] ?? "#c9a84c";
   const isAnime = viewMode === "anime";
   const videoSrc = isAnime ? member.animeVideo : member.photoVideo;
@@ -45,7 +51,7 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
 
   return (
     <div
-      className={`mc is-arcane${cut && viewMode === "anime" ? " has-cut" : ""}`}
+      className={`mc is-arcane is-mage t-${tier}${cut && viewMode === "anime" ? " has-cut" : ""}`}
       role="button"
       tabIndex={0}
       data-member-id={member.id}
@@ -55,13 +61,13 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(e.currentTarget); }
       }}
       aria-label={`Ouvrir la fiche de ${member.name}, ${member.rank}`}
-      style={{ "--rk": accent, "--rk-on": onColor(accent), "--i": index, "--mc-tile": TILE } as React.CSSProperties}
+      style={{ "--rk": accent, "--rk-on": onColor(accent), "--i": index, "--spin": `${(member.id * 37) % 360}deg` } as React.CSSProperties}
     >
-      <span className="mc-field" aria-hidden="true" />
+      <span className="mc-field" aria-hidden="true"><CercleMagique className="mc-circle" points={RANK_POINTS[member.rank] ?? 6} seed={member.id} /></span>
       <div key={viewMode} className="mc-media is-swap">
         {isAnime && cut && !videoSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="mc-cut" src={cut.src} width={cut.w} height={cut.h} alt="" decoding="async" loading={index < 6 ? "eager" : "lazy"} />
+          <img className="mc-cut" src={cut.src} width={cut.w} height={cut.h} alt="" decoding="async" loading={index < 6 ? "eager" : "lazy"} style={{ objectPosition: objectPosition(member.extras?.animeFocus, "50% 0%") }} />
         ) : videoSrc ? (
           <VideoPlayer src={videoSrc} fit="cover" objectPosition="smart" fullscreenBtn />
         ) : !hasError ? (
@@ -81,9 +87,10 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
       <div className="mc-tone" aria-hidden="true" />
       <span className="mc-holo" aria-hidden="true" />
 
-      <span className="mc-rank">{member.rank}</span>
-      <span className="mc-no" aria-hidden="true">{roman(member.id)}</span>
-      <Sceau className="mc-seal" rank={member.rank} tone="rank" accent={accent} size={40} />
+      {/* Bande latérale : numéro de carte en haut (hors du portrait), grade à la verticale. */}
+      <span className="mc-band" aria-hidden="true"><b className="mc-no" style={{ "--len": roman(member.id).length } as React.CSSProperties}>{roman(member.id)}</b><span className="mc-rank">{member.rank}</span></span>
+      {/* Marque de guilde : l'emblème du grade, tamponné comme une marque de mage. */}
+      <svg className="mc-mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false" style={{ "--sc-bg": "var(--rk)" } as React.CSSProperties}><g fill="currentColor">{RANK_GLYPHS[member.rank]}</g></svg>
 
       <div className="mc-plate">
         {member.badge && (

@@ -1,6 +1,6 @@
-// Marque de rubrique : l'emblème (sceau) de la rubrique en grand, placé selon la rubrique
-// (chaque page a sa composition), et une étiquette en lame avec son numéro et son nom.
-// Remplace l'ancien repère de chapitre identique sur toutes les pages. Rendu serveur.
+// Marque de rubrique : petit sceau opaque de la rubrique et étiquette en lame avec son numéro
+// et son nom. DA v5 : plus de grand sceau transparent en filigrane derrière le titre ; la
+// rubrique se reconnaît à sa composition. Rendu serveur.
 import Sceau from "./Sceau";
 import Lame from "./Lame";
 import { chapterOf } from "../../config/nav";
@@ -10,7 +10,6 @@ export default function RubricMark({ rubric, no: given, label, romaji, tone = "p
   const no = chapterOf(rubric) ?? given;
   return (
     <>
-      <span className={`rm-big rm-${rubric}`} aria-hidden="true"><Sceau rubric={rubric} text={romaji ?? label} tone={tone} size="100%" /></span>
       <p className="rm-tag">
         <Sceau rubric={rubric} tone={tone === "paper" ? "ink" : tone} size={40} />
         <Lame tone="ink" shadow="acc" seed={rubric} tilt={-3}><b className="rm-no">{no}</b>{label}</Lame>

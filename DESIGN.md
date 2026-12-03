@@ -1,112 +1,175 @@
-# DESIGN.md · Guilde Otaku · DA v3 « Le Sceau et la Lame »
+# DESIGN.md · Guilde Otaku · DA v5 « La Guilde des mages »
 
-Moodboard et critique : `docs/studio/da-v3-moodboard.md`. Prototypes comparés : `/explo/v3/menu`
-(H1, retenu pour l'accueil), `/explo/v3/grimoire` (H2, retenu pour le registre « prestige »),
-`/explo/v3/membre/[id]` (fiche de personnage), `/explo/v3/systeme` (bibliothèque).
+Bible artistique. Planche de spécimens vivante : `/specimens` (chaque règle ci-dessous y est
+montrée avec les vrais composants). Historique : v3 « Le Sceau et la Lame »
+(`docs/studio/da-v3-moodboard.md`), registres typographiques v4 (section 4).
 
-## 1. Idée
+## 1. Philosophie
 
-Deux registres qui se répondent, sur une base manga :
-- **La lame** (énergie, d'après les principes de Persona 5 Royal) : dalles découpées, angles,
-  rouge-noir-papier, personnage qui traverse les plans et réagit à la navigation.
-- **Le sceau** (prestige, d'après les principes de Metaphor: ReFantazio) : emblèmes gravés,
-  phylactères, ornements, papier grainé, capitales à empattements, portraits fondus au pinceau.
-- **Le manga** : scènes coupées en biais, trames, encre, bulles, lettrines.
-- **Apple** : défilement natif, actions au pouce, animations interruptibles, finition.
+La Guilde est **une famille de mages** qui se présente avec l'aplomb d'un menu de Persona.
 
-Test de réussite : **une capture fixe doit suffire** à reconnaître la Guilde. Si l'on retire
-les animations et qu'il reste un site classique, la composition est à reprendre.
-
-## 2. Formes de la Guilde
-
-| Forme | Composant | Règle |
+| Source | Ce qu'on lui prend | Ce qu'on ne prend pas |
 | --- | --- | --- |
-| Lame | `components/guilde/Lame.tsx` | Quadrilatère irrégulier déterministe (jamais deux angles égaux), dalle d'ombre décalée. Titres, entrées, boutons. |
-| Sceau | `components/guilde/Sceau.tsx` | Deux anneaux, texte gravé (rōmaji), quatre clous, glyphe central. Un par grade (9) et par rubrique (13), glyphes originaux dans `glyphs.tsx`. |
-| Phylactère | `components/guilde/Phylactere.tsx` | Ruban à queues repliées : noms, titres, distinctions. |
-| Cadre | `components/guilde/Ornement.tsx` | Quatre coins ornementaux : transforme une surface en page d'ouvrage. |
-| Scène | `.gu-scene` | Remplace la section rectangulaire : bord coupé en biais, chevauchement avec la scène précédente. |
-| Masque au pinceau | `textures.ts › brushMask()` | Fond un portrait dans la page au lieu de l'encadrer. |
-| Arcane | `components/home/Arcane.tsx` | Carte d'un membre : numéro romain, champ étoilé au grade, personnage qui déborde. |
+| Persona 5 Royal | typographie expressive, menus en lames, asymétrie, découpes, silhouettes, transitions franches | rouge-noir partout, images du jeu |
+| Fairy Tail | chaleur, magie, camaraderie, emblème porté par chaque membre, fêtes, énergie shōnen, appartenance | logos, personnages, marque de la guilde réelle |
+| Metaphor: ReFantazio | richesse, symbolique, prestige, ornements, cérémonies, matières | gravures du jeu, interface reprise |
+| Apple | fluidité, ergonomie au pouce, défilement natif, interruptibilité | neutralité grise |
 
-**Interdit** : section rectangulaire pleine largeur sans coupe, carte à coins arrondis, bouton
-rectangle générique, portrait posé dans un cadre neutre, dégradé décoratif, halo.
+Trois questions pour tout écran : **qui** (un membre ou un groupe est-il présent ?),
+**quelle magie** (cercle, marque, cérémonie, ou rien si l'écran est utilitaire),
+**quelle chaleur** (lumière dorée, papier, fête, ou nuit si la rubrique le demande).
+
+Test de réussite : **une capture fixe, animations coupées, suffit** à reconnaître la Guilde.
+
+## 2. Signatures (dans l'ordre d'importance)
+
+| Signature | Composant | Rôle | Règle |
+| --- | --- | --- | --- |
+| Lame | `components/guilde/Lame.tsx` | énergie Persona : titres, entrées de menu, boutons forts | quadrilatère irrégulier, ombre décalée dure |
+| Cercle magique | `components/guilde/CercleMagique.tsx` | magie : sous un personnage, au moment d'une cérémonie | dessin original (couronne graduée, signes géométriques, étoile) ; branches selon le grade (`RANK_POINTS`) ; **jamais plus d'un par écran visible** sauf dans une grille de cartes où il vit dans la fenêtre de chaque carte |
+| Marque de guilde | `RANK_GLYPHS` (`glyphs.tsx`) | appartenance : le grade porté comme un tatouage de mage | pleine, couleur du grade, contour encre ; petite (24 à 40 px) ; tamponnée de biais |
+| Sceau | `components/guilde/Sceau.tsx` | prestige : cérémonies, distinctions, en-tête de fiche | **opaque**, un seul par écran ; plus jamais en filigrane transparent répété |
+| Phylactère | `components/guilde/Phylactere.tsx` | titres d'honneur, distinctions | ruban à queues |
+| Ornement | `components/guilde/Ornement.tsx` | pages d'ouvrage (Bibliothèque, admin d'apparat) | coins seulement, pas de cadre complet |
+
+**Supprimé en v5** : le grand sceau transparent placé derrière chaque titre de rubrique
+(`.rm-big`). La rubrique se reconnaît à sa composition et à son glyphe dans la marque, pas à
+un filigrane.
 
 ## 3. Typographie
 
 | Rôle | Police | Usage |
 | --- | --- | --- |
-| Action, titres | Barlow Condensed 900 italique, capitales | `.gk-display`, lames, menus |
-| Impact | Anton | chiffres géants, numéros, date |
-| Prestige | Cinzel | noms de personnage, phylactères, table des arcanes |
-| Récit | Fraunces (italique) | bios, citations, effets de pouvoir (avec lettrine) |
-| Lecture | Barlow | textes courants, formulaires |
-| Collage | `Ransom` | titre d'accueil, nom de bankai, entrée choisie : moments seulement |
+| Affiche | Barlow Condensed 900 italique capitales | titres, plaques de nom, entrées de menu |
+| Impact | Anton | numéros romains, chiffres géants, dates |
+| Prestige | Cinzel | noms en cérémonie, phylactères, couverture de fiche |
+| Récit | Fraunces italique | bios, citations, effets de pouvoir, Chronique |
+| Lecture | Barlow 400-500, interligne 1,5 | textes, formulaires |
+| Main | Caveat | mots de fête (Anniversaires), annotations, jamais plus d'une ligne |
+| Collage | `Ransom` | titre d'accueil, nom de bankai : moments seulement |
 
-## 4. Couleur et matière
+Registres (v4, `app/styles/typo-registers.css`) : affiche, commande, étiquette (casse de
+phrase, ≥ 0,78 rem), lecture, récit, données (chiffres tabulaires). La voix Persona ne sert
+qu'aux registres affiche et commande.
 
-Trois tons de base : **nuit** `#0b0a12`, **papier** `#f2eadb`, **rouge** `#c8102e`, plus l'**or**
-`#e9c46a` pour le prestige. La couleur du grade est l'unique accent variable (dalle, écho de
-silhouette, ombre de lame). Matières : grain de papier (SVG), pois, étoiles à quatre branches.
-Trois atmosphères de scène : nuit, papier, rouge.
+## 4. Palettes
 
-## 5. Composition
+Base : **nuit** `#0b0a12`, **encre** `#0d0c10`, **papier** `#f2eadb`, **papier chaud**
+`#fff8ea`, **rouge** `#c8102e`, **or** `#e9c46a` (filet) et `#b88a1e` (cadre).
+Chaleur Fairy Tail (tokens `--gk-warm-*`) : **braise** `#ff7a3d`, **ambre** `#f5b544`,
+**lanterne** `#ffe1a3`. Elles éclairent les fêtes, l'accueil et les cérémonies ; jamais en
+dégradé décoratif plein écran.
+
+### Couleurs historiques des grades (`app/config/ranks.ts`, intouchables)
+
+| Grade | Couleur | Rōmaji | Tenue de carte | Branches |
+| --- | --- | --- | --- | --- |
+| Fondateur | `#f59e0b` | Sōsetsusha | or | 9 |
+| Monarque | `#c9a84c` | Kunshu | or | 8 |
+| Ex Monarque | `#fb923c` | Sendai kunshu | or | 8 |
+| Ordre Céleste | `#7c3aed` | Ten no kishi | astre | 7 |
+| New G dorée | `#db2777` | Shin sedai | mage | 6 |
+| Futurs Espoirs | `#2563eb` | Wakaki kibō | mage | 5 |
+| Vieux Briscard | `#0d9488` | Rekisen no yūshi | mage | 6 |
+| Fantôme | `#64748b` | Bōrei | brume | 5 |
+| Revenant | `#8b5cf6` | Saiseisha | astre | 7 |
+
+La couleur du grade est **l'unique accent variable** d'un écran de membre.
+
+## 5. Matières
+
+Papier grainé (fibres fines, jamais de bruit grossier), trame de points (manga), étoiles à
+quatre branches (tenue astre), brume (tenue brume, désaturation), filet d'or (tenue or).
+Une matière par surface. Les dégradés ne servent qu'à la lumière (champ du cercle magique),
+jamais à décorer un fond.
+
+## 6. Iconographie et emblèmes
+
+Glyphes originaux, pleins, au trait géométrique : neuf grades (`RANK_GLYPHS`), une rubrique
+chacune (`RUBRIC_GLYPHS`), navigation (`NavGlyph`). Aucun pictogramme de bibliothèque générique
+dans le contenu (les icônes d'interface utilitaires restent permises dans l'admin).
+
+## 7. Illustrations et portraits
+
+- Détourage (`lib/cutouts.json`, rejeté si bord > 0,55) : le personnage **sort** de sa
+  fenêtre (cheveux au-dessus de l'arche) avec un liseré papier de 2 px.
+- Sans détourage : portrait plein dans la fenêtre, cadré haut (`50% 15%`).
+- **Le visage n'est jamais couvert** : ni numéro, ni badge, ni nom, ni particule. Les
+  numéros vivent dans une bande latérale, hors de l'image.
+- Échelle normalisée : les détourages remplissent la largeur de la fenêtre, ancrés en haut,
+  quelle que soit leur proportion d'origine.
+- Recadrage individuel : `extras.animeFocus` (admin, panneau Portrait) prime sur le défaut.
+- Mode Réel : mêmes cadres, photo pleine fenêtre ; jamais de détourage sur une photo.
+
+## 8. Compositions
 
 - Asymétrie et diagonale : chaque écran a une diagonale qui porte la lecture.
-- Superposition, de l'arrière vers l'avant : matière → bande ou dalle → sceau → écho de
-  silhouette → personnage → texte. Le personnage **chevauche** au moins un autre plan.
-- Le personnage réagit à la navigation (hôte par entrée, choisi d'après les fiches).
-- Chaque rubrique place son emblème autrement (`.rm-big.rm-<rubrique>`).
+- Superposition : matière → champ de lumière → cercle → personnage → plaque → marque.
+- Pas de grille de cartes identiques quand le contenu n'est pas une collection. Une
+  collection (l'annuaire) peut être une grille : chaque carte varie alors par sa tenue,
+  sa légère inclinaison et son cercle.
+- Pas de zone vide décorée, pas de rectangle orné sans contenu, pas de voile posé sur une
+  image pour lire un texte : on déplace le texte.
 
-## 6. Mouvement
+### Carte de mage (annuaire, `app/styles/mage-card.css`)
 
-Une transition est une forme : coupe diagonale (entrée d'un personnage), tache d'encre (Anime /
-Réel), tampon (distinctions), éclair et arrêt sur image (VS). Toujours interruptible, jamais
-bloquant ; `prefers-reduced-motion` : états finaux, aucun mouvement décoratif.
+Bande d'arcane à gauche (numéro romain sur la couleur du grade, grade à la verticale),
+fenêtre en arche avec cercle magique et personnage, plaque du nom en lame noire ombrée à la
+couleur du grade, marque de guilde tamponnée en bas à droite. Tenues : or (double cadre,
+filet doré), astre (champ étoilé), brume (désaturé), mage (encre).
 
-## 7. Téléphone
+### Fiche (écran de statut)
 
-Même identité, autre composition : pile verticale, défilement natif, entrées pleine largeur
-≥ 48 px, aucun défilement horizontal imposé, aucun contenu au seul survol.
+Personnage entier, jamais masqué, nom en affiche, statistiques en lames, scènes de pouvoir
+(spécial, bankai, extension du territoire) mises en scène par la composition et
+l'illustration, jamais remplacées par des particules ou des formes abstraites.
 
-## 8. Rubriques
+## 9. Mouvement
 
-| Rubrique | Registre | Emblème |
-| --- | --- | --- |
-| Accueil | Lame (menu de pause) + Sceau (table des arcanes) | flamme |
-| Membres | Arcanes, sélection | trois têtes |
-| Fiche | Personnage (lame) + profil (parchemin) + scènes bankai et territoire | sceau du grade |
-| Fighters | Jeu d'arcade (écran titre, sélection, VS) | éclair |
-| Wanted | Affiche | viseur |
-| Anniversaires | Fête | bougie |
-| Bibliothèque | Magazine | livre ouvert |
-| Calendrier | Grille de diffusion | phases de lune |
-| Jeux | Salle d'arcade | dé |
-| Futilités | Atelier | pinceau |
-| Bons plans | Petites annonces | clé |
-| Teams | Jour de match | écu |
-| Cinéma | Salle obscure | bobine |
+Une transition est une forme : coupe diagonale, tache d'encre (Anime / Réel), tampon
+(distinction), rotation de cercle (sélection d'une carte), éclair et arrêt (VS).
+Durées : 140 à 260 ms pour l'interface, jusqu'à 1,2 s pour un cercle. Toujours interruptible.
+`prefers-reduced-motion` : états finaux, aucun mouvement décoratif.
 
-Administration : sobre et fonctionnelle (typographie commune seulement).
+## 10. Interactions
 
-## 9. Contenu
+Sélection d'une carte : elle se redresse, se lève de 8 px, son ombre s'allonge, son cercle
+tourne de 60° et s'allume. Pression : 0,97. Focus clavier : contour à la couleur du grade,
+décalé de 5 px. Au toucher, aucun contenu n'existe seulement au survol.
 
-Rōmaji seulement, aucune écriture japonaise affichée ; aucune donnée inventée (les hôtes et les
-raisons affichées viennent des fiches) ; aucune image ni interface reprise d'un jeu existant.
+## 11. Thèmes
 
+Sombre par défaut (nuit), clair (papier) via `html[data-theme="light"]`. Les cartes de mage
+gardent leur papier chaud dans les deux thèmes (objet physique) ; le fond de page change.
 
-## Registres typographiques (v4)
+## 12. Téléphone
 
-La voix Persona (condensé italique en capitales) est la signature, réservée aux registres
-où elle sert : affiche (titres), commande (boutons, onglets, filtres, navigation).
-Les informations secondaires, les calendriers, les descriptions et les formulaires passent
-en casse de phrase et en police de lecture. Détail et classes : `app/styles/typo-registers.css`.
+Composition propre, pas une réduction : pile verticale, défilement natif sans détournement,
+entrées pleine largeur ≥ 48 px, cartes en deux colonnes dès 320 px, aucun défilement
+horizontal imposé pour un contenu principal.
 
-| Registre | Usage | Police |
-|---|---|---|
-| Affiche | titres de page et de section | Barlow Condensed 900 italique capitales ; Anton pour les chiffres géants |
-| Commande | boutons, onglets, filtres, navigation | Barlow Condensed italique capitales, court |
-| Étiquette | tags, métadonnées | Barlow Condensed 700 droit, casse de phrase, ≥ 0,78 rem |
-| Lecture | descriptions, synopsis, formulaires | Barlow 400-500, interligne 1,5 |
-| Récit | chapôs, avis, chroniques | Fraunces (`.gk-story`) |
-| Données | heures, scores, compteurs | chiffres tabulaires |
+## 13. Identité des rubriques
+
+| Rubrique | Ambiance | Composition signature | Glyphe |
+| --- | --- | --- | --- |
+| Accueil | menu de pause chaleureux | lames + personnage hôte devant son cercle | flamme |
+| Annuaire | salle des membres | cartes de mage | trois têtes |
+| Fiche | écran de statut | personnage, lames de stats, scènes de pouvoir | marque du grade |
+| Teams | jour de match | affiche du choc, terrain | écu |
+| Wanted | tableau des primes | affiches clouées | viseur |
+| Anniversaires | fête de guilde | guirlandes, vœux manuscrits | bougie |
+| Bibliothèque | grimoires | rayonnage, couvertures | livre ouvert |
+| Chronique | magazine japonais | couverture, sommaire, colonnes | livre ouvert |
+| Cinéma | salle obscure | affiche, billet | bobine |
+| Film de la semaine | avant-première | affiche unique, vote | bobine |
+| Calendrier | grille de diffusion | frise horaire | phases de lune |
+| Jeux | salle d'arcade | bornes, écrans titre | dé |
+| Futilités / Atelier | atelier | salles, chevalets | pinceau |
+| Bons Plans | tableau d'annonces de la guilde | annonces punaisées | clé |
+| Admin | bureau du maître | sobre, professionnel, typographie commune | aucun |
+| Fighters, QG | en pause | | |
+
+## 14. Contenu
+
+Rōmaji seulement (`npm run romaji:lint`) ; aucune donnée inventée ; aucune image, logo ni
+interface reprise d'une œuvre existante. Les dessins (cercles, marques) sont originaux.
