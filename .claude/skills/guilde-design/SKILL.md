@@ -27,6 +27,11 @@ d'accent = couleur du rang du membre.
 - Portraits : recadrage `extras.animeFocus` / `photoFocus` via `objectPosition()` ; un
   détourage plein cadre reste dans l'arche, jamais en rectangle qui dépasse.
 
+- **Avant toute refonte d'une rubrique** : méthode de recherche visuelle (DESIGN.md
+  section 15) ; références et analyses dans `design/references/` (`MOODBOARD.md`,
+  `SOURCES.md`). Choisir 3 à 6 références, écrire la cible artistique, puis coder.
+  Images de jeux = références seulement (hors git, jamais intégrées au site).
+
 ## Où sont les choses
 
 - Tokens et composants : `app/styles/shonen.css` (préfixe `gk-`). Ne pas tout lire :

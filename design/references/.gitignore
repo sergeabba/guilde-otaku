@@ -1,0 +1,7 @@
+# Images de référence (copies locales, hors git)
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.avif

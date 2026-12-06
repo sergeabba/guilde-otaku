@@ -173,3 +173,28 @@ horizontal imposé pour un contenu principal.
 
 Rōmaji seulement (`npm run romaji:lint`) ; aucune donnée inventée ; aucune image, logo ni
 interface reprise d'une œuvre existante. Les dessins (cercles, marques) sont originaux.
+
+## 15. Méthode de recherche visuelle (toute refonte)
+
+Références, sources et analyses : `design/references/` (`MOODBOARD.md`, `SOURCES.md`,
+sous-dossiers persona, fairy-tail, metaphor, character-ui, typography, manga-editorial,
+navigation, magic, textures, environment-art, motion-design).
+
+1. **Chercher** : galeries officielles ou presse (captures d'éditeurs), articles d'interview
+   sur l'interface, sites des jeux. Téléchargement par `curl` seulement, aucun script des sites
+   visités. Hôte bloqué : le noter avec son lien dans `SOURCES.md`, ne rien en dire d'autre.
+2. **Regarder vraiment** : planche contact de la galerie entière, puis pleine taille pour les
+   images retenues. N'analyser que ce qui a été vu ; indiquer « pleine » ou « planche ».
+3. **Analyser** : composition, hiérarchie, typographie, couleurs et contrastes, matières,
+   profondeur, traitement du personnage, vide, originalité, mouvement, intégration de
+   l'illustration. En tirer des principes, jamais des formes à recopier.
+4. **Droits** : les images de jeux et d'artistes restent des références de conception. Dépôt
+   public : fichiers image exclus de git (`design/references/.gitignore`), seules les URL et
+   les analyses sont versionnées. Rien n'entre dans le site sans droit d'usage vérifié.
+5. **Cible artistique** avant chaque rubrique : 3 à 6 références nommées, ce qu'on prend à
+   chacune, la composition visée en ordinateur et en téléphone (exemple : section 4 de
+   `MOODBOARD.md` pour la fiche membre).
+6. **Ressources originales** : si une image manque, la spécifier (dimensions, format, usage,
+   prompt sans nom d'artiste ni d'œuvre) et attendre la validation avant de la produire.
+7. **Vérifier** : captures avant et après, ordinateur et téléphone, deux thèmes, comparées à la
+   cible écrite.
