@@ -136,3 +136,27 @@
   .ch-slab::after { clip-path: polygon(44% 0, 47% 0, 35% 100%, 32% 100%); }
 }
 .ch-name .ch-name-sub { text-shadow: none !important; }
+
+/* ═══ DA v5 : statut d'archétype (cible : design/references/MOODBOARD.md, section 4) ═══
+   Le cercle magique du grade remplace le sceau estompé : il vit derrière le personnage,
+   tracé blanc sur la dalle et la nuit. Marque du grade tamponnée devant le rang. Chaque
+   statistique porte une jauge fine sous son chiffre. */
+.ch-seal { display: none !important; }
+.ch-circle { position: absolute; z-index: 0; left: 50%; top: 46%; width: min(100%, 86svh); aspect-ratio: 1; translate: -50% -50%; color: rgba(255, 255, 255, .62); pointer-events: none; }
+.ch-circle .cm { width: 100%; height: 100%; display: block; }
+.ch-art .ch-img, .ch-echo { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) { .ch-circle .cm { animation: ch-spin 120s linear infinite; } }
+.ch-mark { flex: none; align-self: center; width: 2.6em; height: 2.6em; margin: -.4em 0; color: var(--ch-acc); rotate: -10deg; filter: drop-shadow(1.5px 0 0 var(--gu-ink)) drop-shadow(-1.5px 0 0 var(--gu-ink)) drop-shadow(0 1.5px 0 var(--gu-ink)) drop-shadow(0 -1.5px 0 var(--gu-ink)); }
+.ch-stat { position: relative; }
+/* Rōmaji sur encre : lisible sur la nuit comme sur la dalle du grade. */
+.ch-rank span { padding: 0 8px 1px; background: var(--gu-ink); }
+.ch-gauge { position: absolute; right: 0; bottom: -9px; width: min(9rem, 100%); height: 5px; background: var(--gu-ink); box-shadow: 0 0 0 1.5px var(--gu-white); }
+.ch-gauge b { display: block; height: 100%; background: var(--gu-white); }
+@media (max-width: 899px) {
+  .ch-circle { top: 52%; width: 96%; }
+  /* Le rang et son rōmaji ne passent jamais sous une image haute (portrait non détouré). */
+  .ch-id { position: relative; z-index: 2; padding-bottom: 6px; }
+  .ch-art { margin-top: 4px !important; }
+  .ch-gauge { position: static; order: 3; width: 80%; height: 4px; margin-top: 4px; box-shadow: none; background: rgba(255, 255, 255, .18); }
+  .ch-gauge b { background: var(--ch-acc); }
+}

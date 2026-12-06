@@ -19,7 +19,7 @@ Six colonnes, cochées seulement quand c'est réellement vérifié :
 | Accueil | ✓ | – | ✓ | ✓ | ✓ | | DA v5 : menu en colonne (plus aucun chevauchement, 9 entrées), cercle magique de l'hôte. Sections sous la couverture |
 | Annuaire (cartes de mage, liste, compendium) | ✓ | – | ✓ | ✓ | ✓ | | DA v5 : cartes de mage vérifiées sur les 49 portraits (sombre et clair). Recadrage fin par membre : panneau Portrait de l'admin |
 | Bible DA v5 et `/specimens` | ✓ | – | ✓ | ✓ | ✓ | | |
-| Fiches membres | ✓ | – | ✓ | ✓ | ✓ | | Distinctions et personnalisation des illustrations |
+| Fiches membres | ✓ | – | ✓ | ✓ | ✓ | | DA v5 : cercle magique du grade derrière le personnage, marque du grade, jauges, rōmaji sur encre (cible MOODBOARD section 4). Reste : distinctions en étoiles, carte de pouvoir inclinée |
 | Scènes de pouvoir | ✓ | – | ✓ | ✓ | ✓ | | Illustrations dédiées (à fournir) |
 | Teams (terrain, affiche du choc, lignes) | ✓ | ✓ | ✗ | ✓ | ✓ | | Équipes réelles lues avec la clé de service : à vérifier sur l'aperçu |
 | Wanted (classement, affiches) | ✓ | – | ✓ | ✓ | ✓ | | |
