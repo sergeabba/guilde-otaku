@@ -1,74 +1,19 @@
 /* ═══ FICHE DE PERSONNAGE ════════════════════════════════════════════════════ */
 .ch { --acc: var(--ch-acc); }
-.ch-hero { position: relative; isolation: isolate; min-height: max(100svh, 720px); overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; padding: clamp(20px, 4vw, 56px); }
-.ch-slab { position: absolute; inset: 0; z-index: -3; background: var(--ch-acc) var(--ch-tile); clip-path: polygon(40% 0, 100% 0, 100% 100%, 62% 100%, 28% 100%); }
-.ch-slab::after { content: ""; position: absolute; inset: 0; background: var(--gu-ink); clip-path: polygon(38% 0, 41% 0, 29% 100%, 26% 100%); }
-.ch-seal { position: absolute; z-index: -2; left: -6vw; top: 50%; translate: 0 -50%; width: min(86svh, 56vw) !important; height: auto !important; rotate: -14deg; opacity: .55; }
-.ch-art { position: absolute; z-index: -1; left: 18vw; bottom: 0; width: min(54vw, 780px); height: 100%; }
-.ch-art .ch-img, .ch-echo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom center; }
-.ch-echo { background: var(--gu-ink); translate: -22px 10px; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: bottom center; mask-position: bottom center; }
-.ch-art .ch-img:not(.is-photo) { filter: drop-shadow(5px 0 0 var(--gu-white)) drop-shadow(0 -5px 0 var(--gu-white)) drop-shadow(-5px 0 0 var(--gu-white)); }
-.ch-art .ch-img.is-photo { inset: 12% 10% 8%; width: 80%; height: 80%; object-fit: cover; clip-path: polygon(6% 0, 100% 4%, 94% 100%, 0 96%); }
-.ch-id { position: relative; z-index: 2; align-self: start; display: grid; justify-items: start; gap: 10px; padding-top: 4vh; }
 .ch-no { margin: 0; font: 400 clamp(3rem, 6vw, 5.4rem)/.8 var(--gk-font-impact); color: transparent; -webkit-text-stroke: 2px var(--gu-white); }
 .ch-name { margin: 0; font: 400 clamp(2.6rem, 6.4vw, 6.6rem)/.92 "Cinzel", Georgia, serif; letter-spacing: .01em; text-transform: uppercase; color: var(--gu-white); text-shadow: 5px 5px 0 var(--gu-ink), 9px 9px 0 var(--ch-acc); max-width: 11ch; overflow-wrap: anywhere; }
-.ch-rank { font-size: 1rem; }
-.ch-alias { margin: 0; font: italic 500 1.2rem "Fraunces Edit", serif; }
-.ch-face { position: absolute; z-index: 4; right: clamp(16px, 3vw, 40px); top: 18px; }
-.ch-status { position: relative; z-index: 2; grid-column: 2; justify-self: end; align-self: center; display: grid; gap: 10px; justify-items: end; }
-.ch-stat { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 1.4rem; rotate: -6deg; translate: calc(var(--i) * -2vw) 0; }
-.ch-num { font: 400 clamp(3.6rem, 7vw, 6rem)/.8 var(--gk-font-impact); color: var(--gu-white); -webkit-text-stroke: 3px var(--gu-ink); paint-order: stroke fill; text-shadow: 6px 6px 0 var(--gu-ink); }
-.ch-special { margin: 12px 0 0; display: grid; justify-items: end; rotate: -4deg; }
-.ch-special small { padding: 2px 10px; background: var(--gu-ink); font: 800 .78rem var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; }
-.ch-special b { padding: 4px 14px; background: var(--gu-white); color: var(--gu-ink); font: 900 italic 1.4rem var(--gk-font-title); text-transform: uppercase; }
-.ch-stat-none { margin: 0; font: 800 .9rem var(--gk-font-ui); text-transform: uppercase; }
 
 .ch-sheet { position: relative; width: min(1000px, 100% - 32px); margin: 0 auto; padding: clamp(30px, 5vw, 60px); display: grid; gap: 22px; }
 .ch-bio { margin: 0; font: 500 1.15rem/1.6 "Fraunces Edit", Georgia, serif; }
-.ch-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
-.ch-facts div { display: grid; }
-.ch-facts dt { font: 800 .72rem var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gu-red); }
-.ch-facts dd { margin: 0; font: 400 1.1rem "Cinzel", serif; }
-.ch-awards h2 { margin: 0 0 10px; font-size: 1rem; }
-.ch-awards ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 14px; }
-.ch-awards li { font-size: .82rem; rotate: calc(var(--r, 0) * 1deg); }
-.ch-awards li:nth-child(odd) { --r: -2; } .ch-awards li:nth-child(even) { --r: 1.5; }
-@media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
-  .ch-awards li { animation: ch-rite linear both; animation-timeline: view(); animation-range: entry 10% entry 80%; }
-} }
-
-.ch-bankai { background: var(--ch-acc) var(--ch-tile); color: var(--gu-ink); overflow: hidden; min-height: 80svh; display: grid; align-content: center; justify-items: start; gap: 16px; padding-inline: clamp(20px, 6vw, 90px); }
-.ch-bk-sil { position: absolute; z-index: -1; right: -4vw; bottom: 0; width: 60vw; height: 100%; background: var(--gu-ink); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: bottom right; mask-position: bottom right; }
-.ch-bk-kicker { margin: 0; font-size: 1.4rem; }
-.ch-bk-name { font-size: clamp(2.6rem, 8vw, 7rem); max-width: 14ch; --rn-hot: var(--gu-white); --rn-ink: var(--gu-ink); --rn-paper: var(--gu-white); }
-.ch-bk-sens { margin: 0; font-size: 1rem; }
-.ch-bk-effet { margin: 0; max-width: 46ch; padding: 12px 16px; background: var(--gu-paper) var(--gu-grain); color: var(--gu-ink); font: 500 1.05rem/1.5 "Fraunces Edit", serif; clip-path: polygon(0 3%, 100% 0, 98% 100%, 1% 97%); }
-.ch-domain { background: var(--gu-night); color: var(--gu-gold); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 30px; padding-inline: clamp(20px, 6vw, 90px); }
-.ch-dom-ring { position: relative; aspect-ratio: 1; }
-.ch-dom-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ch-dom-ring img { position: absolute; inset: 22%; width: 56%; height: 56%; object-fit: contain; object-position: bottom; }
-@media (prefers-reduced-motion: no-preference) { .ch-dom-ring svg { animation: ch-spin 60s linear infinite; } }
+@media (prefers-reduced-motion: no-preference) { }
 @keyframes ch-spin { to { rotate: 360deg; } }
-.ch-dom-name { margin: 0; font: 400 clamp(2rem, 5vw, 4.4rem)/.95 "Cinzel", serif; text-transform: uppercase; color: var(--gu-gold); }
-.ch-dom-text { display: grid; gap: 14px; justify-items: start; }
 
 @media (max-width: 899px) {
-  .ch-hero { grid-template-columns: 1fr; min-height: 0; padding: 16px; align-items: start; }
-  .ch-slab { clip-path: polygon(0 32%, 100% 16%, 100% 70%, 0 84%); }
-  .ch-seal { width: 110vw !important; left: -20vw; top: 34%; }
-  .ch-art { position: relative; left: auto; width: 100%; height: auto; aspect-ratio: 1 / 1.05; order: 2; margin-top: -40px; }
-  .ch-id { order: 1; padding-top: 30px; }
   .ch-name { font-size: 11vw; }
-  .ch-face { top: 12px; }
-  .ch-status { order: 3; grid-column: 1; justify-self: stretch; justify-items: start; margin-top: -30px; }
-  .ch-stat { translate: none; }
-  .ch-bk-sil { width: 100vw; opacity: .5; }
-  .ch-domain { grid-template-columns: 1fr; }
 }
 @keyframes ch-rite { 0% { opacity: 0; transform: rotate(-6deg) scale(1.35); } 60% { opacity: 1; transform: rotate(-1deg) scale(.97); } 100% { opacity: 1; transform: none; } }
 /* Intégrée à la page de profil : pleine largeur, sous la barre de navigation de la fiche. */
 .pf-sheet-bleed { width: 100vw; margin-left: calc(50% - 50vw); margin-top: 14px; }
-.pf-sheet-bleed .ch-hero { min-height: max(calc(100svh - 170px), 640px); }
 /* Barre de la fiche sur téléphone : trois vues + partage, sans débordement. */
 @media (max-width: 599px) {
   .pf-bar { flex-wrap: wrap; row-gap: 8px; }
@@ -81,33 +26,14 @@
    Nom lisible (une seule ombre), grade en ligne simple, sceau en filigrane discret,
    statistiques compactes, distinctions en tampons (plus de rubans partout). */
 .ch-name { text-shadow: 4px 4px 0 var(--gu-ink) !important; line-height: .98 !important; text-wrap: balance; }
-.ch-rank { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 900 italic 1rem var(--gk-font-title); text-transform: uppercase; letter-spacing: .04em; }
-.ch-rank b { padding: 2px 10px; background: var(--ch-acc); color: var(--gu-ink); }
-.ch-rank span { font: italic 600 1rem "Fraunces Edit", serif; text-transform: none; color: color-mix(in srgb, var(--ch-acc) 55%, #fff); }
-.ch-seal { opacity: .32 !important; }
-.ch-awards-h { margin: 0 0 10px; font: 900 italic 1.1rem var(--gk-font-title); text-transform: uppercase; letter-spacing: .06em; color: var(--gu-red); }
-.ch-awards ul { gap: 10px !important; }
-.ch-award { display: inline-grid; justify-items: center; padding: 8px 12px 6px; border: 2.5px solid var(--gu-red); color: var(--gu-red); rotate: var(--r, -2deg); font: 800 .82rem/1.15 var(--gk-font-ui); text-transform: uppercase; letter-spacing: .04em; text-align: center; max-width: 26ch; }
-.ch-award small { font: 400 1rem/1 var(--gk-font-impact); letter-spacing: .06em; }
 @media (max-width: 899px) {
-  .ch-hero { padding-bottom: 10px; }
-  .ch-seal { display: none; }
   .ch-no { font-size: 1.1rem !important; -webkit-text-stroke: 0 !important; color: color-mix(in srgb, var(--ch-acc) 70%, #fff) !important; letter-spacing: .12em; }
   .ch-name { font-size: clamp(2rem, 9.6vw, 2.8rem) !important; max-width: none !important; }
-  .ch-art { aspect-ratio: 1 / .95 !important; margin-top: -8px !important; }
   /* Statistiques : une rangée de trois, chiffres mis en scène mais compacts. */
-  .ch-status { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px !important; margin-top: -24px !important; justify-items: stretch !important; position: relative; z-index: 3; }
-  .ch-stat { display: grid !important; justify-items: center; gap: 2px !important; rotate: 0deg !important; translate: none !important; padding: 8px 4px 6px; background: var(--gu-ink); border-top: 4px solid var(--ch-acc); font-size: .8rem !important; }
-  .ch-stat .lame { order: 2; font-size: .72rem; }
-  .ch-stat .lame-shadow { display: none; }
-  .ch-stat .lame-face { background: transparent !important; color: #fff !important; padding: 0 !important; }
-  .ch-num { order: 1; font-size: 2.4rem !important; text-shadow: 3px 3px 0 var(--ch-acc) !important; -webkit-text-stroke: 0 !important; }
-  .ch-special { grid-column: 1 / -1; justify-items: start !important; rotate: 0deg !important; margin-top: 4px !important; }
 }
 /* Nom lisible sur tout portrait (clair ou sombre) : chaque ligne posée sur une dalle d'encre. */
 @media (min-width: 900px) {
   .ch-name { display: inline; padding: .04em .22em .02em; background: var(--gu-ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; text-shadow: none !important; box-shadow: .12em .12em 0 var(--ch-acc); line-height: 1.18 !important; }
-  .ch-id { z-index: 3; }
 }
 /* Barre de la fiche sur téléphone : une seule ligne (retour et partage en icônes). */
 @media (max-width: 599px) {
@@ -122,41 +48,16 @@
    Trois zones qui ne se recouvrent plus : l'identité dans la colonne d'encre à gauche,
    le portrait décalé au centre-droit (le visage reste dégagé), les statistiques à droite.
    Le nom se lit sur l'encre de la colonne, sans plaque ajoutée. */
-.ch-name-main, .ch-name-sub { display: block; }
-.ch-name-sub { text-shadow: none; margin-top: .18em; font: italic 500 .42em/1 "Fraunces Edit", "Fraunces Variable", Georgia, serif; text-transform: none; letter-spacing: 0; color: color-mix(in srgb, var(--ch-acc) 55%, #fff); }
-.ch-name-sub::before { content: "dit "; opacity: .7; }
 @media (min-width: 900px) {
-  .ch-hero { grid-template-columns: minmax(0, 30vw) minmax(0, 1fr); }
   .ch-name { display: block !important; padding: 0 !important; background: none !important; box-shadow: none !important; text-shadow: 4px 4px 0 var(--ch-acc) !important; font-size: clamp(2.4rem, 4.6vw, 5.2rem) !important; line-height: .95 !important; max-width: 28vw !important; overflow-wrap: break-word; hyphens: none; }
-  .ch-id { max-width: 30vw; }
-  .ch-art { left: 27vw; width: min(50vw, 760px); }
-  .ch-echo { translate: -26px 12px; }
   /* La colonne d'identité reste sur l'encre : la dalle colorée commence après elle. */
-  .ch-slab { clip-path: polygon(46% 0, 100% 0, 100% 100%, 64% 100%, 34% 100%); }
-  .ch-slab::after { clip-path: polygon(44% 0, 47% 0, 35% 100%, 32% 100%); }
 }
-.ch-name .ch-name-sub { text-shadow: none !important; }
 
 /* ═══ DA v5 : statut d'archétype (cible : design/references/MOODBOARD.md, section 4) ═══
    Le cercle magique du grade remplace le sceau estompé : il vit derrière le personnage,
    tracé blanc sur la dalle et la nuit. Marque du grade tamponnée devant le rang. Chaque
    statistique porte une jauge fine sous son chiffre. */
-.ch-seal { display: none !important; }
-.ch-circle { position: absolute; z-index: 0; left: 50%; top: 46%; width: min(100%, 86svh); aspect-ratio: 1; translate: -50% -50%; color: rgba(255, 255, 255, .62); pointer-events: none; }
-.ch-circle .cm { width: 100%; height: 100%; display: block; }
-.ch-art .ch-img, .ch-echo { z-index: 1; }
-@media (prefers-reduced-motion: no-preference) { .ch-circle .cm { animation: ch-spin 120s linear infinite; } }
-.ch-mark { flex: none; align-self: center; width: 2.6em; height: 2.6em; margin: -.4em 0; color: var(--ch-acc); rotate: -10deg; filter: drop-shadow(1.5px 0 0 var(--gu-ink)) drop-shadow(-1.5px 0 0 var(--gu-ink)) drop-shadow(0 1.5px 0 var(--gu-ink)) drop-shadow(0 -1.5px 0 var(--gu-ink)); }
-.ch-stat { position: relative; }
 /* Rōmaji sur encre : lisible sur la nuit comme sur la dalle du grade. */
-.ch-rank span { padding: 0 8px 1px; background: var(--gu-ink); }
-.ch-gauge { position: absolute; right: 0; bottom: -9px; width: min(9rem, 100%); height: 5px; background: var(--gu-ink); box-shadow: 0 0 0 1.5px var(--gu-white); }
-.ch-gauge b { display: block; height: 100%; background: var(--gu-white); }
 @media (max-width: 899px) {
-  .ch-circle { top: 52%; width: 96%; }
   /* Le rang et son rōmaji ne passent jamais sous une image haute (portrait non détouré). */
-  .ch-id { position: relative; z-index: 2; padding-bottom: 6px; }
-  .ch-art { margin-top: 4px !important; }
-  .ch-gauge { position: static; order: 3; width: 80%; height: 4px; margin-top: 4px; box-shadow: none; background: rgba(255, 255, 255, .18); }
-  .ch-gauge b { background: var(--ch-acc); }
 }
