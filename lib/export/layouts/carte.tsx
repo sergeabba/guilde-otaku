@@ -111,13 +111,20 @@ export async function carte(b: ExportBundle, format: ExportFormat, scale: number
       <Pic img={archImg} x={ax} y={ay} w={aw} h={ah} />
       {photo && <img src={photo.src} width={aw} height={ah} style={{ position: "absolute", left: ax, top: ay, width: aw, height: ah, clipPath: archClip(0), filter: m.rank === "Fantôme" ? "grayscale(40%)" : undefined }} />}
       {cut && (() => {
-        // Le buste repose sur le bas de l'arche ; la tête peut dépasser du haut (cheveux hors cadre).
-        const ch0 = ah * 1.06, r = cut.w / cut.h;
+        // Le buste repose sur le bas de l'arche ; la tête peut dépasser du haut, jamais du papier.
+        // Échelle : hauteur de l'arche × zoom réglé dans l'admin, bornée par la largeur de la silhouette.
+        const z = Math.max(0.6, Math.min(2.5, m.animeZoom || 1));
+        const [bx0, by0, bx1] = cut.box.map((v) => v / 100);
+        const r = cut.w / cut.h, sil = Math.max(0.2, bx1 - bx0);
+        const ch0 = ah * 1.06 * z;
         let cw = ch0 * r, ch = ch0;
-        if (cw > aw * 1.25) { cw = aw * 1.25; }
+        if (cw * sil > aw * 1.25) { cw = (aw * 1.25) / sil; }
         if (cw < aw * 0.7) { cw = aw * 0.7; ch = cw / r; }
         const imgH = cw / r;
-        const top = ay + ah - Math.min(ch, imgH);
+        // Marge de sécurité : le haut de la silhouette (cheveux) reste à 30 px sous le bord du papier.
+        const minTop = fr + 30;
+        const shown = Math.min(ch, imgH, ay + ah - minTop + imgH * by0);
+        const top = ay + ah - shown;
         const left = ax + (aw - cw) / 2;
         const hiddenBottom = Math.max(0, imgH - (ay + ah - top));
         const side = Math.max(0, (cw - aw) / 2);
