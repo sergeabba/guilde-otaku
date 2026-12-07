@@ -110,3 +110,58 @@ export const parseFocus = (pos: string): Focus => {
   const m = /(-?[\d.]+)%\s+(-?[\d.]+)%/.exec(pos);
   return m ? { x: Math.max(0, Math.min(100, +m[1])), y: Math.max(0, Math.min(100, +m[2])) } : { x: 50, y: 20 };
 };
+
+/**
+ * Point focal automatique (zone la plus saillante, stratégie « attention » de sharp) pour une
+ * case W × H. Sert seulement quand l'admin n'a pas cadré le portrait : il garde la main.
+ */
+export async function attentionFocus(img: { buf: Buffer; w: number; h: number }, W: number, H: number): Promise<Focus> {
+  const s = Math.max(W / img.w, H / img.h);
+  const k = 320 / Math.max(W, H);
+  const tw = Math.max(8, Math.round(W * k)), th = Math.max(8, Math.round(H * k));
+  const sw = Math.round(img.w * s * k), sh = Math.round(img.h * s * k);
+  const { info } = await sharp(img.buf).resize(tw, th, { fit: "cover", position: sharp.strategy.attention }).toBuffer({ resolveWithObject: true });
+  const offL = -((info as { cropOffsetLeft?: number }).cropOffsetLeft ?? 0), offT = -((info as { cropOffsetTop?: number }).cropOffsetTop ?? 0);
+  const fx = sw > tw ? (100 * offL) / (sw - tw) : 50, fy = sh > th ? (100 * offT) / (sh - th) : 50;
+  return { x: Math.max(0, Math.min(100, fx)), y: Math.max(0, Math.min(100, fy)) };
+}
+
+/**
+ * Trame de manga : l'image passe en noir et blanc imprimé. Les noirs restent pleins, les
+ * demi-teintes deviennent des points dont la taille suit la valeur (trame à 45°), les clairs
+ * restent blancs. La trame suit donc le dessin au lieu d'être un motif posé par-dessus.
+ */
+export async function screentone(src: string, opts: { cell?: number; black?: number; white?: number; paper?: [number, number, number] } = {}): Promise<string> {
+  const buf = Buffer.from(src.split(",")[1], "base64");
+  const { data, info } = await sharp(buf).flatten({ background: "#ffffff" }).grayscale().normalise().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const cell = opts.cell ?? Math.max(5, Math.round(w / 150));
+  const black = opts.black ?? 58, white = opts.white ?? 214;
+  const [pr, pg, pb] = opts.paper ?? [255, 253, 248];
+  const out = Buffer.alloc(w * h * 3);
+  const c = Math.SQRT1_2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const L = data[y * w + x];
+    let ink: boolean;
+    if (L <= black) ink = true;
+    else if (L >= white) ink = false;
+    else {
+      // Grille tournée de 45° ; rayon du point proportionnel à la densité voulue.
+      const u = (x + y) * c, v = (x - y) * c;
+      const du = (((u % cell) + cell) % cell) - cell / 2, dv = (((v % cell) + cell) % cell) - cell / 2;
+      const dens = (white - L) / (white - black);
+      ink = Math.hypot(du, dv) < cell * 0.56 * Math.sqrt(dens);
+    }
+    const i = (y * w + x) * 3;
+    if (ink) { out[i] = 13; out[i + 1] = 12; out[i + 2] = 16; } else { out[i] = pr; out[i + 1] = pg; out[i + 2] = pb; }
+  }
+  const png = await sharp(out, { raw: { width: w, height: h, channels: 3 } }).png({ compressionLevel: 8, palette: true }).toBuffer();
+  return toData(png, "png");
+}
+
+/** Photo en noir et blanc d'imprimerie (gris contrasté, sans trame) : le réel dans une planche. */
+export async function newsprint(src: string): Promise<string> {
+  const buf = Buffer.from(src.split(",")[1], "base64");
+  const out = await sharp(buf).grayscale().normalise().linear(1.15, -12).jpeg({ quality: 88 }).toBuffer();
+  return toData(out, "jpeg");
+}

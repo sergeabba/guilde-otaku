@@ -7,7 +7,7 @@ import { seriesOrigin } from "../series-logo";
 import { rankLogos, type Rank } from "../../app/config/ranks";
 import { materialOf, roman, type Material } from "../guilde-materials";
 import { emblemData } from "../og/marks";
-import { cover, decoded, whole, parseFocus, ExportAssetError, type Img } from "./assets";
+import { attentionFocus, cover, decoded, whole, parseFocus, ExportAssetError, type Img } from "./assets";
 import type { ExportFace } from "./options";
 
 type Decoded = Awaited<ReturnType<typeof decoded>>;
@@ -32,6 +32,11 @@ export interface ExportBundle {
   warnings: string[];
   /** Portrait recadré pour une case W × H (point focal de l'admin). */
   photo(which: "anime" | "real", W: number, H: number, scale: number, focusOverride?: { x: number; y: number }): Promise<Img>;
+  /**
+   * Comme photo(), mais sans cadrage de l'admin le point focal est cherché dans l'image (visage,
+   * zone saillante) au lieu du haut-centre par défaut : un portrait n'est jamais coupé au hasard.
+   */
+  smartPhoto(which: "anime" | "real", W: number, H: number, scale: number, zoom?: number, dy?: number): Promise<Img>;
   /** Détourage entier (fond transparent), largeur utile. */
   cut(maxW: number): Promise<Img & { box: [number, number, number, number] }>;
 }
@@ -82,6 +87,11 @@ export async function buildBundle(member: Member, face: ExportFace, origin: stri
     guild: guildImg ? await whole(guildImg, 240) : null,
     main, second, hasCut: !!cutImg, works, warnings,
     photo: (which, W, H, scale, focusOverride) => cover(pick(which), W, H, focusOverride ?? { ...parseFocus(which === "anime" ? m.animePos : m.realPos), z: which === "anime" ? m.animeZoom : m.realZoom }, scale),
+    smartPhoto: async (which, W, H, scale, zoom, dy = 0) => {
+      const set = which === "anime" ? member.extras?.animeFocus : member.extras?.photoFocus;
+      const base = set ? parseFocus(which === "anime" ? m.animePos : m.realPos) : await attentionFocus(pick(which), W, H);
+      return cover(pick(which), W, H, { x: base.x, y: Math.max(0, Math.min(100, base.y + dy)), z: zoom ?? (which === "anime" ? m.animeZoom : m.realZoom) }, scale);
+    },
     cut: async (maxW) => {
       if (!cutImg || !cutInfo) throw new ExportAssetError("Détourage", "-", "absent");
       return { ...(await whole(cutImg, maxW)), box: cutInfo.box };

@@ -1,318 +1,458 @@
 /* eslint-disable @next/next/no-img-element, jsx-a11y/alt-text */
-// Planche : page de manga (références : planche Fairy Tail, découpage shōnen, vue Planche du
-// site). Même découpage que MemberPlanche : bande d'ouverture (personnage qui sort de sa case,
-// bulle), bande oblique (autre portrait, fiche de combat, coup spécial), bande oblique inverse
-// (bankai, territoire), bande finale (palmarès, œuvre préférée). Les bandes sont empilées
-// feuillet par feuillet sans jamais être coupées ; les cases sans données disparaissent.
+// Planche : chapitre de présentation d'un personnage, à la manière des pages d'ouverture et des
+// databooks shōnen (références : design/references, pages de présentation Fairy Tail, Bleach,
+// Naruto, One Piece). Pas un tableau d'informations encadré : une composition qui se lit.
+//
+// Planche 1 (ouverture, couleur) : grande case du personnage qui sort de son cadre, titre lettré,
+// case du portrait réel cadré sur le visage, narration en cartouches décalés, gros plan tramé sur
+// toute la largeur. Planches suivantes (noir et blanc) : chaque pouvoir a sa case illustrée (trame
+// tirée du vrai portrait, lignes de vitesse, cercle magique, bulle où le nom est crié), puis fiche
+// de combat, palmarès, œuvre préférée et case de fin. Aucune information n'est ajoutée : les mots
+// lettrés sont ceux de la fiche (biographie, noms et effets des pouvoirs).
 import type { ReactNode } from "react";
 import type { ExportBundle } from "../bundle";
 import type { ExportFormat } from "../options";
 import { FORMAT_SIZE } from "../options";
-import { HANKO, INK, PAPER, actionLinesUri, balloonUri, glyphUri, rasterized, speedUri, svgUri, toneUri } from "../visuals";
+import { HANKO, INK, PAPER, actionLinesUri, burstUri, circleUri, glyphUri, rasterized, speedUri, svgUri, toneUri } from "../visuals";
+import { screentone, newsprint } from "../assets";
 import { Abs, F, FILE, Lame, awardLine, fitLogo, mix, onAccent, splitName, type Page } from "./kit";
-import { blockHeight, fitBlock, fitSize, lineCount } from "../measure";
+import { blockHeight, fitSize, lineCount, textWidth } from "../measure";
 
 type Pt = [number, number];
-type Cell = { x: number; y: number; w: number; h: number; pts: Pt[]; inset: number };
-/** Zone de texte sûre d'une case (entre ses bords, obliques compris). */
-const safe = (c: Cell, pad = 20) => { const l = Math.max(c.pts[0][0], c.pts[3][0]), r = Math.min(c.pts[1][0], c.pts[2][0]); return { x: c.x + l + pad, w: r - l - 2 * pad }; };
-interface Strip { key: string; min: number; grow: number; render: (y: number, h: number) => Promise<ReactNode>; sfx?: string }
+type Cell = { x: number; y: number; w: number; h: number; pts: Pt[] };
+interface Strip { key: string; min: number; grow: number; full?: boolean; render: (y: number, h: number) => Promise<ReactNode>; sfx?: string }
 
 const WHITE = "#fffdf8";
 const polyUri = (w: number, h: number, pts: Pt[], fill: string, stroke?: string, sw = 0) =>
   svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="miter"` : ""}/></svg>`);
+
+/** Case quadrilatère : décalages horizontaux des coins (gouttières obliques). */
+function quad(x: number, y: number, w: number, h: number, o: { tl?: number; tr?: number; br?: number; bl?: number } = {}): Cell {
+  const { tl = 0, tr = 0, br = 0, bl = 0 } = o;
+  const xs = [tl, w + tr, w + br, bl];
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  return { x: x + x0, y, w: x1 - x0, h, pts: [[tl - x0, 0], [w + tr - x0, 0], [w + br - x0, h], [bl - x0, h]] };
+}
+
+/** Bulle dessinée à la main : contour légèrement irrégulier, queue courbe vers `tail`. */
+function inkBalloonUri(w: number, h: number, tail: Pt, seed: number): string {
+  let r = seed * 7919 + 3;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  const cx = w / 2, cy = h / 2, rx = w / 2 - 6, ry = h / 2 - 6;
+  const ta = Math.atan2(tail[1] - cy, tail[0] - cx), gap = 0.2, n = 40;
+  const at = (a: number, j = 1) => `${(cx + rx * j * Math.cos(a)).toFixed(1)} ${(cy + ry * j * Math.sin(a)).toFixed(1)}`;
+  // Le contour part juste après la queue, fait le tour, puis revient par la queue.
+  let d = `M${at(ta + gap)}`;
+  for (let i = 1; i < n; i++) d += ` L${at(ta + gap + ((Math.PI * 2 - 2 * gap) * i) / n, 1 + (rnd() - 0.5) * 0.035)}`;
+  const s = [cx + rx * Math.cos(ta - gap), cy + ry * Math.sin(ta - gap)], e = [cx + rx * Math.cos(ta + gap), cy + ry * Math.sin(ta + gap)];
+  const bend = 0.22;
+  d += ` L${at(ta - gap)} Q${((s[0] + tail[0]) / 2 - (tail[1] - s[1]) * bend).toFixed(1)} ${((s[1] + tail[1]) / 2 + (tail[0] - s[0]) * bend).toFixed(1)} ${tail[0]} ${tail[1]}`;
+  d += ` Q${((e[0] + tail[0]) / 2 - (tail[1] - e[1]) * bend * 0.4).toFixed(1)} ${((e[1] + tail[1]) / 2 + (tail[0] - e[0]) * bend * 0.4).toFixed(1)} ${e[0].toFixed(1)} ${e[1].toFixed(1)} Z`;
+  return svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" overflow="visible"><path d="${d}" fill="#fff" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/></svg>`);
+}
+
+/** Découpe une biographie en phrases (sans rien réécrire). */
+function sentences(text: string): string[] {
+  return text.replace(/\s+/g, " ").trim().split(/(?<=[.!?…»)])\s+(?=[A-ZÀ-ÖØ-Ý«"(])/).map((s) => s.trim()).filter(Boolean);
+}
 
 export async function planche(b: ExportBundle, format: ExportFormat, scale: number): Promise<Page[]> {
   const { w: W, h: H } = FORMAT_SIZE[format];
   const { m, accent } = b;
   const a4 = format === "a4", story = format === "story";
   const k = a4 ? 1.08 : story ? 1.04 : 0.96;
-  const M = a4 ? 70 : 44;            // marge de page
-  const G = Math.round(16 * k);      // gouttière
+  const M = a4 ? 70 : 44;
+  const G = Math.round(14 * k);
   const top = M + 40 * k, foot = 56 * k;
   const X = M, CW = W - 2 * M;
+  const avail = H - top - M - foot;
   const { main: nameMain, sub } = splitName(m.name);
   const alias = sub ?? m.alias;
   const deep = mix(accent, INK, 0.55);
+  const SL = 34 * k; // inclinaison des gouttières obliques
 
-  /** Cases d'une bande : largeurs relatives, gouttières inclinées de `slant` px. */
-  const cells = (y: number, h: number, parts: number[], slant: number): Cell[] => {
-    const tot = parts.reduce((a, v) => a + v, 0), usable = CW - G * (parts.length - 1);
-    const out: Cell[] = [];
-    let acc = 0;
-    for (let i = 0; i < parts.length; i++) {
-      const l = X + acc + i * G, r = l + (parts[i] / tot) * usable;
-      acc += (parts[i] / tot) * usable;
-      const lt = i === 0 ? l : l + slant / 2, lb = i === 0 ? l : l - slant / 2;
-      const rt = i === parts.length - 1 ? r : r + slant / 2, rb = i === parts.length - 1 ? r : r - slant / 2;
-      const x0 = Math.min(lt, lb), x1 = Math.max(rt, rb);
-      out.push({ x: x0, y, w: x1 - x0, h, pts: [[lt - x0, 0], [rt - x0, 0], [rb - x0, h], [lb - x0, h]], inset: Math.abs(slant) / 2 });
-    }
-    return out;
-  };
   const Panel = ({ c, bg = WHITE, children }: { c: Cell; bg?: string; children?: ReactNode }) => (
-    <>
-      <Abs x={c.x} y={c.y} w={c.w} h={c.h} style={{ background: bg, maskImage: `url(${polyUri(c.w, c.h, c.pts, "#fff")})`, maskSize: `${c.w}px ${c.h}px`, maskRepeat: "no-repeat" }}>{children}</Abs>
-    </>
+    <Abs x={c.x} y={c.y} w={c.w} h={c.h} style={{ background: bg, maskImage: `url(${polyUri(c.w, c.h, c.pts, "#fff")})`, maskSize: `${c.w}px ${c.h}px`, maskRepeat: "no-repeat" }}>{children}</Abs>
   );
-  const Border = ({ c }: { c: Cell }) => {
+  const Border = ({ c, sw = 5 }: { c: Cell; sw?: number }) => {
     const p = 4, pts = c.pts.map(([x, y]) => [x + p, y + p] as Pt);
-    return <img src={polyUri(c.w + 2 * p, c.h + 2 * p, pts, "none", INK, 5 * 1)} width={c.w + 2 * p} height={c.h + 2 * p} style={{ position: "absolute", left: c.x - p, top: c.y - p }} />;
+    return <img src={polyUri(c.w + 2 * p, c.h + 2 * p, pts, "none", INK, sw)} width={c.w + 2 * p} height={c.h + 2 * p} style={{ position: "absolute", left: c.x - p, top: c.y - p }} />;
   };
-  const kindLabel = (t: string, color = INK) => <span style={{ fontFamily: F.ui, fontWeight: 900, fontSize: 16 * k, letterSpacing: 2.5, color, textTransform: "uppercase" }}>{t}</span>;
+  const Fill = ({ src, c }: { src: string; c: { w: number; h: number } }) => <img src={src} width={c.w} height={c.h} style={{ position: "absolute", left: 0, top: 0 }} />;
+  const label = (t: string, color = INK, size = 16) => <span style={{ fontFamily: F.ui, fontWeight: 900, fontSize: size * k, letterSpacing: 2.5, color, textTransform: "uppercase" }}>{t}</span>;
+  // Cartouche de narration : rectangle blanc cerné, texte de lettrage (condensé gras).
+  const NARR_LH = 1.2, NARR_PAD = 12 * k;
+  const narrH = (t: string, w: number, size: number) => blockHeight(t, FILE.uiBold, size, w - 2 * NARR_PAD, NARR_LH) + 2 * NARR_PAD * 0.8;
+  const Narr = ({ x, y, w, size, children, dark }: { x: number; y: number; w: number; size: number; children: string; dark?: boolean }) => (
+    <Abs x={x} y={y} w={w} style={{ padding: `${NARR_PAD * 0.8}px ${NARR_PAD}px`, background: dark ? INK : WHITE, border: `3px solid ${dark ? WHITE : INK}`, boxShadow: `4px 4px 0 ${INK}`, fontFamily: F.ui, fontWeight: 700, fontSize: size, lineHeight: NARR_LH, color: dark ? PAPER : INK }}>{children}</Abs>
+  );
 
-  // ── Bande 1 : ouverture ─────────────────────────────────────────────────────────
+  // Images de travail : portrait principal (couleur), gros plan et illustrations (trame).
   const useCut = b.hasCut && b.main === "anime";
-  const cut = useCut ? await b.cut(Math.round(CW * 0.62 * scale)) : null;
-  const heroPart = story ? 0.6 : 0.62;
-  const bioText = m.bio.trim();
+  const cut = useCut ? await b.cut(Math.round(CW * 0.66 * scale)) : null;
+  const toned = async (w: number, h: number, zoom: number, which: "anime" | "real" = b.main, dy = 0) =>
+    screentone((await b.smartPhoto(which, w, h, scale, zoom, dy)).src, { cell: Math.max(5, Math.round(5.5 * scale * k)) });
+
+  // ── Répartition de la biographie (phrases entières, jamais coupées) ─────────────────
+  const bio = sentences(m.bio || "");
+  const realPanel = b.second ?? null;
+
+  // ── Planche 1 : ouverture ────────────────────────────────────────────────────────
+  const heroH = Math.round(avail * (story ? 0.6 : 0.64));
+  const heroW = Math.round(CW * 0.6);
+  const colX = X + heroW + G, colW = CW - heroW - G;
+  const realH = realPanel ? Math.round(heroH * (story ? 0.52 : 0.56)) : 0;
+  const narrPanelY = top + (realPanel ? realH + G : 0), narrPanelH = heroH - (realPanel ? realH + G : 0);
+  const eyesY = top + heroH + G * 1.6, eyesH = avail - heroH - G * 1.6;
+  // Zones de narration : colonne (cartouches empilés et décalés) puis gros plan (deux cartouches).
+  const zones = [
+    { w: colW - 2 * SL - 28 * k, h: narrPanelH - 96 * k, max: 4 },
+    { w: CW * 0.4, h: eyesH - 48 * k, max: 1 },
+    { w: CW * 0.36, h: eyesH - 48 * k, max: 1 },
+  ];
+  let narrSize = 22 * k;
+  let placed: string[][] = [];
+  let rest: string[] = [];
+  for (let size = 23 * k; size >= 16; size -= 0.5) {
+    const out: string[][] = zones.map(() => []);
+    let zi = 0, used = 0, i = 0;
+    while (i < bio.length && zi < zones.length) {
+      const z = zones[zi], box = out[zi];
+      // Un cartouche par phrase ; au-delà du nombre de cartouches, la phrase rejoint le dernier.
+      const candidate = box.length < z.max ? [...box, bio[i]] : [...box.slice(0, -1), `${box[box.length - 1]} ${bio[i]}`];
+      const hh = candidate.reduce((s, t) => s + narrH(t, z.w, size) + 14 * k, 0);
+      if (hh <= z.h && z.w > 120) { out[zi] = candidate; used = hh; i++; }
+      else { zi++; used = 0; }
+    }
+    void used;
+    placed = out; rest = bio.slice(i); narrSize = size;
+    if (!rest.length) break;
+  }
   const cap = [m.birthday && `Anniversaire : ${m.birthday}`, m.country].filter(Boolean).join(" · ");
+
   const strips: Strip[] = [];
   strips.push({
-    key: "s1", min: (story ? 760 : a4 ? 700 : 560) * k, grow: 3,
-    render: async (y, h) => {
-      const [hc, bc] = cells(y, h, [heroPart, 1 - heroPart], 0);
-      const speed = await rasterized(speedUri(hc.w, hc.h, hc.w * 0.5, hc.h * 0.38, { n: 150, inner: 0.3, seed: m.id }), hc.w * scale, hc.h * scale, true);
-      const tone = await rasterized(toneUri(hc.w, hc.h, accent, { step: 12, max: 0.45, fade: "radial" }), hc.w * scale, hc.h * scale, true);
-      const photo = cut ? null : await b.photo(b.main, hc.w, hc.h, scale);
-      // Bulle : la biographie entière si elle tient, sinon la première phrase (la Fiche a tout).
-      const bw = bc.w - 28, bh = Math.min(bc.h * 0.62, bc.h - 120 * k);
-      const tw = bw * 0.7, th = bh * 0.64;
-      let text = bioText || "…";
-      let size = fitBlock(text, FILE.uiBold, { max: 30 * k, min: 17, width: tw, height: th, lh: 1.16 });
-      if (lineCount(text, FILE.uiBold, size, tw * 0.96) * size * 1.16 > th && m.lede) { text = m.lede; size = fitBlock(text, FILE.uiBold, { max: 30 * k, min: 17, width: tw, height: th, lh: 1.16 }); }
-      const bubble = balloonUri(bw, bh, { x: -30, y: bh * 0.82 });
-      const btone = await rasterized(toneUri(bc.w, bc.h, INK, { step: 10, max: 0.22, fade: "down" }), bc.w * scale, bc.h * scale, true);
-      // Détourage : posé au bas de la case, la tête sort par le haut (au-dessus de la bordure).
+    key: "p1", min: avail, grow: 0, full: true,
+    render: async () => {
+      const hero = quad(X, top, heroW, heroH, { tr: SL / 2, br: -SL / 2 });
+      const real = realPanel ? quad(colX, top, colW, realH, { tl: SL / 2, bl: -SL / 2 }) : null;
+      const narr = quad(colX, narrPanelY, colW, narrPanelH, { tl: realPanel ? -SL / 2 : SL / 2, bl: -SL / 2 });
+      const eyes = quad(X, eyesY, CW, eyesH);
+      const speed = await rasterized(speedUri(hero.w, hero.h, hero.w * 0.5, hero.h * 0.34, { n: 170, inner: 0.26, seed: m.id }), hero.w * scale, hero.h * scale, true);
+      const heroTone = await rasterized(toneUri(hero.w, hero.h, accent, { step: 11, max: 0.5, fade: "radial" }), hero.w * scale, hero.h * scale, true);
+      const heroPhoto = cut ? null : await b.smartPhoto(b.main, hero.w, hero.h, scale);
+      const realImg = real ? await newsprint((await b.smartPhoto(realPanel!, real.w, real.h, scale)).src) : null;
+      const narrTone = await rasterized(toneUri(narr.w, narr.h, INK, { step: 9, max: 0.2, fade: "down" }), narr.w * scale, narr.h * scale, true);
+      // Gros plan sur le regard : trame pour le dessin, gris d'imprimerie pour une photo (un visage réel ne se tramerait pas bien).
+      const eyesImg = b.main === "anime" ? await toned(eyes.w, eyes.h, 1.9, "anime", -10) : await newsprint((await b.smartPhoto("real", eyes.w, eyes.h, scale, 1.25, -4)).src);
+
       let cutEl: ReactNode = null;
       if (cut) {
+        // Le buste repose sur le bas de la case ; la tête sort par le haut, au-dessus du titre de page.
         const r = cut.w / cut.h;
-        let ch = hc.h * 1.08, cw = ch * r;
-        if (cw > hc.w * 1.05) { cw = hc.w * 1.05; ch = cw / r; }
-        cutEl = <img src={cut.src} width={cw} height={ch} style={{ position: "absolute", left: hc.x + (hc.w - cw) / 2, top: hc.y + hc.h - ch - 5, width: cw, height: ch }} />;
+        let ch = hero.h * 1.1, cw = ch * r;
+        if (cw > hero.w * 1.08) { cw = hero.w * 1.08; ch = cw / r; }
+        cutEl = <img src={cut.src} width={cw} height={ch} style={{ position: "absolute", left: hero.x + (hero.w - cw) / 2, top: hero.y + hero.h - ch - 5, width: cw, height: ch }} />;
       }
-      const nameSize = fitSize(nameMain, FILE.impact, { max: (story ? 74 : 86) * k, min: 40, width: hc.w - 60, lines: 2, upper: true });
-      const nameLines = lineCount(nameMain.toUpperCase(), FILE.impact, nameSize, (hc.w - 60) * 0.97);
-      const originFit = b.origin ? fitLogo(b.origin.logo, 220 * k, 70 * k) : null;
+      const nameW = heroW - 50;
+      const nameSize = fitSize(nameMain, FILE.impact, { max: (story ? 96 : 104) * k, min: 44, width: nameW, lines: 2, upper: true });
+      const nameLines = lineCount(nameMain.toUpperCase(), FILE.impact, nameSize, nameW * 0.97);
+      const originFit = b.origin ? fitLogo(b.origin.logo, 200 * k, 64 * k) : null;
       const glyph = glyphUri(m.rank, accent);
+
+      // Cartouches de la colonne : en escalier, comme une narration qui descend la case.
+      const nz = placed[0];
+      let ny = narr.y + 28 * k;
+      const narrEls = nz.map((t, i) => {
+        const x = narr.x + SL + 10 + (i % 2 ? 22 * k : 0);
+        const el = <Narr key={`n${i}`} x={x} y={ny} w={zones[0].w} size={narrSize}>{t}</Narr>;
+        ny += narrH(t, zones[0].w, narrSize) + 14 * k;
+        return el;
+      });
+      const e1 = placed[1][0], e2 = placed[2][0];
       return (
         <>
-          <Panel c={hc} bg={WHITE}>
-            {photo ? <img src={photo.src} width={hc.w} height={hc.h} style={{ position: "absolute", left: 0, top: 0 }} /> : (
-              <>
-                <img src={tone} width={hc.w} height={hc.h} style={{ position: "absolute", left: 0, top: 0, opacity: 0.8 }} />
-                <img src={speed} width={hc.w} height={hc.h} style={{ position: "absolute", left: 0, top: 0 }} />
-              </>
-            )}
+          <Panel c={hero}>
+            {heroPhoto ? <Fill src={heroPhoto.src} c={hero} /> : (<><Fill src={heroTone} c={hero} /><Fill src={speed} c={hero} /></>)}
           </Panel>
-          <Panel c={bc} bg={WHITE}>
-            <img src={btone} width={bc.w} height={bc.h} style={{ position: "absolute", left: 0, top: 0 }} />
-          </Panel>
-          <Border c={hc} />
-          <Border c={bc} />
+          {real && realImg && <Panel c={real}><Fill src={realImg} c={real} /></Panel>}
+          <Panel c={narr}><Fill src={narrTone} c={narr} /></Panel>
+          <Panel c={eyes}><Fill src={eyesImg} c={eyes} /></Panel>
+          <Border c={hero} /><Border c={narr} /><Border c={eyes} />
+          {real && <Border c={real} />}
           {cutEl}
-          {/* Chapitre et logo de l'œuvre, en haut de la case */}
-          <Abs x={hc.x + 18} y={hc.y + 18} style={{ flexDirection: "column", alignItems: "flex-start" }}>
+
+          {/* Titre de chapitre et œuvre d'origine */}
+          <Abs x={hero.x + 18} y={hero.y + 18} style={{ flexDirection: "column", alignItems: "flex-start" }}>
             <Lame size={22 * k} bg={INK} color={PAPER}>{`Chapitre ${b.no}`}</Lame>
           </Abs>
           {b.origin && originFit && (
-            <Abs x={hc.x + hc.w - originFit.w - 34} y={hc.y + 16} w={originFit.w + 20} h={originFit.h + 16} style={{ background: INK, border: `3px solid ${WHITE}`, alignItems: "center", justifyContent: "center" }}>
+            <Abs x={hero.x + hero.w - originFit.w - 44} y={hero.y + 16} w={originFit.w + 20} h={originFit.h + 16} style={{ background: INK, border: `3px solid ${WHITE}`, alignItems: "center", justifyContent: "center" }}>
               <img src={b.origin.logo.src} width={originFit.w} height={originFit.h} />
             </Abs>
           )}
-          {/* Nom : cartouche d'encre en bas de la case */}
-          <Abs x={hc.x + 18} y={hc.y + hc.h - nameLines * nameSize * 0.96 - 92 * k} w={hc.w - 36} style={{ flexDirection: "column", alignItems: "flex-start" }}>
-            <div style={{ display: "flex", alignItems: "center", marginBottom: 8 }}>
+          {/* Titre lettré : le nom en capitales cernées, posé à cheval sur le bas de la case. */}
+          <Abs x={hero.x + 16} y={hero.y + hero.h - nameLines * nameSize * 0.94 - 56 * k} w={nameW} style={{ flexDirection: "column", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", alignItems: "center", marginBottom: 6 }}>
               <div style={{ display: "flex", width: 46 * k, height: 46 * k, borderRadius: 30, background: INK, border: `3px solid ${accent}`, alignItems: "center", justifyContent: "center", marginRight: 10 }}>
                 {glyph && <img src={glyph} width={30 * k} height={30 * k} />}
               </div>
-              <Lame size={22 * k} bg={accent} color={onAccent(accent)} shadow={INK}>{m.romaji ? `${m.rank} · ${m.romaji}` : m.rank}</Lame>
+              <Lame size={21 * k} bg={accent} color={onAccent(accent)} shadow={INK}>{m.romaji ? `${m.rank} · ${m.romaji}` : m.rank}</Lame>
             </div>
-            <span style={{ fontFamily: F.impact, fontSize: nameSize, lineHeight: 0.96, color: "#fff", textTransform: "uppercase", WebkitTextStroke: `${Math.round(nameSize / 14)}px ${INK}`, letterSpacing: 0.5 }}>{nameMain}</span>
-            {alias && <span style={{ display: "flex", marginTop: 6, padding: "2px 10px", background: INK, fontFamily: F.serif, fontStyle: "italic", fontSize: 24 * k, color: PAPER }}>{`« ${alias} »`}</span>}
+            <span style={{ fontFamily: F.impact, fontSize: nameSize, lineHeight: 0.94, color: WHITE, textTransform: "uppercase", WebkitTextStroke: `${Math.round(nameSize / 13)}px ${INK}`, letterSpacing: 1, transform: "rotate(-2deg)" }}>{nameMain}</span>
           </Abs>
-          {/* Bulle (texte réel posé dans l'ellipse) */}
-          <img src={bubble} width={bw} height={bh} style={{ position: "absolute", left: bc.x + 20, top: bc.y + 24 * k }} />
-          <Abs x={bc.x + 20 + (bw - tw) / 2} y={bc.y + 24 * k + (bh - th) / 2} w={tw} h={th} style={{ alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: F.ui, fontWeight: 700, fontSize: size, lineHeight: 1.16, color: INK }}>{text}</Abs>
-          {cap && (
-            <Abs x={bc.x + 16} y={bc.y + bc.h - 80 * k} w={bc.w - 32} style={{ padding: `${10 * k}px 14px`, background: WHITE, border: `3px solid ${INK}`, fontFamily: F.serif, fontStyle: "italic", fontSize: 19 * k, lineHeight: 1.25, color: INK }}>{cap}</Abs>
+          {alias && (
+            <Abs x={hero.x + 22} y={hero.y + hero.h + 6} style={{ padding: `${4 * k}px 14px`, background: WHITE, border: `3px solid ${INK}`, boxShadow: `4px 4px 0 ${INK}`, fontFamily: F.hand, fontWeight: 700, fontSize: 30 * k, lineHeight: 1, color: INK, transform: "rotate(-2deg)" }}>{`dit « ${alias} »`}</Abs>
           )}
+          {real && (
+            <Abs x={real.x + SL / 2 + 12} y={real.y + 12} style={{ padding: `${5 * k}px 12px`, background: INK, color: PAPER, fontFamily: F.ui, fontWeight: 700, fontStyle: "italic", fontSize: 19 * k }}>{realPanel === "real" ? "Dans la vraie vie…" : "Côté anime…"}</Abs>
+          )}
+
+          {narrEls}
+          {cap && <Abs x={narr.x + SL} y={narr.y + narr.h - 54 * k} w={narr.w - 2 * SL} style={{ justifyContent: "flex-end", fontFamily: F.hand, fontWeight: 700, fontSize: 28 * k, color: INK, transform: "rotate(-3deg)" }}>{cap}</Abs>}
+
+          {/* Gros plan tramé : la narration continue, cartouche à gauche, cartouche à droite. */}
+          {e1 && <Narr x={eyes.x + 22} y={eyes.y + 22 * k} w={zones[1].w} size={narrSize}>{e1}</Narr>}
+          {e2 && <Narr x={eyes.x + eyes.w - zones[2].w - 22} y={eyes.y + eyes.h - narrH(e2, zones[2].w, narrSize) - 22 * k} w={zones[2].w} size={narrSize}>{e2}</Narr>}
         </>
       );
     },
   });
 
-  // ── Bande 2 : autre portrait, fiche de combat, coup spécial ─────────────────────
-  const stats = m.stats ? ([["Force", m.stats.force], ["Vitesse", m.stats.vitesse], ["Technique", m.stats.technique]] as [string, number][]) : null;
-  const special = m.special;
-  if (b.second || stats || special) {
-    const parts: { kind: "real" | "stats" | "special"; f: number }[] = [];
-    if (b.second) parts.push({ kind: "real", f: 0.3 });
-    if (stats) parts.push({ kind: "stats", f: 0.32 });
-    if (special) parts.push({ kind: "special", f: 0.38 });
-    const slant = 70 * k;
-    const specW = special ? (parts.find((p) => p.kind === "special")!.f / parts.reduce((a, p) => a + p.f, 0)) * CW - slant - 40 : 0;
-    const specH = special ? 30 * k + fitSize(special.name, FILE.uiBlackItalic, { max: 38 * k, min: 24, width: specW, upper: true, lines: 2 }) * 2.1 + blockHeight(special.effect, FILE.body, 19 * k, specW, 1.36) + 50 : 0;
+  // ── Suite de la narration (biographie longue) ─────────────────────────────────────
+  if (rest.length) {
+    const w = CW * 0.62;
+    const text = rest.join(" ");
+    const need = narrH(text, w, narrSize) + 60 * k;
     strips.push({
-      key: "s2", min: Math.max(300 * k, specH), grow: 1, sfx: special ? "Baam !" : undefined,
+      key: "suite", min: Math.max(180 * k, need), grow: 0.3,
       render: async (y, h) => {
-        const cs = cells(y, h, parts.map((p) => p.f), slant);
-        const out: ReactNode[] = [];
-        for (let i = 0; i < parts.length; i++) {
-          const c = cs[i], p = parts[i];
-          const { x: ix, w: iw } = safe(c);
-          if (p.kind === "real") {
-            const ph = await b.photo(b.second!, c.w, c.h, scale);
-            out.push(
-              <Panel key="r" c={c}><img src={ph.src} width={c.w} height={c.h} style={{ position: "absolute", left: 0, top: 0 }} /></Panel>,
-              <Abs key="rb" x={ix - 6} y={c.y + 14} style={{ padding: `${6 * k}px 12px`, background: WHITE, border: `3px solid ${INK}`, fontFamily: F.serif, fontStyle: "italic", fontSize: 19 * k, color: INK }}>{b.second === "real" ? "Dans la vraie vie…" : "Version anime…"}</Abs>,
-            );
-          } else if (p.kind === "stats") {
-            out.push(
-              <Panel key="s" c={c} bg={WHITE} />,
-              <Abs key="st" x={ix} y={c.y + 26 * k} w={iw} style={{ flexDirection: "column" }}>
-                <span style={{ fontFamily: F.impact, fontSize: 34 * k, color: INK, textTransform: "uppercase", marginBottom: 14 * k }}>Fiche de combat</span>
-                {stats!.map(([t, v]) => (
-                  <div key={t} style={{ display: "flex", flexDirection: "column", marginBottom: 12 * k }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-                      {kindLabel(t)}
-                      <span style={{ fontFamily: F.impact, fontSize: 30 * k, lineHeight: 1, color: INK }}>{v}</span>
-                    </div>
-                    <div style={{ display: "flex", height: 14 * k, border: `3px solid ${INK}`, marginTop: 4, background: WHITE }}>
-                      <div style={{ display: "flex", width: `${Math.min(100, v)}%`, background: accent, borderRight: `3px solid ${INK}` }} />
-                    </div>
-                  </div>
-                ))}
-              </Abs>,
-            );
-          } else {
-            const lines = await rasterized(actionLinesUri(c.w, c.h, -14, "rgba(13,12,16,.16)", m.id), c.w * scale, c.h * scale, true);
-            const ns = fitSize(special!.name, FILE.uiBlackItalic, { max: 38 * k, min: 24, width: iw, upper: true, lines: 2 });
-            out.push(
-              <Panel key="p" c={c} bg={WHITE}><img src={lines} width={c.w} height={c.h} style={{ position: "absolute", left: 0, top: 0 }} /></Panel>,
-              <Abs key="pt" x={ix} y={c.y + 24 * k} w={iw} style={{ flexDirection: "column" }}>
-                {kindLabel("Coup spécial", deep)}
-                <span style={{ fontFamily: F.ui, fontWeight: 900, fontStyle: "italic", fontSize: ns, lineHeight: 1.02, color: INK, textTransform: "uppercase", marginTop: 6 }}>{special!.name}</span>
-                <span style={{ fontFamily: F.body, fontWeight: 500, fontSize: 19 * k, lineHeight: 1.36, color: INK, marginTop: 10, padding: "8px 12px", background: WHITE, border: `2.5px solid ${INK}` }}>{special!.effect}</span>
-              </Abs>,
-            );
-          }
-        }
-        return <>{out}{cs.map((c, i) => <Border key={`b${i}`} c={c} />)}</>;
+        const c = quad(X, y, CW, h);
+        const img = await toned(c.w, c.h, 1.2);
+        return (
+          <>
+            <Panel c={c}><Fill src={img} c={c} /></Panel>
+            <Border c={c} />
+            <Narr x={c.x + 24} y={c.y + (c.h - narrH(text, w, narrSize)) / 2} w={w} size={narrSize}>{text}</Narr>
+          </>
+        );
       },
     });
   }
 
-  // ── Bande 3 : bankai et territoire (gouttière inverse) ───────────────────────────
-  const pw: { kind: string; nom: string; sens: string; effet: string }[] = [];
-  if (m.bankai) pw.push({ kind: "Bankai", ...m.bankai });
-  if (m.domaine) pw.push({ kind: "Extension du territoire", ...m.domaine });
-  if (pw.length) {
-    const slant = -70 * k;
-    const iw = (CW - G) / pw.length - Math.abs(slant) - 40;
-    const need = Math.max(...pw.map((p) => 30 * k + fitSize(p.nom, FILE.impact, { max: 44 * k, min: 26, width: iw, upper: true, lines: 2 }) * 2.05 + blockHeight(`« ${p.sens} »`, FILE.serifItalic, 20 * k, iw, 1.35) + blockHeight(p.effet, FILE.body, 19 * k, iw, 1.38) + 70));
+  // ── Cases de pouvoirs : chacune sa mise en scène, en noir et blanc ──────────────────
+  type Pw = { kind: string; nom: string; sens?: string; effet: string };
+  const shout = (p: Pw, size: number, w: number) => blockHeight(`${p.nom} !`, FILE.impact, size, w, 1.02);
+
+  // Bankai : grande case noire, lignes de vitesse blanches, personnage tramé dans une découpe oblique.
+  if (m.bankai) {
+    const p: Pw = { kind: "Bankai", ...m.bankai };
+    const tw = CW * 0.5;
+    const ns = fitSize(p.nom, FILE.impact, { max: 62 * k, min: 30, width: tw - 40, lines: 2, upper: true });
+    const need = 120 * k + ns * 2.2 + (p.sens ? blockHeight(`« ${p.sens} »`, FILE.serifItalic, 22 * k, tw - 40, 1.3) + 10 : 0) + narrH(p.effet, tw - 10, 21 * k) + 40 * k;
     strips.push({
-      key: "s3", min: Math.max(320 * k, need), grow: 1, sfx: "Ban… kai !",
+      key: "bankai", min: Math.max(avail * 0.4, need), grow: 1.2, sfx: "Dooon !",
       render: async (y, h) => {
-        const cs = cells(y, h, pw.map(() => 1), slant);
+        const c = quad(X, y, CW, h);
+        const art = quad(X + CW * 0.44, y, CW * 0.56, h, { tl: 60 * k });
+        const lines = await rasterized(speedUri(c.w, c.h, c.w * 0.72, c.h * 0.42, { color: "rgba(255,253,248,.85)", n: 140, inner: 0.2, seed: m.id + 3 }), c.w * scale, c.h * scale, true);
+        const img = await toned(art.w, art.h, 1.25);
+        const bw = Math.min(tw - 20, textWidth(`${p.nom} !`.toUpperCase(), FILE.impact, ns * 0.62) + 90), bh = ns * 0.62 * 1.2 * Math.max(1, lineCount(`${p.nom} !`.toUpperCase(), FILE.impact, ns * 0.62, bw - 70)) + 54;
+        return (
+          <>
+            <Panel c={c} bg={INK}><Fill src={lines} c={c} /></Panel>
+            <Panel c={art}><Fill src={img} c={art} /></Panel>
+            <img src={polyUri(art.w + 8, art.h, art.pts.map(([px, py]) => [px + 4, py] as Pt), "none", WHITE, 8)} width={art.w + 8} height={art.h} style={{ position: "absolute", left: art.x - 4, top: art.y }} />
+            <Border c={c} />
+            <Abs x={c.x + 18} y={c.y + 18 * k} w={tw - 20} style={{ flexDirection: "column", alignItems: "flex-start", padding: "10px 14px 14px", background: INK, border: `3px solid ${WHITE}` }}>
+              {label("Bankai", mix(accent, "#ffffff", 0.35), 20)}
+              <span style={{ fontFamily: F.impact, fontSize: ns, lineHeight: 1.02, color: WHITE, textTransform: "uppercase", marginTop: 6, letterSpacing: 1 }}>{p.nom}</span>
+              {p.sens && <span style={{ fontFamily: F.serif, fontStyle: "italic", fontSize: 22 * k, lineHeight: 1.3, color: "rgba(244,239,228,.85)", marginTop: 8 }}>{`« ${p.sens} »`}</span>}
+            </Abs>
+            {/* La bulle du cri, dessinée, la queue vers le personnage. */}
+            <img src={inkBalloonUri(bw, bh, [bw + 40, bh * 0.75], m.id)} width={bw} height={bh} style={{ position: "absolute", left: art.x - bw * 0.55, top: c.y + c.h * 0.46 - bh / 2 }} />
+            <Abs x={art.x - bw * 0.55} y={c.y + c.h * 0.46 - bh / 2} w={bw} h={bh} style={{ alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 34px", fontFamily: F.impact, fontSize: ns * 0.62, lineHeight: 1.2, color: INK, textTransform: "uppercase" }}>{`${p.nom} !`}</Abs>
+            <Narr x={c.x + 28} y={c.y + c.h - narrH(p.effet, tw - 10, 21 * k) - 24 * k} w={tw - 10} size={21 * k}>{p.effet}</Narr>
+          </>
+        );
+      },
+    });
+  }
+
+  // Coup spécial (case éclatée, gros plan tramé, nom crié) et fiche de combat côte à côte.
+  const stats = m.stats ? ([["Force", m.stats.force], ["Vitesse", m.stats.vitesse], ["Technique", m.stats.technique]] as [string, number][]) : null;
+  if (m.special || stats) {
+    const sp = m.special;
+    const fw = stats && sp ? CW * 0.34 : CW;
+    const sw = CW - (stats && sp ? fw + G : 0);
+    const iw = sw * 0.62 - 40;
+    const ns = sp ? fitSize(`${sp.name} !`, FILE.impact, { max: 46 * k, min: 26, width: sw * 0.5, lines: 3, upper: true }) : 0;
+    const need = Math.max(sp ? shout({ kind: "", nom: sp.name, effet: "" }, ns, sw * 0.5) * 1.6 + 110 * k + narrH(sp.effect, iw, 20 * k) : 0, stats ? 300 * k : 0);
+    strips.push({
+      key: "special", min: sp ? Math.max(avail * 0.3, need) : 170 * k, grow: sp ? 1 : 0.15, sfx: sp ? "Baam !" : undefined,
+      render: async (y, h) => {
         const out: ReactNode[] = [];
-        for (let i = 0; i < pw.length; i++) {
-          const c = cs[i], p = pw[i], dark = i === 0;
-          const { x: ix, w } = safe(c);
-          const bg = dark
-            ? await rasterized(speedUri(c.w, c.h, c.w * 0.85, c.h * 0.2, { color: "rgba(255,253,248,.2)", n: 110, inner: 0.15, seed: m.id + 3 }), c.w * scale, c.h * scale, true)
-            : await rasterized(toneUri(c.w, c.h, INK, { step: 9, max: 0.16, fade: "down" }), c.w * scale, c.h * scale, true);
-          const ns = fitSize(p.nom, FILE.impact, { max: 44 * k, min: 26, width: w, upper: true, lines: 2 });
-          const fg = dark ? PAPER : INK;
+        if (sp) {
+          const c = quad(X, y, sw, h, stats ? { tr: SL / 2, br: -SL / 2 } : {});
+          const img = await toned(c.w, c.h, 2.1);
+          const lines = await rasterized(actionLinesUri(c.w, c.h, -16, "rgba(13,12,16,.5)", m.id), c.w * scale, c.h * scale, true);
+          const bw = sw * 0.58, bh = Math.min(h * 0.62, shout({ kind: "", nom: sp.name, effet: "" }, ns, bw * 0.62) + 120 * k);
           out.push(
-            <Panel key={`p${i}`} c={c} bg={dark ? INK : WHITE}><img src={bg} width={c.w} height={c.h} style={{ position: "absolute", left: 0, top: 0 }} /></Panel>,
-            <Abs key={`t${i}`} x={ix} y={c.y + 24 * k} w={w} style={{ flexDirection: "column" }}>
-              {kindLabel(p.kind, dark ? accent : deep)}
-              <span style={{ fontFamily: F.impact, fontSize: ns, lineHeight: 1.02, color: fg, textTransform: "uppercase", marginTop: 6 }}>{p.nom}</span>
-              {p.sens && <span style={{ fontFamily: F.serif, fontStyle: "italic", fontSize: 20 * k, lineHeight: 1.35, color: dark ? "rgba(244,239,228,.8)" : INK, marginTop: 6 }}>{`« ${p.sens} »`}</span>}
-              <span style={{ fontFamily: F.body, fontWeight: 500, fontSize: 19 * k, lineHeight: 1.38, color: INK, marginTop: 12, padding: "8px 12px", background: WHITE, border: `2.5px solid ${INK}` }}>{p.effet}</span>
+            <Panel key="sp" c={c}>
+              <Fill src={img} c={c} />
+              <div style={{ position: "absolute", left: 0, top: 0, width: c.w * 0.62, height: c.h, display: "flex", backgroundImage: `linear-gradient(90deg, ${WHITE} 55%, rgba(255,253,248,0))` }} />
+              <img src={lines} width={c.w * 0.62} height={c.h} style={{ position: "absolute", left: 0, top: 0, opacity: 0.55 }} />
+            </Panel>,
+            <Border key="spb" c={c} />,
+            <Abs key="spl" x={c.x + 22} y={c.y + 20 * k}>{label("Coup spécial", deep, 18)}</Abs>,
+            <img key="burst" src={burstUri(bw, bh, WHITE, INK, 22)} width={bw} height={bh} style={{ position: "absolute", left: c.x + 6, top: c.y + 44 * k }} />,
+            <Abs key="bt" x={c.x + 6 + bw * 0.19} y={c.y + 44 * k} w={bw * 0.62} h={bh} style={{ alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: F.impact, fontSize: ns, lineHeight: 1.02, color: INK, textTransform: "uppercase", transform: "rotate(-4deg)" }}>{`${sp.name} !`}</Abs>,
+            <Narr key="spe" x={c.x + 22} y={c.y + c.h - narrH(sp.effect, iw, 20 * k) - 20 * k} w={iw} size={20 * k}>{sp.effect}</Narr>,
+          );
+        }
+        if (stats) {
+          const c = quad(X + (sp ? sw + G : 0), y, sp ? fw : CW, h, sp ? { tl: SL / 2, bl: -SL / 2 } : {});
+          const ix = c.x + (sp ? SL / 2 + 18 : 24), iwd = c.w - (sp ? SL + 36 : 48);
+          const tone = await rasterized(toneUri(c.w, c.h, INK, { step: 8, max: 0.14, fade: "up" }), c.w * scale, c.h * scale, true);
+          out.push(
+            <Panel key="st" c={c}><Fill src={tone} c={c} /></Panel>,
+            <Border key="stb" c={c} />,
+            <Abs key="stt" x={ix} y={c.y + 22 * k} w={iwd} style={{ flexDirection: "column" }}>
+              <span style={{ display: "flex", alignSelf: "flex-start", padding: "2px 10px", background: INK, color: PAPER, fontFamily: F.impact, fontSize: 30 * k, textTransform: "uppercase", marginBottom: 14 * k }}>Fiche de combat</span>
+              <div style={{ display: "flex", flexDirection: sp ? "column" : "row" }}>
+              {stats.map(([t, v], si) => (
+                <div key={t} style={{ display: "flex", flexDirection: "column", marginBottom: 12 * k, ...(sp ? {} : { flex: 1, marginRight: si < 2 ? 28 * k : 0 }) }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+                    {label(t, INK, 17)}
+                    <span style={{ fontFamily: F.impact, fontSize: 34 * k, lineHeight: 1, color: INK }}>{v}</span>
+                  </div>
+                  <div style={{ display: "flex", height: 16 * k, border: `3px solid ${INK}`, marginTop: 4, background: WHITE }}>
+                    <div style={{ display: "flex", width: `${Math.min(100, v)}%`, background: INK }} />
+                  </div>
+                </div>
+              ))}
+              </div>
             </Abs>,
           );
         }
-        return <>{out}{cs.map((c, i) => <Border key={`b${i}`} c={c} />)}</>;
+        return <>{out}</>;
       },
     });
   }
 
-  // ── Bande 4 : palmarès et œuvre préférée ─────────────────────────────────────────
-  const awards = m.awards.slice(0, 4);
+  // Territoire : case large, cercle magique de la Guilde déployé, personnage tramé au centre.
+  if (m.domaine) {
+    const p: Pw = { kind: "Extension du territoire", ...m.domaine };
+    const tw = CW * 0.46;
+    const ns = fitSize(p.nom, FILE.impact, { max: 52 * k, min: 28, width: tw - 30, lines: 2, upper: true });
+    const need = 90 * k + ns * 2.1 + (p.sens ? blockHeight(`« ${p.sens} »`, FILE.serifItalic, 21 * k, tw - 30, 1.3) + 10 : 0) + narrH(p.effet, tw, 20 * k) + 40 * k;
+    strips.push({
+      key: "domaine", min: Math.max(avail * 0.34, need), grow: 1, sfx: "Gogogo…",
+      render: async (y, h) => {
+        const c = quad(X, y, CW, h);
+        const ring = Math.min(c.h * 1.3, c.w * 0.75);
+        const circle = await rasterized(circleUri(m.rank, m.id, INK, 1.6), ring * scale, ring * scale, true);
+        const artW = CW * 0.42;
+        const art = quad(X + CW - artW, y, artW, h, { tl: -40 * k });
+        const img = await toned(art.w, art.h, 1.1);
+        const tone = await rasterized(toneUri(c.w, c.h, INK, { step: 9, max: 0.3, fade: "radial" }), c.w * scale, c.h * scale, true);
+        return (
+          <>
+            <Panel c={c}>
+              <Fill src={tone} c={c} />
+              <img src={circle} width={ring} height={ring} style={{ position: "absolute", left: c.w * 0.56 - ring / 2, top: (c.h - ring) / 2, opacity: 0.85 }} />
+            </Panel>
+            <Panel c={art}><Fill src={img} c={art} /></Panel>
+            <img src={polyUri(art.w + 8, art.h, art.pts.map(([px, py]) => [px + 4, py] as Pt), "none", INK, 6)} width={art.w + 8} height={art.h} style={{ position: "absolute", left: art.x - 4, top: art.y }} />
+            <Border c={c} />
+            <Abs x={c.x + 24} y={c.y + 22 * k} w={tw} style={{ flexDirection: "column", alignItems: "flex-start" }}>
+              <span style={{ display: "flex", padding: "3px 10px", background: INK }}>{label(p.kind, PAPER, 17)}</span>
+              <span style={{ fontFamily: F.impact, fontSize: ns, lineHeight: 1.02, color: INK, textTransform: "uppercase", marginTop: 10, padding: "0 8px", background: "rgba(255,253,248,.9)" }}>{p.nom}</span>
+              {p.sens && <span style={{ fontFamily: F.serif, fontStyle: "italic", fontSize: 21 * k, lineHeight: 1.3, color: INK, marginTop: 8, padding: "0 8px", background: "rgba(255,253,248,.9)" }}>{`« ${p.sens} »`}</span>}
+            </Abs>
+            <Narr x={c.x + 24} y={c.y + c.h - narrH(p.effet, tw, 20 * k) - 22 * k} w={tw} size={20 * k}>{p.effet}</Narr>
+          </>
+        );
+      },
+    });
+  }
+
+  // ── Bonus : palmarès et œuvre préférée (page de databook) ───────────────────────────
+  const awards = m.awards.slice(0, 5);
   const fav = b.works.find((w) => w.cover) ?? b.works[0] ?? null;
   if (awards.length || fav) {
     const parts = [awards.length ? 0.56 : 0, fav ? 0.44 : 0].filter(Boolean);
-    const aw = (parts[0] / parts.reduce((a, v) => a + v, 0)) * (CW - G) - 40;
-    const awH = 70 * k + awards.reduce((s, a) => s + blockHeight(awardLine(a), FILE.uiBold, 23 * k, aw - 30, 1.12) + (a.description ? blockHeight(a.description, FILE.body, 17 * k, aw - 30, 1.3) : 0) + 14 * k, 0);
+    const tot = parts.reduce((a, v) => a + v, 0);
+    const aw = (parts[0] / tot) * (CW - G) - 48;
+    const awH = 80 * k + awards.reduce((s, a) => s + blockHeight(awardLine(a), FILE.uiBold, 24 * k, aw - 40, 1.12) + (a.description ? blockHeight(a.description, FILE.body, 17 * k, aw - 40, 1.3) : 0) + 16 * k, 0);
     strips.push({
-      key: "s4", min: Math.max(awards.length ? awH : 0, fav ? 260 * k : 0, 220 * k), grow: 0.6,
+      key: "bonus", min: Math.max(awards.length ? awH : 0, fav ? 280 * k : 0, 220 * k), grow: 0.5,
       render: async (y, h) => {
-        const cs = cells(y, h, parts, 0);
         const out: ReactNode[] = [];
-        let i = 0;
+        let x = X;
         if (awards.length) {
-          const c = cs[i++];
+          const w = (parts[0] / tot) * (CW - G);
+          const c = quad(x, y, w, h, fav ? { tr: SL / 2, br: -SL / 2 } : {});
+          x += w + G;
           out.push(
-            <Panel key="a" c={c} bg={WHITE} />,
-            <Abs key="at" x={c.x + 20} y={c.y + 20 * k} w={c.w - 40} style={{ flexDirection: "column" }}>
-              <span style={{ fontFamily: F.impact, fontSize: 32 * k, color: INK, textTransform: "uppercase", marginBottom: 10 * k }}>Palmarès</span>
+            <Panel key="a" c={c} />,
+            <Border key="ab" c={c} />,
+            <Abs key="at" x={c.x + 22} y={c.y + 20 * k} w={aw} style={{ flexDirection: "column" }}>
+              <span style={{ display: "flex", alignSelf: "flex-start", padding: "2px 10px", background: INK, color: PAPER, fontFamily: F.impact, fontSize: 30 * k, textTransform: "uppercase", marginBottom: 12 * k }}>Palmarès</span>
               {awards.map((a, j) => (
-                <div key={j} style={{ display: "flex", flexDirection: "column", marginBottom: 14 * k, paddingLeft: 14, borderLeft: `5px solid ${accent}` }}>
-                  <span style={{ fontFamily: F.ui, fontWeight: 700, fontSize: 23 * k, lineHeight: 1.12, color: INK }}>{awardLine(a)}</span>
-                  {a.description && <span style={{ fontFamily: F.body, fontWeight: 500, fontSize: 17 * k, lineHeight: 1.3, color: "rgba(13,12,16,.72)" }}>{a.description}</span>}
+                <div key={j} style={{ display: "flex", flexDirection: "column", marginBottom: 14 * k, paddingLeft: 14, borderLeft: `6px solid ${accent}` }}>
+                  <span style={{ fontFamily: F.ui, fontWeight: 700, fontSize: 24 * k, lineHeight: 1.12, color: INK }}>{awardLine(a)}</span>
+                  {a.description && <span style={{ fontFamily: F.body, fontWeight: 500, fontSize: 17 * k, lineHeight: 1.3, color: "rgba(13,12,16,.75)" }}>{a.description}</span>}
                 </div>
               ))}
             </Abs>,
           );
         }
         if (fav) {
-          const c = cs[i++];
-          const tone = await rasterized(toneUri(c.w, c.h, accent, { step: 11, max: 0.4, fade: "radial" }), c.w * scale, c.h * scale, true);
-          const box = fav.cover ? fitLogo(fav.cover, Math.round(c.w * 0.42), Math.min(c.h - 44, 300 * k)) : { w: 0, h: 0 };
-          const covH = box.h, covW = box.w;
-          const tw = c.w - covW - 70;
+          const c = quad(x, y, X + CW - x, h, awards.length ? { tl: SL / 2, bl: -SL / 2 } : {});
+          const tone = await rasterized(toneUri(c.w, c.h, INK, { step: 10, max: 0.26, fade: "radial" }), c.w * scale, c.h * scale, true);
+          const box = fav.cover ? fitLogo(fav.cover, Math.round(c.w * 0.46), Math.min(c.h - 50, 320 * k)) : { w: 0, h: 0 };
+          const tx = c.x + (fav.cover ? box.w + 56 : 28), tw = c.x + c.w - tx - 20;
           out.push(
-            <Panel key="f" c={c} bg={WHITE}><img src={tone} width={c.w} height={c.h} style={{ position: "absolute", left: 0, top: 0 }} /></Panel>,
-            fav.cover ? <img key="fc" src={fav.cover.src} width={covW} height={covH} style={{ position: "absolute", left: c.x + 20, top: c.y + (c.h - covH) / 2, border: `4px solid ${INK}`, transform: "rotate(-3deg)" }} /> : null,
-            <Abs key="ft" x={c.x + (fav.cover ? covW + 46 : 20)} y={c.y + 24 * k} w={fav.cover ? tw : c.w - 40} style={{ flexDirection: "column" }}>
-              <span style={{ display: "flex", alignSelf: "flex-start", padding: "4px 10px", background: INK }}>{kindLabel(fav.kind === "MANGA" ? "Manga préféré" : "Anime préféré", PAPER)}</span>
-              <span style={{ fontFamily: F.impact, fontSize: fitSize(fav.title, FILE.impact, { max: 40 * k, min: 22, width: fav.cover ? tw : c.w - 40, lines: 3, upper: true }), lineHeight: 1.04, color: INK, textTransform: "uppercase", marginTop: 10, padding: "4px 8px", background: "rgba(255,253,248,.85)" }}>{fav.title}</span>
+            <Panel key="f" c={c}><Fill src={tone} c={c} /></Panel>,
+            <Border key="fb" c={c} />,
+            fav.cover ? <img key="fc" src={fav.cover.src} width={box.w} height={box.h} style={{ position: "absolute", left: c.x + SL / 2 + 16, top: c.y + (c.h - box.h) / 2, border: `4px solid ${INK}`, boxShadow: `6px 6px 0 ${INK}`, transform: "rotate(-3deg)" }} /> : null,
+            <Abs key="ft" x={tx} y={c.y + 24 * k} w={tw} style={{ flexDirection: "column" }}>
+              <span style={{ display: "flex", alignSelf: "flex-start", padding: "3px 10px", background: INK }}>{label(fav.kind === "MANGA" ? "Manga préféré" : "Anime préféré", PAPER)}</span>
+              <span style={{ fontFamily: F.impact, fontSize: fitSize(fav.title, FILE.impact, { max: 38 * k, min: 20, width: tw, lines: 4, upper: true }), lineHeight: 1.04, color: INK, textTransform: "uppercase", marginTop: 10, padding: "2px 6px", background: "rgba(255,253,248,.9)" }}>{fav.title}</span>
             </Abs>,
           );
         }
-        return <>{out}{cs.map((c, j) => <Border key={`b${j}`} c={c} />)}</>;
+        return <>{out}</>;
       },
     });
   }
 
-  // Case de fin : cercle magique et marque du grade sur trame, signature de la Guilde.
+  // Case de fin : cercle magique de la Guilde et marque du grade, sur lignes de vitesse.
   const closingPanel = async (y: number, h: number) => {
-    const [c] = cells(y, h, [1], 0);
+    const c = quad(X, y, CW, h);
     const speed = await rasterized(speedUri(c.w, c.h, c.w / 2, c.h / 2, { n: 160, inner: 0.22, seed: m.id + 9 }), c.w * scale, c.h * scale, true);
     const ring = Math.min(c.h - 40, 260 * k);
     const glyph = glyphUri(m.rank, accent);
     return (
       <>
-        <Panel c={c} bg={WHITE}><img src={speed} width={c.w} height={c.h} style={{ position: "absolute", left: 0, top: 0 }} /></Panel>
+        <Panel c={c}><Fill src={speed} c={c} /></Panel>
         <Border c={c} />
         <Abs x={c.x + (c.w - ring) / 2} y={c.y + (c.h - ring) / 2} w={ring} h={ring} style={{ borderRadius: ring, background: INK, border: `6px solid ${accent}`, alignItems: "center", justifyContent: "center" }}>
           {glyph && <img src={glyph} width={ring * 0.56} height={ring * 0.56} />}
         </Abs>
-        <Abs x={c.x + 24} y={c.y + c.h - 70 * k} style={{ padding: `${8 * k}px 14px`, background: WHITE, border: `3px solid ${INK}`, fontFamily: F.serif, fontStyle: "italic", fontSize: 21 * k, color: INK }}>{`Fin du chapitre ${b.no}.`}</Abs>
+        <Narr x={c.x + 24} y={c.y + c.h - 76 * k} w={340 * k} size={21 * k}>{`Fin du chapitre ${b.no}.`}</Narr>
       </>
     );
   };
 
-  // ── Répartition en planches ───────────────────────────────────────────────────────
-  const avail = H - top - M - foot;
-  const groups: Strip[][] = [[]];
+  // ── Répartition en planches : la planche d'ouverture seule, puis les bandes entières ──
+  const groups: Strip[][] = [];
   let used = 0;
   for (const s of strips) {
     const g = groups[groups.length - 1];
-    const add = (g.length ? G * 2.2 : 0) + s.min;
-    if (g.length && used + add > avail) { groups.push([s]); used = s.min; }
+    const add = (g?.length ? G * 2.2 : 0) + s.min;
+    if (!g || s.full || g[0].full || used + add > avail) { groups.push([s]); used = s.min; }
     else { g.push(s); used += add; }
   }
   const total = groups.length;
@@ -320,21 +460,16 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
   for (let gi = 0; gi < total; gi++) {
     const g = groups[gi];
     const gaps = G * 2.2 * (g.length - 1);
-    const minSum = g.reduce((a, s) => a + s.min, 0);
-    // Chaque bande s'agrandit au plus de 60 % (la bande d'ouverture sans limite) ; s'il reste de la
-    // place sur la dernière planche, une case de fin de chapitre la remplit au lieu d'étirer les cases.
-    const growSum = g.reduce((a, s) => a + s.grow, 0);
-    let extra = Math.max(0, avail - gaps - minSum);
+    let extra = Math.max(0, avail - gaps - g.reduce((a, s) => a + s.min, 0));
     const hs = g.map((s) => s.min);
     for (let pass = 0; pass < 3 && extra > 1; pass++) {
-      const open = g.map((s, i) => (s.key === "s1" ? Infinity : s.min * 1.6) - hs[i]);
+      const open = g.map((s, i) => (s.full ? 0 : s.min * 1.45) - hs[i]);
       const gs = g.reduce((a, s, i) => a + (open[i] > 0 ? s.grow : 0), 0);
       if (!gs) break;
-      let used2 = 0;
-      g.forEach((s, i) => { if (open[i] > 0) { const d = Math.min(open[i], (extra * s.grow) / gs); hs[i] += d; used2 += d; } });
-      extra -= used2;
+      let u = 0;
+      g.forEach((s, i) => { if (open[i] > 0) { const d = Math.min(open[i], (extra * s.grow) / gs); hs[i] += d; u += d; } });
+      extra -= u;
     }
-    void growSum;
     const closing = extra >= 200 * k ? extra - G * 2.2 : 0;
     if (!closing) hs[hs.length - 1] += extra;
     let y = top;
@@ -344,11 +479,11 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
       const s = g[si];
       const h = Math.round(hs[si]);
       nodes.push(<div key={s.key} style={{ display: "flex", position: "absolute", left: 0, top: 0, width: W, height: H }}>{await s.render(y, h)}</div>);
-      // Onomatopée à cheval sur la gouttière sous la bande (jamais en bas de planche).
-      if (s.sfx && si < g.length - 1) {
-        const fs = 64 * k;
+      // Onomatopée lettrée à cheval sur la gouttière (jamais en bas de planche).
+      if (s.sfx && (si < g.length - 1 || closing)) {
+        const fs = 66 * k;
         sfx.push(
-          <Abs key={`sfx${si}`} x={si % 2 ? X + 30 : W - M - 360 * k} y={y + h - fs * 0.62} style={{ transform: `rotate(${si % 2 ? 6 : -7}deg)`, fontFamily: F.impact, fontSize: fs, lineHeight: 1, color: si % 2 ? accent : WHITE, WebkitTextStroke: `${Math.round(fs / 11)}px ${INK}`, textTransform: "uppercase", letterSpacing: 2 }}>{s.sfx}</Abs>,
+          <Abs key={`sfx${si}`} x={si % 2 ? X + 30 : W - M - 330 * k} y={y + h - fs * 0.6} style={{ transform: `rotate(${si % 2 ? 7 : -8}deg) skewX(-8deg)`, fontFamily: F.impact, fontSize: fs, lineHeight: 1, color: si % 2 ? accent : WHITE, WebkitTextStroke: `${Math.round(fs / 10)}px ${INK}`, textTransform: "uppercase", letterSpacing: 3 }}>{s.sfx}</Abs>,
         );
       }
       y += h + G * 2.2;
@@ -359,8 +494,8 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
       node: (
         <div style={{ display: "flex", position: "relative", width: W, height: H, background: WHITE }}>
           <Abs x={X} y={M - 6} w={CW} h={40 * k} style={{ alignItems: "center", justifyContent: "space-between", fontFamily: F.ui, fontWeight: 900, fontSize: 17 * k, letterSpacing: 3, color: INK, textTransform: "uppercase" }}>
-            <span>{`Guilde Otaku · ${nameMain}`}</span>
-            <span>{`Planche ${gi + 1}/${total}`}</span>
+            <span>{gi === 0 ? "" : `Guilde Otaku · ${nameMain}`}</span>
+            <span>{gi === 0 ? `Guilde Otaku · ${nameMain} · Planche 1/${total}` : `Planche ${gi + 1}/${total}`}</span>
           </Abs>
           {nodes}
           {sfx}
