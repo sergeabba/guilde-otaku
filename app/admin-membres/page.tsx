@@ -196,6 +196,7 @@ export default function AdminMembresPage() {
           key={editing === "new" ? "new" : editing.id}
           member={editing === "new" ? null : editing}
           extrasSupported={extrasSupported}
+          peers={fighters.map((f) => ({ id: f.id, name: f.name }))}
           onClose={() => setEditing(null)}
           onSaved={upsertLocal}
           onDeleted={(id, name) => { setFighters((p) => p.filter((f) => f.id !== id)); invalidateMembersCache(); setEditing(null); notify(`${name} supprimé`); }}

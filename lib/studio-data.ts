@@ -37,7 +37,7 @@ export interface StudioMember {
   special: { name: string; effect: string } | null;
   bankai: { nom: string; sens: string; effet: string } | null;
   domaine: { nom: string; sens: string; effet: string } | null;
-  awards: { title: string; year?: number; description?: string }[];
+  awards: { title: string; year?: number; description?: string; with?: number[] }[];
   works: StudioWork[];
   music: MemberTrack[];
   alias: string | null;
@@ -149,11 +149,16 @@ export const FR_MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin",
 
 // ─── Liens entre membres : seulement ce que les données prouvent ─────────────
 
-export interface MemberLink { id: number; name: string; image: string | null; pos: string; accent: string; kind: "cite" | "team" | "oeuvres" | "pays"; reason: string }
+export interface MemberLink { id: number; name: string; image: string | null; pos: string; accent: string; kind: "cite" | "team" | "oeuvres"; reason: string }
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /** Un membre est-il cité dans un texte ? Nom complet, nom court ou alias, en mot entier. */
+/** Un membre est-il cité par une distinction ? La liste choisie dans l'admin fait foi ; sinon, détection du nom. */
+export function cites(a: { title: string; description?: string; with?: number[] }, o: Pick<StudioMember, "id" | "name" | "first" | "alias">): boolean {
+  return a.with ? a.with.includes(o.id) : mentions(`${a.title} ${a.description ?? ""}`, o);
+}
+
 export function mentions(text: string, m: Pick<StudioMember, "name" | "first" | "alias">): boolean {
   const t = ` ${fold(text).replace(/[^a-z0-9]+/g, " ")} `;
   return [m.name, m.first, m.alias].filter((n): n is string => !!n && n.replace(/\W/g, "").length >= 3)
@@ -167,17 +172,14 @@ export function memberLinks(m: StudioMember, all: StudioMember[], teams: { name:
     out.set(o.id, { id: o.id, name: o.name, image: o.anime ?? o.real, pos: o.anime ? o.animePos : o.realPos, accent: o.accent, kind, reason });
   };
   // 1. Cité dans une distinction (dans un sens ou dans l'autre).
-  for (const a of m.awards) for (const o of all) if (mentions(`${a.title} ${a.description ?? ""}`, o)) add(o, "cite", `Cité dans « ${a.title} »`);
-  for (const o of all) for (const a of o.awards) if (mentions(`${a.title} ${a.description ?? ""}`, m)) add(o, "cite", `Le cite dans « ${a.title} »`);
+  for (const a of m.awards) for (const o of all) if (cites(a, o)) add(o, "cite", `Cité dans « ${a.title} »`);
+  for (const o of all) for (const a of o.awards) if (cites(a, m)) add(o, "cite", `Le cite dans « ${a.title} »`);
   // 2. Même équipe publiée.
   for (const t of teams) if (t.members.includes(m.id)) for (const id of t.members) { const o = all.find((x) => x.id === id); if (o) add(o, "team", `Coéquipier · ${t.name}`); }
   // 3. Favoris en commun (le plus de titres partagés d'abord).
   const shared = all.filter((o) => o.id !== m.id).map((o) => ({ o, w: m.works.filter((w) => o.works.some((v) => sameWork(w.raw, v.raw))) }))
     .filter((x) => x.w.length).sort((a, b) => b.w.length - a.w.length);
   for (const { o, w } of shared.slice(0, 4)) add(o, "oeuvres", w.length > 1 ? `${w.length} favoris en commun, dont ${w[0].title}` : `Fan de ${w[0].title} aussi`);
-  // 4. Compatriotes (seulement pour compléter).
-  // Plafonnés à trois pour ne pas noyer les liens plus parlants.
-  let pays = 0;
-  if (m.flag) for (const o of all) if (o.id !== m.id && o.flag === m.flag && out.size < max && pays < 3 && !out.has(o.id)) { add(o, "pays", `Compatriote · ${m.country}`); pays++; }
+  // Le pays et le grade ne créent jamais de lien (règle des Liens de la Guilde).
   return [...out.values()].slice(0, max);
 }

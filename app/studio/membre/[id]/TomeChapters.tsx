@@ -241,7 +241,7 @@ function Services({ t, on, play, full, compact = false }: { t: MemberTrack; on: 
 }
 
 // ─── 6. Liens ─────────────────────────────────────────────────────────────────
-const LINK_KIND: Record<MemberLink["kind"], string> = { cite: "Palmarès", team: "Équipe", oeuvres: "Goûts", pays: "Pays" };
+const LINK_KIND: Record<MemberLink["kind"], string> = { cite: "Palmarès", team: "Équipe", oeuvres: "Goûts" };
 
 export function Liens({ m, n, links }: { m: StudioMember; n: number; links: MemberLink[] }) {
   const router = useRouter();

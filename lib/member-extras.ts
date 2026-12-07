@@ -64,6 +64,8 @@ export interface MemberAward {
   title: string;
   year?: number;
   description?: string;
+  /** Membres cités, choisis à la main dans l'admin (identifiants). Prioritaire sur la détection du nom dans le texte. */
+  with?: number[];
 }
 
 export interface MemberExtras {
@@ -276,6 +278,10 @@ function awards(v: unknown): MemberAward[] | undefined {
     if (Number.isInteger(year) && year >= 1990 && year <= 2100) a.year = year;
     const description = latinText(o.description, 240);
     if (description) a.description = description;
+    if (Array.isArray(o.with)) {
+      const ids = [...new Set(o.with.map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 8);
+      if (ids.length) a.with = ids;
+    }
     out.push(a);
   }
   return out.length ? out : undefined;

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import LiensClient, { type LinkFace, type LinkMember, type CommunityGroup, type Citation } from "./LiensClient";
 import { getPublicMembers } from "../../lib/members-server";
-import { toStudio, mentions } from "../../lib/studio-data";
+import { toStudio, cites } from "../../lib/studio-data";
 import { listRelations } from "../../lib/relations";
 import { listTeams } from "../../lib/teams";
 import { culturalAffinities } from "../../lib/relations-logic";
@@ -32,10 +32,10 @@ export default async function LiensPage() {
   const bonds = rel.relations.filter((r) => visible.has(r.member_a) && visible.has(r.member_b));
   const affinities = culturalAffinities(studio.map((m) => ({ id: m.id, works: m.works.map((w) => ({ title: w.title, raw: w.raw })) }))).slice(0, 240);
   const teams: CommunityGroup[] = tm.teams.map((t) => ({ id: t.id, name: t.name, sport: t.sport, color: t.color, members: t.slots.map((s) => s.memberId).filter((id) => visible.has(id)) })).filter((t) => t.members.length > 1);
-  // Distinctions qui citent un autre membre (dans le titre ou la description de la distinction).
+  // Distinctions qui citent un autre membre (choisi dans l'admin, sinon nommé dans le texte).
   const citations: Citation[] = [];
   for (const m of studio) for (const a of m.awards) for (const o of studio) {
-    if (o.id !== m.id && mentions(`${a.title} ${a.description ?? ""}`, o)) citations.push({ from: m.id, to: o.id, award: a.title });
+    if (o.id !== m.id && cites(a, o)) citations.push({ from: m.id, to: o.id, award: a.title });
   }
 
   return <LiensClient members={members} bonds={bonds} available={rel.available} affinities={affinities} teams={teams} citations={citations} />;

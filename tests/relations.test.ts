@@ -47,3 +47,18 @@ describe("affinités culturelles", () => {
     expect(out).toEqual([{ a: 1, b: 3, shared: ["One Piece"] }]);
   });
 });
+
+describe("palmarès : membres cités", () => {
+  const { parseMemberExtras } = jest.requireActual("../lib/member-extras") as typeof import("../lib/member-extras");
+  const { cites } = jest.requireActual("../lib/studio-data") as typeof import("../lib/studio-data");
+  it("garde les identifiants valides, sans doublon", () => {
+    const x = parseMemberExtras({ awards: [{ title: "Duo de l'année", with: [3, "5", 3, -1, "x"] }] });
+    expect(x?.awards?.[0].with).toEqual([3, 5]);
+  });
+  it("la liste choisie fait foi, sinon le nom dans le texte", () => {
+    const roys = { id: 3, name: "Roys", first: "Roys", alias: null };
+    expect(cites({ title: "Prix de Roys", with: [5] }, roys)).toBe(false);
+    expect(cites({ title: "Duo", with: [3] }, roys)).toBe(true);
+    expect(cites({ title: "Prix de Roys" }, roys)).toBe(true);
+  });
+});
