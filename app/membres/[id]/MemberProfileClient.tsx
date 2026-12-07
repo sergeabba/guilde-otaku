@@ -69,7 +69,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   // Fiche ou planche : gardé dans l'adresse (lien partageable), sans recharger la page.
   const changeMode = (m: "fiche" | "planche" | "perso") => {
     if (m === mode) return;
-    viewTransition({ kind: "swap", update: () => flushSync(() => setMode(m)) });
+    viewTransition({ kind: `view-${m}`, update: () => flushSync(() => setMode(m)) });
     const url = new URL(location.href);
     if (m === "perso") url.searchParams.delete("vue"); else url.searchParams.set("vue", m);
     history.replaceState(history.state, "", url);
