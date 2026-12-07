@@ -29,6 +29,8 @@ export default function MotionDirector() {
     const scan = () => {
       document.querySelectorAll<HTMLElement>("[data-gk-motion]").forEach((element) => {
         if (observed.has(element)) return;
+        // Not hydrated yet (streamed Suspense boundary): touching its class now would break hydration.
+        if (!Object.keys(element).some((k) => k.startsWith("__reactFiber$"))) return;
         observed.add(element);
         // Do not flash or hide above-the-fold content while hydrating.
         if (element.getBoundingClientRect().top < window.innerHeight * 0.86) {
@@ -41,6 +43,9 @@ export default function MotionDirector() {
     };
 
     let frame = requestAnimationFrame(scan);
+    // Late rescans catch sections hydrated after the first frame.
+    const late = [400, 1200, 3000].map((ms) => window.setTimeout(scheduleScanLate, ms));
+    function scheduleScanLate() { cancelAnimationFrame(frame); frame = requestAnimationFrame(scan); }
     const scheduleScan = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(scan);
@@ -72,6 +77,7 @@ export default function MotionDirector() {
     media.addEventListener("change", onReducedMotion);
     return () => {
       cancelAnimationFrame(frame);
+      late.forEach((t) => window.clearTimeout(t));
       mutations.disconnect();
       observer.disconnect();
       document.removeEventListener("focusin", onFocus);

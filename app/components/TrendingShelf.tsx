@@ -52,7 +52,7 @@ export default function TrendingShelf() {
   };
 
   return (
-    <section className="tr" aria-labelledby="tr-title">
+    <section className="tr tone-dark" aria-labelledby="tr-title">
       <header className="tr-head">
         <div>
           <span className="gk-chapter"><b>✦</b><span>RYŪKŌ</span></span>
