@@ -1,16 +1,18 @@
 // Données des prototypes All Stars (développement seulement). Tout vient des fiches réelles,
 // lues sans aucune écriture : aucune donnée inventée, aucune modification. Module serveur.
-import { studioMembers, isoWeek, coverStar, nextBirthdays, FR_MONTHS, type StudioMember } from "../../../lib/studio-data";
+import { GENERATIONS, studioMembers, isoWeek, coverStar, nextBirthdays, FR_MONTHS, type StudioMember } from "../../../lib/studio-data";
 import { cutoutFor } from "../../../lib/cutout";
 import { rankLogos } from "../../config/ranks";
 import { getAnimeSong, todayIndex } from "../../../lib/anime-song";
+import { GRADE_SLUG, isPrestige, materialOf, roman } from "../../../lib/guilde-materials";
 
-/** Les six membres demandés par le brief, dans l'ordre du roster. */
-export const CAST_IDS = [4, 1, 3, 27, 61, 40];
+/** Membres du prototype : les six demandés par le brief, puis un par grade restant
+ *  (Ordre Céleste, Vieux Briscard, Futurs Espoirs, Fantôme), avec et sans détourage. */
+export const CAST_IDS = [4, 1, 3, 27, 61, 40, 24, 34, 35, 32];
 
 export interface ASMember {
   id: number; name: string; first: string; rank: string; romaji: string; accent: string;
-  /** Rang dans la Guilde, compté sur l'ordre des grades (pas un faux numéro). */
+  /** Numéro officiel du membre : son identifiant, comme partout sur le site (N°003). */
   no: number;
   anime: string | null; animePos: string; real: string | null; realPos: string;
   cut: { src: string; w: number; h: number; box: [number, number, number, number] } | null;
@@ -23,6 +25,11 @@ export interface ASMember {
   works: { title: string; cover: string | null; year: number | null; kind: string }[];
   series: { title: string; logo: string | null } | null;
   music: number;
+  /** Ajouts D : alias réel, territoire, génération, monde (slug du grade), matière, prestige. */
+  alias: string | null;
+  domaine: { nom: string; sens: string; effet: string } | null;
+  generation: string; world: string; material: string; prestige: boolean; roman: string;
+  awardsFull: { title: string; year?: number; description?: string }[];
 }
 
 export interface ASEntry { id: string; label: string; href: string; host: number; why: string }
@@ -48,12 +55,14 @@ function toAS(m: StudioMember, no: number): ASMember {
     awards: m.awards.map((a) => ({ title: a.title, year: a.year })),
     works: m.works.map((w) => ({ title: w.title, cover: w.cover, year: w.year, kind: w.kind })),
     series: m.series, music: m.music.length,
+    alias: m.alias, domaine: m.domaine, generation: GENERATIONS.find((g) => g.id === m.generation)?.label ?? "",
+    world: GRADE_SLUG[m.rank] ?? "mage", material: materialOf(m.rank).label, prestige: isPrestige(m.rank), roman: roman(m.id),
+    awardsFull: m.awards.map((a) => ({ title: a.title, year: a.year, description: a.description })),
   };
 }
 
 export async function allStarsData(): Promise<ASData> {
   const all = await studioMembers();
-  const order = new Map(all.map((m, i) => [m.id, i + 1]));
   const cast = CAST_IDS.map((id) => all.find((m) => m.id === id)).filter((m): m is StudioMember => !!m);
   const { week, year, monday } = isoWeek();
   const star = coverStar(cast, week, year)?.id ?? cast[0]?.id ?? 0;
@@ -79,7 +88,7 @@ export async function allStarsData(): Promise<ASData> {
   ];
   const s = await getAnimeSong(todayIndex()).catch(() => null);
   return {
-    cast: cast.map((m) => toAS(m, order.get(m.id) ?? 0)),
+    cast: cast.map((m) => toAS(m, m.id)),
     star, week, year,
     dateLabel: `${monday.getDate()} ${FR_MONTHS[monday.getMonth()]} ${monday.getFullYear()}`,
     entries,
