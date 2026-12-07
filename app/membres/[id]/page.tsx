@@ -9,6 +9,7 @@ import { chroniqueLinks } from "../../../lib/chroniques";
 import { rankRomaji, type Rank } from "../../config/ranks";
 import { POUVOIRS } from "../../../data/pouvoirs";
 import { tinyImage } from "../../../lib/tiny-image";
+import { studioMembers, memberLinks } from "../../../lib/studio-data";
 
 // Rendue à la demande (la mise en page lit un cookie). Les données des membres sont
 // mises en cache côté serveur et vidées à chaque modification dans l'admin
@@ -66,8 +67,11 @@ export default async function MemberPage({ params, searchParams }: Props) {
   if (!found) notFound();
 
   const { member, prev, next } = found;
-  const [backdrop, explo] = await Promise.all([tinyImage(member.animeChar || member.photo), exploData().catch(() => null)]);
+  const [backdrop, explo, all] = await Promise.all([tinyImage(member.animeChar || member.photo), exploData().catch(() => null), studioMembers().catch(() => [])]);
   const em = explo?.members.find((x) => x.id === member.id);
+  // Affinités réelles (distinctions, équipes, favoris communs, compatriotes) : lib/studio-data.
+  const self = all.find((x) => x.id === member.id);
+  const links = self ? memberLinks(self, all, [], 5) : [];
   const works = [...(member.extras?.favoriteAnime ?? []), ...(member.extras?.favoriteManga ?? [])];
 
   return (
@@ -79,7 +83,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
       chroniques={chroniqueLinks(works)}
       pouvoirs={POUVOIRS[member.id] ?? null}
       initialMode={em ? mode : mode === "perso" ? "planche" : mode}
-      sheet={em ? <CharacterSheet m={em} /> : null}
+      sheet={em ? <CharacterSheet m={em} links={links} /> : null}
       backdrop={backdrop}
     />
   );
