@@ -9,6 +9,8 @@ export interface FocusPoint {
   x: number;
   /** 0 à 100, position verticale du point focal en pourcentage */
   y: number;
+  /** Zoom du recadrage (1 = image entière dans le cadre, jusqu'à 3), centré sur le point focal. */
+  z?: number;
 }
 
 export interface FavoriteWork {
@@ -146,7 +148,9 @@ function focus(v: unknown): FocusPoint | undefined {
   const { x, y } = v as Record<string, unknown>;
   if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
   const clamp = (n: number) => Math.min(100, Math.max(0, n));
-  return { x: clamp(x), y: clamp(y) };
+  const z = (v as Record<string, unknown>).z;
+  const zoom = typeof z === "number" && Number.isFinite(z) ? Math.round(Math.min(3, Math.max(1, z)) * 100) / 100 : 1;
+  return zoom > 1 ? { x: clamp(x), y: clamp(y), z: zoom } : { x: clamp(x), y: clamp(y) };
 }
 
 function cardStyle(v: unknown): CardStyle | undefined {
@@ -370,6 +374,15 @@ export function sameWork(a: FavoriteWork, b: FavoriteWork): boolean {
 /** `object-position` CSS à partir d'un point focal, avec un repli adapté aux portraits. */
 export function objectPosition(f: FocusPoint | undefined, fallback = "50% 18%"): string {
   return f ? `${f.x}% ${f.y}%` : fallback;
+}
+
+/**
+ * Style complet d'un portrait recadré : point focal et zoom de l'admin. Le zoom agrandit l'image
+ * autour du point focal ; le cadre parent doit couper ce qui dépasse (overflow: hidden).
+ */
+export function focusStyle(f: FocusPoint | undefined, fallback = "50% 18%"): { objectPosition: string; transform?: string; transformOrigin?: string } {
+  const pos = objectPosition(f, fallback);
+  return f?.z && f.z > 1 ? { objectPosition: pos, transform: `scale(${f.z})`, transformOrigin: pos } : { objectPosition: pos };
 }
 
 /**

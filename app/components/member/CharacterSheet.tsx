@@ -40,9 +40,9 @@ export default function CharacterSheet({ m, links = [], origin = null }: { m: Ex
           <div className="st-circle" aria-hidden="true"><CercleMagique points={RANK_POINTS[m.rank as Rank] ?? 6} seed={m.id} /></div>
           {m.cut && <span className="st-echo face-anime has-real" style={{ WebkitMaskImage: `url(${m.cut.src})`, maskImage: `url(${m.cut.src})` }} />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {art && <img className={`st-img${m.cut ? " is-cut" : " is-photo"}${m.real ? " face-anime has-real" : ""}`} src={m.cut ? art : directSrc(art, 960)} alt={`${m.name}, version anime`} fetchPriority="high" style={m.cut ? undefined : { objectPosition: m.animePos }} />}
+          {art && <img className={`st-img${m.cut ? " is-cut" : " is-photo"}${m.real ? " face-anime has-real" : ""}`} src={m.cut ? art : directSrc(art, 960)} alt={`${m.name}, version anime`} fetchPriority="high" style={m.cut ? undefined : { objectPosition: m.animePos, ...(m.animeZoom > 1 ? { transform: `scale(${m.animeZoom})`, transformOrigin: m.animePos } : {}) }} />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {m.real && <img className="st-img is-photo face-real" src={directSrc(m.real, 960)} alt={`${m.name}, photo`} style={{ objectPosition: m.realPos }} />}
+          {m.real && <img className="st-img is-photo face-real" src={directSrc(m.real, 960)} alt={`${m.name}, photo`} style={{ objectPosition: m.realPos, ...(m.realZoom > 1 ? { transform: `scale(${m.realZoom})`, transformOrigin: m.realPos } : {}) }} />}
         </div>
 
         {/* Colonne d'identité : numéro, nom, grade en médaillon, statut, état civil. */}

@@ -9,7 +9,7 @@ import Link from "next/link";
 import Image from "../../components/GImage";
 import type { Member } from "../../../data/members";
 import type { Pouvoirs } from "../../../data/pouvoirs";
-import { featuredWorks, memberAwards, objectPosition, workTitle } from "../../../lib/member-extras";
+import { featuredWorks, focusStyle, memberAwards, workTitle } from "../../../lib/member-extras";
 import { optimizedSrc } from "../../../lib/img";
 import { rankRomaji, type Rank } from "../../config/ranks";
 import { COUNTRIES } from "../../config/countries";
@@ -58,7 +58,7 @@ export default function MemberPlanche({ member, pouvoirs, next, cut = null }: { 
             <div className="pl-in pl-speed">
               {!breakout && (
                 <Image src={hero} alt={`${member.name}, ${heroIsAnime ? "version anime" : "photo"}`} fill priority sizes="(max-width: 699px) 100vw, 620px"
-                  style={{ objectFit: "cover", objectPosition: objectPosition(heroIsAnime ? extras.animeFocus : extras.photoFocus, "50% 15%") }} />
+                  style={{ objectFit: "cover", ...focusStyle(heroIsAnime ? extras.animeFocus : extras.photoFocus, "50% 15%") }} />
               )}
             </div>
             <span className="pl-chap">Chapitre {String(member.id).padStart(2, "0")}</span>
@@ -85,7 +85,7 @@ export default function MemberPlanche({ member, pouvoirs, next, cut = null }: { 
               <section className="pl-p pl-real">
                 <div className="pl-in">
                   <Image src={real} alt={`${member.name}, ${heroIsAnime ? "photo" : "version anime"}`} fill sizes="(max-width: 699px) 50vw, 320px"
-                    style={{ objectFit: "cover", objectPosition: objectPosition(heroIsAnime ? extras.photoFocus : extras.animeFocus, heroIsAnime ? "50% 20%" : "50% 15%") }} />
+                    style={{ objectFit: "cover", ...focusStyle(heroIsAnime ? extras.photoFocus : extras.animeFocus, heroIsAnime ? "50% 20%" : "50% 15%") }} />
                   <span className="pl-box">{heroIsAnime ? "Dans la vraie vie…" : "Version anime…"}</span>
                 </div>
               </section>

@@ -96,3 +96,6 @@ select.am-input option { background: #0c0c16; }
 .am-ps-preview { position: relative; height: 300px; overflow: hidden; border: 2px solid var(--am-line, #3a3640); background: #0d0c10; }
 .am-ps-preview-inner { position: absolute; left: 0; top: 0; width: 250%; transform: scale(.4); transform-origin: top left; pointer-events: none; }
 .am-ps-preview-inner .ps { min-height: 740px; }
+.am-zoom { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font: 600 0.82rem var(--am-body); color: var(--am-faint); }
+.am-zoom input { width: 100%; min-height: 32px; accent-color: var(--am-gold, #c9a84c); }
+.am-zoom output { font: 700 0.85rem var(--am-font); color: var(--am-text, inherit); min-width: 3.5em; text-align: right; }

@@ -6,7 +6,7 @@ import { createElement } from "react";
 import CercleMagique, { RANK_POINTS } from "../../app/components/guilde/CercleMagique";
 import { RANK_GLYPHS } from "../../app/components/guilde/glyphs";
 import { svgText } from "../og/marks";
-import type { FieldMotif } from "../guilde-materials";
+import type { FieldMotif, FrameTexture } from "../guilde-materials";
 
 export const INK = "#0d0c10";
 export const PAPER = "#f4efe4";
@@ -112,6 +112,79 @@ export function actionLinesUri(w: number, h: number, angle = -18, color = INK, s
   let body = "";
   for (let y = -h; y < h * 2; y += 7 + rnd() * 9) body += `<rect x="${-w} " y="${y.toFixed(1)}" width="${w * 3}" height="${(0.6 + rnd() * 2.2).toFixed(2)}"/>`;
   return svgUri(wrap(w, h, `<g fill="${color}" transform="rotate(${angle} ${w / 2} ${h / 2})">${body}</g>`));
+}
+
+/**
+ * Grain du cadre propre à la matière du grade, posé sur le dégradé métallique. Seule la bande du
+ * cadre est visible (le panneau papier couvre le centre) : les motifs sont donc denses et fins.
+ * `band` = épaisseur du cadre, pour les coutures du cuir.
+ */
+export function frameTexUri(tex: FrameTexture, w: number, h: number, band: number, seed = 1): string {
+  let r = seed * 7919 + 17;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  const inBand = (x: number, y: number) => x < band + 6 || y < band + 6 || x > w - band - 6 || y > h - band - 6;
+  let body = "";
+  if (tex === "brosse" || tex === "argent") {
+    // Métal brossé : traits horizontaux fins de valeur variable, puis deux reflets francs en biais.
+    for (let y = 0; y < h; y += 2.2) {
+      const a = rnd();
+      if (a < 0.55) continue;
+      body += `<rect x="0" y="${y.toFixed(1)}" width="${w}" height="${(0.6 + rnd() * 0.9).toFixed(2)}" fill="${a > 0.8 ? "rgba(255,255,255,.32)" : "rgba(60,40,0,.14)"}"/>`;
+    }
+    body += `<path d="M${w * 0.1} 0 L${w * 0.24} 0 L${w * 0.24 - h * 0.5} ${h} L${w * 0.1 - h * 0.5} ${h} Z" fill="rgba(255,255,255,.22)"/>`;
+    body += `<path d="M${w * 0.78} 0 L${w * 0.82} 0 L${w * 0.82 - h * 0.5} ${h} L${w * 0.78 - h * 0.5} ${h} Z" fill="rgba(255,255,255,.3)"/>`;
+  } else if (tex === "patine") {
+    // Bronze : taches de vert-de-gris et piqûres sombres.
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * w, y = rnd() * h;
+      if (!inBand(x, y)) continue;
+      body += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(6 + rnd() * 18).toFixed(0)}" ry="${(4 + rnd() * 10).toFixed(0)}" fill="rgba(70,120,100,${(0.12 + rnd() * 0.16).toFixed(2)})"/>`;
+    }
+    for (let i = 0; i < 400; i++) { const x = rnd() * w, y = rnd() * h; if (inBand(x, y)) body += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(0.8 + rnd()).toFixed(1)}" fill="rgba(40,20,0,.35)"/>`; }
+  } else if (tex === "etoiles") {
+    // Poussière d'étoiles incrustée : points et petites croix lumineuses.
+    for (let i = 0; i < 520; i++) {
+      const x = rnd() * w, y = rnd() * h;
+      if (!inBand(x, y)) continue;
+      const s = rnd();
+      body += s > 0.9
+        ? `<path d="M${x} ${y - 6} L${x + 1.2} ${y} L${x} ${y + 6} L${x - 1.2} ${y} Z M${x - 6} ${y} L${x} ${y - 1.2} L${x + 6} ${y} L${x} ${y + 1.2} Z" fill="rgba(255,255,255,.95)"/>`
+        : s < 0.45
+          ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.8 + s * 1.6).toFixed(1)}" fill="rgba(30,26,80,${(0.25 + s * 0.4).toFixed(2)})"/>`
+          : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.7 + s * 1.3).toFixed(1)}" fill="rgba(255,255,255,${(0.45 + s * 0.5).toFixed(2)})"/>`;
+    }
+  } else if (tex === "laque") {
+    // Laque : surface lisse, deux larges bandes de brillance et un fil de lumière.
+    body += `<path d="M${-h * 0.2} ${h * 0.55} L${w * 0.55} ${-h * 0.05} L${w * 0.7} ${-h * 0.05} L${-h * 0.05} ${h * 0.7} Z" fill="rgba(255,255,255,.28)"/>`;
+    body += `<path d="M${w * 0.3} ${h * 1.05} L${w * 1.1} ${h * 0.35} L${w * 1.1} ${h * 0.42} L${w * 0.38} ${h * 1.05} Z" fill="rgba(255,255,255,.2)"/>`;
+    body += `<path d="M0 ${h * 0.82} L${w} ${h * 0.12}" stroke="rgba(255,255,255,.7)" stroke-width="2"/>`;
+  } else if (tex === "email") {
+    // Émail cloisonné : alvéoles hexagonales cernées d'un fil de métal clair.
+    const R = 13, dx = R * Math.sqrt(3), dy = R * 1.5;
+    let d = "";
+    for (let row = 0, y = 0; y < h + R; row++, y += dy) for (let x = row % 2 ? dx / 2 : 0; x < w + R; x += dx) {
+      if (!inBand(x, y)) continue;
+      for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k + Math.PI / 6; d += `${k ? "L" : "M"}${(x + R * Math.cos(a)).toFixed(1)} ${(y + R * Math.sin(a)).toFixed(1)} `; }
+      d += "Z ";
+    }
+    body += `<path d="${d}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.6"/><path d="${d}" fill="none" stroke="rgba(10,30,90,.25)" stroke-width="1" transform="translate(1 1.4)"/>`;
+  } else if (tex === "cuir") {
+    // Cuir : grain serré et couture en pointillés au milieu du cadre.
+    for (let i = 0; i < 1400; i++) { const x = rnd() * w, y = rnd() * h; if (inBand(x, y)) body += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(0.8 + rnd() * 1.4).toFixed(1)}" fill="rgba(0,0,0,${(0.12 + rnd() * 0.12).toFixed(2)})"/>`; }
+    const k = band / 2;
+    body += `<rect x="${k}" y="${k}" width="${w - 2 * k}" height="${h - 2 * k}" rx="${k}" fill="none" stroke="rgba(255,248,220,.85)" stroke-width="2.6" stroke-dasharray="10 7"/>`;
+  } else if (tex === "givre") {
+    // Givre : cristaux à six branches, fins et blancs.
+    for (let i = 0; i < 150; i++) {
+      const x = rnd() * w, y = rnd() * h;
+      if (!inBand(x, y)) continue;
+      const L = 4 + rnd() * 10;
+      let d = "";
+      for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k + rnd() * 0.2; d += `M${x.toFixed(1)} ${y.toFixed(1)} L${(x + L * Math.cos(a)).toFixed(1)} ${(y + L * Math.sin(a)).toFixed(1)} `; }
+      body += `<path d="${d}" stroke="rgba(255,255,255,.8)" stroke-width="1.1"/>`;
+    }
+  }
+  return svgUri(wrap(w, h, body));
 }
 
 /** Coin de cadre ciselé (volute originale), pour les quatre coins d'une carte. */

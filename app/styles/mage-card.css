@@ -10,8 +10,9 @@
   --fr1: #e9e4da; --fr2: #8d877c; --filet: color-mix(in srgb, var(--rk) 70%, #000); --paper: #fff8ea; --ink: #0d0c10;
   --field: none;
   aspect-ratio: 5 / 8; overflow: visible; isolation: isolate; border: 0; border-radius: 12px; padding: 0;
-  background: linear-gradient(135deg, var(--fr1) 0%, var(--fr2) 38%, var(--fr1) 52%, var(--fr2) 78%, var(--fr1) 100%);
-  box-shadow: 0 0 0 1.5px var(--ink), 5px 6px 0 1.5px var(--ink);
+  /* Grain de la matière (--tex, même dessin que la carte téléchargée) sur le dégradé du métal. */
+  background: var(--tex, linear-gradient(transparent, transparent)), linear-gradient(135deg, var(--fr1) 0%, var(--fr2) 38%, var(--fr1) 52%, var(--fr2) 78%, var(--fr1) 100%);
+  box-shadow: var(--bevel, 0 0 transparent), 0 0 0 1.5px var(--ink), 5px 6px 0 1.5px var(--ink);
   rotate: calc((var(--i) % 3 - 1) * .6deg);
   transition: rotate 240ms cubic-bezier(.2, 1.4, .4, 1), translate 240ms cubic-bezier(.2, 1.4, .4, 1), box-shadow 240ms ease;
 }
@@ -45,7 +46,11 @@
 
 /* Cartouche du nom : nom gravé en capitales romaines, grade et rōmaji en dessous. */
 .mc.is-mage .mc-plate { left: 9%; right: 9%; bottom: 4.5%; z-index: 4; display: grid; justify-items: center; gap: 2px; text-align: center; }
-.mc.is-mage .mc-plate::before { content: ""; width: 70%; height: 4px; margin-bottom: 4px; border-block: 1px solid var(--fr2); }
+/* Filet gravé, emblème officiel de la Guilde au centre (comme la carte téléchargée). */
+.mc.is-mage .mc-plate::before { content: ""; width: 70%; height: 18px; margin-bottom: 2px;
+  background: url(/emblem.png) center / 18px 18px no-repeat,
+    linear-gradient(var(--fr2), var(--fr2)) 0 7px / calc(50% - 14px) 1px no-repeat, linear-gradient(var(--fr2), var(--fr2)) 0 10px / calc(50% - 14px) 1px no-repeat,
+    linear-gradient(var(--fr2), var(--fr2)) 100% 7px / calc(50% - 14px) 1px no-repeat, linear-gradient(var(--fr2), var(--fr2)) 100% 10px / calc(50% - 14px) 1px no-repeat; }
 .mc.is-mage .mc-name { max-width: 100%; padding: 0; background: none; clip-path: none; filter: none; color: var(--ink);
   font: 700 clamp(.86rem, 2.3vw, 1.06rem)/1.08 "Cinzel", Georgia, serif; letter-spacing: .02em; text-transform: uppercase;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
@@ -55,49 +60,63 @@
 .mc.is-mage .mc-meta { justify-content: center; padding: 0; color: #5a5248; font: 600 .7rem var(--gk-font-body); }
 .mc.is-mage .mc-badge { position: absolute; top: auto; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; max-width: 112%; white-space: nowrap; }
 
+/* ── Prestige et cartes ordinaires ─────────────────────────────────────────────────── */
+/* Grades de prestige (tenues or et astre) : biseau gaufré et double filet. Les autres : un filet. */
+.mc.is-mage.t-or, .mc.is-mage.t-astre { --bevel: inset 0 0 0 2px rgba(0, 0, 0, .28), inset 0 0 0 3.5px rgba(255, 255, 255, .6); }
+.mc.is-mage:not(.t-or):not(.t-astre)::before { box-shadow: inset 0 0 0 1.5px var(--fr2); }
+
 /* ── Matières par grade ─────────────────────────────────────────────────────────── */
 /* Fondateur : feuille d'or, champ en rayons de guilloché. */
-.mc.is-mage[data-g="fondateur"] { --fr1: #fbe7a4; --fr2: #b8860b; --paper: #fffaf0;
+.mc.is-mage[data-g="fondateur"] { --tex: repeating-linear-gradient(0deg, rgba(255, 255, 255, .24) 0 1px, transparent 1px 3px, rgba(60, 40, 0, .12) 3px 4px, transparent 4px 6px);
+  --fr1: #fbe7a4; --fr2: #b8860b; --paper: #fffaf0;
   --field: repeating-conic-gradient(from 0deg at 50% 44%, rgba(255, 255, 255, .26) 0 3deg, transparent 3deg 10deg); }
 /* Monarque : or et velours cramoisi (liseré rouge sous l'or), champ damassé. */
-.mc.is-mage[data-g="monarque"] { --fr1: #f3dc94; --fr2: #a7791d;
+.mc.is-mage[data-g="monarque"] { --tex: repeating-linear-gradient(0deg, rgba(255, 255, 255, .24) 0 1px, transparent 1px 3px, rgba(60, 40, 0, .12) 3px 4px, transparent 4px 6px);
+  --fr1: #f3dc94; --fr2: #a7791d;
   --field: radial-gradient(circle, rgba(255, 255, 255, .22) 0 22%, transparent 24%) 0 0 / 13px 13px; }
 .mc.is-mage[data-g="monarque"]::before { box-shadow: inset 0 0 0 1.5px var(--fr2), inset 0 0 0 4px #7a0f1d, inset 0 0 0 5.5px var(--fr2); }
 /* Ex Monarque : bronze patiné, papier sépia, gravure en hachures. */
-.mc.is-mage[data-g="ex-monarque"] { --fr1: #e3a874; --fr2: #6e3f1c; --paper: #f5e8d2;
+.mc.is-mage[data-g="ex-monarque"] { --tex: radial-gradient(circle at 30% 40%, rgba(70, 120, 100, .32) 0 5px, transparent 7px) 0 0 / 23px 29px, radial-gradient(rgba(40, 20, 0, .3) .8px, transparent 1.2px) 0 0 / 7px 9px;
+  --fr1: #e3a874; --fr2: #6e3f1c; --paper: #f5e8d2;
   --field: repeating-linear-gradient(45deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 6px); }
 /* Ordre Céleste : argent, champ de nuit étoilée. */
-.mc.is-mage[data-g="celeste"] { --fr1: #f1f3f8; --fr2: #7f86a0;
+.mc.is-mage[data-g="celeste"] { --tex: radial-gradient(1px 1px at 30% 40%, #fff, transparent) 0 0 / 11px 13px, radial-gradient(1.2px 1.2px at 70% 70%, rgba(30, 26, 80, .55), transparent) 0 0 / 9px 7px;
+  --fr1: #f1f3f8; --fr2: #7f86a0;
   --field: radial-gradient(1.4px 1.4px at 18% 28%, #fff, transparent), radial-gradient(1px 1px at 72% 18%, #fff, transparent), radial-gradient(1.6px 1.6px at 82% 58%, #fff, transparent), radial-gradient(1px 1px at 32% 68%, #fff, transparent), radial-gradient(1.2px 1.2px at 58% 40%, #fff, transparent), linear-gradient(#1b1240, transparent 70%); }
 /* New G dorée : laque rose et or rose, champ irisé. */
-.mc.is-mage[data-g="new-g"] { --fr1: #ffd3e3; --fr2: #b0466f;
+.mc.is-mage[data-g="new-g"] { --tex: linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, .34) 28%, transparent 38%, transparent 66%, rgba(255, 255, 255, .5) 67%, transparent 68.5%);
+  --fr1: #ffd3e3; --fr2: #b0466f;
   --field: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, .42) 40%, rgba(255, 230, 160, .3) 46%, transparent 58%); }
 /* Futurs Espoirs : émail azur, rayons d'aube depuis le bas. */
-.mc.is-mage[data-g="espoirs"] { --fr1: #cfe1ff; --fr2: #2a56b8; --paper: #fbfdff;
+.mc.is-mage[data-g="espoirs"] { --tex: radial-gradient(circle, transparent 0 4.5px, rgba(255, 255, 255, .55) 5px 6px, transparent 6.5px) 0 0 / 12px 11px;
+  --fr1: #cfe1ff; --fr2: #2a56b8; --paper: #fbfdff;
   --field: repeating-conic-gradient(from -60deg at 50% 100%, rgba(255, 255, 255, .24) 0 4deg, transparent 4deg 12deg); }
 /* Vieux Briscard : cuir sarcelle cousu, champ en courbes de niveau. */
-.mc.is-mage[data-g="briscard"] { --fr1: #4fb3a8; --fr2: #0b4f49; --paper: #f2ede2;
+.mc.is-mage[data-g="briscard"] { --tex: radial-gradient(rgba(0, 0, 0, .2) .7px, transparent 1.1px) 0 0 / 4px 5px;
+  --fr1: #4fb3a8; --fr2: #0b4f49; --paper: #f2ede2;
   --field: repeating-radial-gradient(circle at 30% 70%, transparent 0 9px, rgba(255, 255, 255, .2) 9px 10px); }
 .mc.is-mage[data-g="briscard"]::before { box-shadow: inset 0 0 0 1.5px var(--fr2); outline: 1.5px dashed color-mix(in srgb, var(--fr1) 70%, #fff); outline-offset: -5px; }
 /* Fantôme : étain givré, champ de brume, portrait éteint. */
-.mc.is-mage[data-g="fantome"] { --fr1: #e7ebef; --fr2: #6b7686; --paper: #f0f1f2;
+.mc.is-mage[data-g="fantome"] { --tex: radial-gradient(1.2px 1.2px at 30% 40%, rgba(255, 255, 255, .95), transparent) 0 0 / 9px 11px, linear-gradient(60deg, transparent 47%, rgba(255, 255, 255, .5) 49% 51%, transparent 53%) 0 0 / 14px 14px;
+  --fr1: #e7ebef; --fr2: #6b7686; --paper: #f0f1f2;
   --field: radial-gradient(60% 40% at 30% 70%, rgba(255, 255, 255, .45), transparent), radial-gradient(50% 30% at 75% 30%, rgba(255, 255, 255, .35), transparent); }
 .mc.is-mage[data-g="fantome"] .mc-field { filter: saturate(.5); }
 .mc.is-mage[data-g="fantome"] .mc-media img { filter: grayscale(.4) contrast(.95); }
 /* Revenant : obsidienne violette et filet d'or, ciel étoilé. */
-.mc.is-mage[data-g="revenant"] { --fr1: #a98be8; --fr2: #2a1747;
+.mc.is-mage[data-g="revenant"] { --tex: radial-gradient(1px 1px at 30% 40%, #fff, transparent) 0 0 / 11px 13px, radial-gradient(1.4px 1.4px at 70% 70%, rgba(233, 196, 106, .8), transparent) 0 0 / 17px 15px;
+  --fr1: #a98be8; --fr2: #2a1747;
   --field: radial-gradient(1.4px 1.4px at 22% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 22%, #fff, transparent), radial-gradient(1.3px 1.3px at 78% 62%, #fff, transparent), radial-gradient(1px 1px at 38% 74%, #fff, transparent); }
 .mc.is-mage[data-g="revenant"]::before { box-shadow: inset 0 0 0 1.5px #e9c46a, inset 0 0 0 4px var(--paper), inset 0 0 0 5px rgba(233, 196, 106, .6); }
 
 /* Sélection : la carte se lève, le cercle tourne et s'allume, la matière brille. */
 @media (hover: hover) {
-  .mc.is-mage:hover { rotate: 0deg; translate: 0 -8px; box-shadow: 0 0 0 1.5px var(--ink), 9px 12px 0 1.5px var(--ink); }
+  .mc.is-mage:hover { rotate: 0deg; translate: 0 -8px; box-shadow: var(--bevel, 0 0 transparent), 0 0 0 1.5px var(--ink), 9px 12px 0 1.5px var(--ink); }
   .mc.is-mage:hover::after { opacity: 1; animation: mc-sheen 900ms cubic-bezier(.2, .8, .2, 1) both; }
   .mc.is-mage:hover .mc-circle { rotate: calc(var(--spin) + 60deg); color: rgba(255, 255, 255, .9); }
   .mc.is-mage.has-cut:hover .mc-cut { translate: 0 -4%; }
 }
 @keyframes mc-sheen { from { background-position: -120% 0; } to { background-position: 220% 0; } }
-html[data-theme="light"] .mc.is-mage { box-shadow: 0 0 0 1.5px var(--ink), 5px 6px 0 1.5px var(--ink); }
+html[data-theme="light"] .mc.is-mage { box-shadow: var(--bevel, 0 0 transparent), 0 0 0 1.5px var(--ink), 5px 6px 0 1.5px var(--ink); }
 .mc.is-mage:focus-visible { outline: 3px solid var(--rk); outline-offset: 5px; }
 .mc.is-mage:focus-visible .mc-circle { color: rgba(255, 255, 255, .9); }
 @media (prefers-reduced-motion: reduce) { .mc.is-mage, .mc.is-mage .mc-circle, .mc.is-mage .mc-cut { transition: none; } .mc.is-mage:hover::after { animation: none; opacity: 0; } }

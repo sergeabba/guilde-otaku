@@ -21,7 +21,7 @@ import { COUNTRIES, flagUrl } from "../../config/countries";
 import { getDaysUntil } from "../../types";
 import { onColor } from "../../utils/color";
 import { useShare } from "../../hooks/useShare";
-import { featuredWorks, memberAwards, objectPosition, workKey, workSubtitle, workTitle, type FavoriteWork } from "../../../lib/member-extras";
+import { featuredWorks, focusStyle, memberAwards, objectPosition, workKey, workSubtitle, workTitle, type FavoriteWork } from "../../../lib/member-extras";
 import MemberAwards from "../../components/MemberAwards";
 import MemberMusic from "../../components/MemberMusic";
 import FaceToggle from "../../components/FaceToggle";
@@ -132,9 +132,9 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   const [studio, setStudio] = useState<ExportKind | null>(null);
   const studioKind: ExportKind = mode === "perso" ? "perso" : mode === "planche" ? "planche" : "fiche";
 
-  const panels: { key: "real" | "anime"; label: string; src: string; video?: string; pos: string }[] = [
-    { key: "real" as const, label: "Réel", src: member.photo, video: member.photoVideo, pos: objectPosition(extras.photoFocus, "50% 20%") },
-    { key: "anime" as const, label: "Anime", src: member.animeChar, video: member.animeVideo, pos: objectPosition(extras.animeFocus, "50% 15%") },
+  const panels: { key: "real" | "anime"; label: string; src: string; video?: string; pos: string; fs: ReturnType<typeof focusStyle> }[] = [
+    { key: "real" as const, label: "Réel", src: member.photo, video: member.photoVideo, pos: objectPosition(extras.photoFocus, "50% 20%"), fs: focusStyle(extras.photoFocus, "50% 20%") },
+    { key: "anime" as const, label: "Anime", src: member.animeChar, video: member.animeVideo, pos: objectPosition(extras.animeFocus, "50% 15%"), fs: focusStyle(extras.animeFocus, "50% 15%") },
   ].filter((p) => p.src);
   const shown = view === "duo" || panels.length < 2 ? panels : panels.filter((p) => p.key === view);
 
@@ -253,7 +253,7 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
                       fill
                       priority={i === 0}
                       sizes="(max-width: 899px) 50vw, 30vw"
-                      style={{ objectFit: "cover", objectPosition: p.pos }}
+                      style={{ objectFit: "cover", ...p.fs }}
                     />
                   )}
                   <figcaption className={p.key === "anime" ? "is-accent" : ""}>{p.label}</figcaption>

@@ -8,7 +8,7 @@ import { studioMembers, isoWeek, coverStar, type StudioMember } from "./studio-d
 export type { Cutout };
 export interface ExploMember {
   id: number; name: string; first: string; rank: string; romaji: string; accent: string; alias: string | null;
-  anime: string | null; real: string | null; animePos: string; realPos: string; cut: Cutout | null;
+  anime: string | null; real: string | null; animePos: string; realPos: string; animeZoom: number; realZoom: number; cut: Cutout | null;
   bio: string; lede: string; country: string | null; flag: string | null; birthday: string | null;
   stats: { force: number; vitesse: number; technique: number } | null;
   special: { name: string; effect: string } | null;
@@ -24,7 +24,7 @@ export interface ExploMember {
 export function toExplo(m: StudioMember): ExploMember {
   return {
     id: m.id, name: m.name, first: m.first, rank: m.rank, romaji: m.romaji, accent: m.accent, alias: m.alias,
-    anime: m.anime, real: m.real, animePos: m.animePos, realPos: m.realPos, cut: cutoutFor(m.anime),
+    anime: m.anime, real: m.real, animePos: m.animePos, realPos: m.realPos, animeZoom: m.animeZoom, realZoom: m.realZoom, cut: cutoutFor(m.anime),
     bio: m.bio, lede: m.lede, country: m.country, flag: m.flag, birthday: m.birthday,
     stats: m.stats, special: m.special, bankai: m.bankai, domaine: m.domaine, powerScenes: m.powerScenes,
     awards: m.awards.map((a) => ({ title: a.title, year: a.year })),

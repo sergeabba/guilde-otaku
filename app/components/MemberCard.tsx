@@ -8,7 +8,7 @@ import type { ViewMode } from "../types";
 import { rankAccents, rankRomaji } from "../config/ranks";
 import { onColor } from "../utils/color";
 import VideoPlayer from "./VideoPlayer";
-import { objectPosition } from "../../lib/member-extras";
+import { focusStyle, objectPosition } from "../../lib/member-extras";
 import { rescuedByFallback } from "../../lib/local-image";
 import { RANK_GLYPHS } from "./guilde/glyphs";
 import CercleMagique, { RANK_POINTS } from "./guilde/CercleMagique";
@@ -71,7 +71,7 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
             fill
             sizes="(max-width: 600px) 50vw, (max-width: 900px) 33vw, (max-width: 1180px) 25vw, 250px"
             priority={index < 2}
-            style={{ objectPosition: objectPosition(isAnime ? member.extras?.animeFocus : member.extras?.photoFocus, "50% 0%") }}
+            style={focusStyle(isAnime ? member.extras?.animeFocus : member.extras?.photoFocus, "50% 0%")}
             onError={(ev) => { if (!rescuedByFallback(ev.currentTarget)) setErrors((e) => ({ ...e, [isAnime ? "anime" : "real"]: true })); }}
           />
         ) : (

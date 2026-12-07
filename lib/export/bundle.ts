@@ -20,6 +20,8 @@ export interface ExportBundle {
   no: string;
   roman: string;
   emblem: string | null;
+  /** Emblème officiel de la Guilde Otaku (public/emblem.png). */
+  guild: Img | null;
   origin: { title: string; logo: Img } | null;
   rankLogo: Img | null;
   /** Portrait principal et éventuel second portrait (selon le choix Anime / Réel / Les deux). */
@@ -45,12 +47,13 @@ export async function buildBundle(member: Member, face: ExportFace, origin: stri
   const o = seriesOrigin(member);
 
   // Chargement en parallèle ; les portraits et logos présents dans les données sont obligatoires.
-  const [animeImg, realImg, cutImg, originImg, rankImg] = await Promise.all([
+  const [animeImg, realImg, cutImg, originImg, rankImg, guildImg] = await Promise.all([
     wantAnime ? decoded(m.anime!, origin, "Portrait anime") : null,
     wantReal ? decoded(m.real!, origin, "Portrait réel") : null,
     cutInfo ? decoded(cutInfo.src, origin, "Détourage du portrait anime") : null,
     o ? decoded(o.src, origin, `Logo de l'œuvre d'origine (${o.title})`) : null,
     rankLogos[m.rank as Rank] ? decoded(rankLogos[m.rank as Rank], origin, "Logo de l'anime du grade") : null,
+    decoded("/emblem.png", origin, "Emblème de la Guilde").catch((e: Error) => { warnings.push(e.message); return null; }),
   ]);
   if (!animeImg && !realImg) throw new ExportAssetError("Portrait", "-", "ce membre n'a aucun portrait");
 
@@ -76,8 +79,9 @@ export async function buildBundle(member: Member, face: ExportFace, origin: stri
     emblem: emblemData(m.rank, m.accent),
     origin: o && originImg ? { title: o.title, logo: await whole(originImg, 900) } : null,
     rankLogo: rankImg ? await whole(rankImg, 420) : null,
+    guild: guildImg ? await whole(guildImg, 240) : null,
     main, second, hasCut: !!cutImg, works, warnings,
-    photo: (which, W, H, scale, focusOverride) => cover(pick(which), W, H, focusOverride ?? parseFocus(which === "anime" ? m.animePos : m.realPos), scale),
+    photo: (which, W, H, scale, focusOverride) => cover(pick(which), W, H, focusOverride ?? { ...parseFocus(which === "anime" ? m.animePos : m.realPos), z: which === "anime" ? m.animeZoom : m.realZoom }, scale),
     cut: async (maxW) => {
       if (!cutImg || !cutInfo) throw new ExportAssetError("Détourage", "-", "absent");
       return { ...(await whole(cutImg, maxW)), box: cutInfo.box };

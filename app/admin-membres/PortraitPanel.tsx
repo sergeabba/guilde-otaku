@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Upload, RotateCcw } from "lucide-react";
 import type { FocusPoint } from "../../lib/member-extras";
-import { objectPosition } from "../../lib/member-extras";
+import { focusStyle } from "../../lib/member-extras";
 import { uploadPortrait } from "../../lib/admin-upload-client";
 import type { UploadKind } from "../../lib/admin-upload";
 
@@ -33,7 +33,6 @@ export default function PortraitPanel({ title, kind, src, video, focus, fallback
   const videoRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
-  const pos = objectPosition(focus, fallbackFocus);
 
   async function send(file: File | undefined, uploadKind: UploadKind) {
     if (!file) return;
@@ -64,7 +63,7 @@ export default function PortraitPanel({ title, kind, src, video, focus, fallback
     const left = box.left + (box.width - w) / 2, top = box.top + (box.height - h) / 2;
     const x = Math.round(Math.min(100, Math.max(0, ((e.clientX - left) / w) * 100)));
     const y = Math.round(Math.min(100, Math.max(0, ((e.clientY - top) / h) * 100)));
-    onFocus({ x, y });
+    onFocus({ x, y, ...(focus?.z && focus.z > 1 ? { z: focus.z } : {}) });
   }
 
   const dot = (() => {
@@ -105,7 +104,7 @@ export default function PortraitPanel({ title, kind, src, video, focus, fallback
           const f = focus ?? { x: 50, y: 20 };
           const d = e.shiftKey ? 10 : 2;
           const next = { ArrowLeft: { ...f, x: f.x - d }, ArrowRight: { ...f, x: f.x + d }, ArrowUp: { ...f, y: f.y - d }, ArrowDown: { ...f, y: f.y + d } }[e.key];
-          if (next) { e.preventDefault(); onFocus({ x: Math.min(100, Math.max(0, next.x)), y: Math.min(100, Math.max(0, next.y)) }); }
+          if (next) { e.preventDefault(); onFocus({ ...f, x: Math.min(100, Math.max(0, next.x)), y: Math.min(100, Math.max(0, next.y)) }); }
         }}
         style={{ cursor: canFocus && src ? "crosshair" : "default" }}
       >
@@ -121,7 +120,7 @@ export default function PortraitPanel({ title, kind, src, video, focus, fallback
       {src && canFocus && (
         <div className="am-row">
           <small style={{ font: "500 0.82rem var(--am-body)", color: "var(--am-faint)", flex: 1 }}>
-            {focus ? `Cadrage : ${focus.x} % / ${focus.y} %` : "Cadrage automatique (haut du visage)"} · touche le visage pour centrer
+            {focus ? `Cadrage : ${focus.x} % / ${focus.y} %${focus.z && focus.z > 1 ? `, zoom ×${focus.z}` : ""}` : "Cadrage automatique (haut du visage)"} · touche le visage pour centrer
           </small>
           {focus && (
             <button type="button" className="am-btn am-btn--sm" onClick={() => onFocus(undefined)}>
@@ -131,13 +130,23 @@ export default function PortraitPanel({ title, kind, src, video, focus, fallback
         </div>
       )}
 
+      {src && canFocus && (
+        <label className="am-zoom">
+          <span>Zoom du recadrage {title.toLowerCase()}</span>
+          <input type="range" min={100} max={300} step={5} value={Math.round((focus?.z ?? 1) * 100)}
+            onChange={(e) => { const z = Number(e.target.value) / 100; const f = focus ?? { x: 50, y: 20 }; onFocus(z > 1 ? { x: f.x, y: f.y, z } : { x: f.x, y: f.y }); }}
+            aria-valuetext={`×${(focus?.z ?? 1).toFixed(2)}`} />
+          <output>{`×${(focus?.z ?? 1).toFixed(2)}`}</output>
+        </label>
+      )}
+
       {src && (
         <div className="am-previews" aria-label="Aperçu du cadrage">
           {previews.map((p) => (
             <div key={p.label} className="am-prev">
               <div style={{ aspectRatio: p.ratio }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt="" style={{ objectPosition: p.label === "Annuaire" && !focus ? "50% 0%" : pos }} />
+                <img src={src} alt="" style={p.label === "Annuaire" && !focus ? { objectPosition: "50% 0%" } : focusStyle(focus, fallbackFocus)} />
               </div>
               <span>{p.label}</span>
             </div>

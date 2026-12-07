@@ -16,6 +16,7 @@ const EXPORT_FILES = [
   "./public/series-logos/**",
   "./public/ranks/**",
   "./public/covers/**",
+  "./public/emblem.png",
   "./assets/fonts/export/**",
 ];
 

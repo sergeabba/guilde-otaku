@@ -63,7 +63,7 @@ export function loadRaw(src: string, origin: string, label: string): Promise<Buf
 }
 
 export interface Img { src: string; w: number; h: number }
-export interface Focus { x: number; y: number }
+export interface Focus { x: number; y: number; z?: number }
 
 /** Image décodée et orientée (EXIF), avec ses dimensions ; erreur explicite si illisible. */
 export async function decoded(src: string, origin: string, label: string): Promise<{ buf: Buffer; w: number; h: number; alpha: boolean }> {
@@ -84,9 +84,14 @@ const toData = (buf: Buffer, type: "png" | "jpeg") => `data:image/${type};base64
  * object-position = point focal de l'admin), puis la réduit à la taille utile × échelle.
  */
 export async function cover(img: { buf: Buffer; w: number; h: number; alpha: boolean }, W: number, H: number, focus: Focus, scale: number): Promise<Img> {
+  // Même géométrie que le site : object-fit: cover + object-position, puis zoom autour du point focal.
   const s = Math.max(W / img.w, H / img.h);
-  const cw = Math.min(img.w, Math.round(W / s)), ch = Math.min(img.h, Math.round(H / s));
-  const left = Math.round((img.w - cw) * (focus.x / 100)), top = Math.round((img.h - ch) * (focus.y / 100));
+  const bw = W / s, bh = H / s; // zone visible sans zoom (pixels source)
+  const z = Math.max(1, focus.z ?? 1);
+  const cw = Math.max(8, Math.min(img.w, Math.round(bw / z))), ch = Math.max(8, Math.min(img.h, Math.round(bh / z)));
+  const bl = (img.w - bw) * (focus.x / 100), bt = (img.h - bh) * (focus.y / 100);
+  const ox = bl + (focus.x / 100) * bw, oy = bt + (focus.y / 100) * bh; // origine du zoom (CSS transform-origin)
+  const left = Math.round(Math.min(img.w - cw, Math.max(0, ox - (ox - bl) / z))), top = Math.round(Math.min(img.h - ch, Math.max(0, oy - (oy - bt) / z)));
   const outW = Math.min(cw, Math.round(W * scale)), outH = Math.round((outW * ch) / cw);
   let p = sharp(img.buf).extract({ left, top, width: cw, height: ch }).resize(outW, outH, { kernel: "lanczos3" });
   p = img.alpha ? p.png({ compressionLevel: 8 }) : p.jpeg({ quality: 90, chromaSubsampling: "4:4:4" });

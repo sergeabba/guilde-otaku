@@ -2,7 +2,7 @@ import { birthdayInWeek, hebdoIssue } from "../lib/hebdo";
 import { memberLinks, mentions, type StudioMember } from "../lib/studio-data";
 
 const base = (o: Partial<StudioMember>): StudioMember => ({
-  id: 1, name: "Test", first: "Test", rank: "Monarque", romaji: "", accent: "#000", anime: "/a.jpg", real: null, animePos: "", realPos: "",
+  id: 1, name: "Test", first: "Test", rank: "Monarque", romaji: "", accent: "#000", anime: "/a.jpg", real: null, animePos: "", realPos: "", animeZoom: 1, realZoom: 1,
   animeVideo: null, realVideo: null, bio: "Bio.", lede: "", birthday: null, birthDay: null, birthMonth: null, country: null, flag: null,
   stats: null, special: null, bankai: null, domaine: null, awards: [], works: [], music: [], alias: null,
   edition: "prestige", motif: "rayons", generation: "couronne", mirror: false, series: null, ...o,

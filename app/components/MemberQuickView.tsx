@@ -15,7 +15,7 @@ import type { ViewMode } from "../types";
 import { rankAccents, rankRomaji, type Rank } from "../config/ranks";
 import { COUNTRIES, flagUrl } from "../config/countries";
 import { onColor } from "../utils/color";
-import { featuredWorks, memberAwards, objectPosition, workKey, workTitle, type FavoriteWork } from "../../lib/member-extras";
+import { featuredWorks, focusStyle, memberAwards, objectPosition, workKey, workTitle, type FavoriteWork } from "../../lib/member-extras";
 import RomajiLabel from "./RomajiLabel";
 import MemberAwards from "./MemberAwards";
 import MemberMusic from "./MemberMusic";
@@ -93,8 +93,8 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
   const country = COUNTRIES.find((c) => c.code === member.country);
   const full = `/membres/${member.id}`;
   const portraits = [
-    { key: "real", label: "Réel", src: member.photo, pos: objectPosition(extras.photoFocus, "50% 20%") },
-    { key: "anime", label: "Anime", src: member.animeChar, pos: objectPosition(extras.animeFocus, "50% 15%") },
+    { key: "real", label: "Réel", src: member.photo, pos: objectPosition(extras.photoFocus, "50% 20%"), fs: focusStyle(extras.photoFocus, "50% 20%") },
+    { key: "anime", label: "Anime", src: member.animeChar, pos: objectPosition(extras.animeFocus, "50% 15%"), fs: focusStyle(extras.animeFocus, "50% 15%") },
   ].filter((p) => p.src && !errors[p.key]);
   // L'annuaire affiché en mode Anime met la version anime en premier.
   if (viewMode === "anime") portraits.reverse();
@@ -121,7 +121,7 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
             <figure className="qv-hero">
               <span className="qv-frame">
                 <Image src={hero.src} alt={hero.key === "real" ? `${member.name}, photo` : `${member.name}, version anime`} fill priority
-                  sizes="(max-width: 759px) 90vw, 480px" style={{ objectFit: "cover", objectPosition: hero.pos }}
+                  sizes="(max-width: 759px) 90vw, 480px" style={{ objectFit: "cover", ...hero.fs }}
                   onError={(ev) => { if (!rescuedByFallback(ev.currentTarget)) setErrors((e) => ({ ...e, [hero.key]: true })); }} />
               </span>
               {showCut && cut && (
@@ -132,7 +132,7 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
               {others.map((p) => (
                 <span key={p.key} className="qv-inset">
                   <Image src={p.src} alt={p.key === "real" ? `${member.name}, photo` : `${member.name}, version anime`} fill
-                    sizes="140px" style={{ objectFit: "cover", objectPosition: p.pos }}
+                    sizes="140px" style={{ objectFit: "cover", ...p.fs }}
                     onError={(ev) => { if (!rescuedByFallback(ev.currentTarget)) setErrors((e) => ({ ...e, [p.key]: true })); }} />
                   <i>{p.label}</i>
                 </span>

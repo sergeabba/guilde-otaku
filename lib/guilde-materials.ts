@@ -30,19 +30,27 @@ export interface Material {
   field: FieldMotif;
   /** Nom de la matière, écrit en petit sur la carte. */
   label: string;
+  /** Grain du cadre (or brossé, poussière d'étoiles, laque, émail cloisonné, cuir cousu, givre...). */
+  tex: FrameTexture;
 }
 
+export type FrameTexture = "brosse" | "patine" | "etoiles" | "laque" | "email" | "cuir" | "givre" | "argent";
+
+/** Grades de prestige : cadre double, coins ciselés. Les autres cartes restent sobres. */
+export const PRESTIGE_RANKS = ["Fondateur", "Monarque", "Ex Monarque", "Ordre Céleste", "Revenant"];
+export const isPrestige = (rank: string) => PRESTIGE_RANKS.includes(rank);
+
 export const MATERIALS: Record<string, Material> = {
-  fondateur: { fr1: "#fbe7a4", fr2: "#b8860b", paper: "#fffaf0", field: "rayons", label: "Feuille d'or" },
-  monarque: { fr1: "#f3dc94", fr2: "#a7791d", paper: "#fff8ea", liner: "#7a0f1d", field: "damas", label: "Or et velours" },
-  "ex-monarque": { fr1: "#e3a874", fr2: "#6e3f1c", paper: "#f5e8d2", field: "hachures", label: "Bronze patiné" },
-  celeste: { fr1: "#f1f3f8", fr2: "#7f86a0", paper: "#fff8ea", field: "etoiles", label: "Argent céleste" },
-  "new-g": { fr1: "#ffd3e3", fr2: "#b0466f", paper: "#fff8ea", field: "irise", label: "Laque et or rose" },
-  espoirs: { fr1: "#cfe1ff", fr2: "#2a56b8", paper: "#fbfdff", field: "aube", label: "Émail azur" },
-  briscard: { fr1: "#4fb3a8", fr2: "#0b4f49", paper: "#f2ede2", field: "niveaux", label: "Cuir cousu" },
-  fantome: { fr1: "#e7ebef", fr2: "#6b7686", paper: "#f0f1f2", field: "brume", label: "Étain givré" },
-  revenant: { fr1: "#a98be8", fr2: "#2a1747", paper: "#fff8ea", liner: "#e9c46a", field: "etoiles", label: "Obsidienne" },
-  mage: { fr1: "#e9e4da", fr2: "#8d877c", paper: "#fff8ea", field: "aucun", label: "Argent" },
+  fondateur: { fr1: "#fbe7a4", fr2: "#b8860b", paper: "#fffaf0", field: "rayons", label: "Feuille d'or", tex: "brosse" },
+  monarque: { fr1: "#f3dc94", fr2: "#a7791d", paper: "#fff8ea", liner: "#7a0f1d", field: "damas", label: "Or et velours", tex: "brosse" },
+  "ex-monarque": { fr1: "#e3a874", fr2: "#6e3f1c", paper: "#f5e8d2", field: "hachures", label: "Bronze patiné", tex: "patine" },
+  celeste: { fr1: "#f1f3f8", fr2: "#7f86a0", paper: "#fff8ea", field: "etoiles", label: "Argent céleste", tex: "etoiles" },
+  "new-g": { fr1: "#ffd3e3", fr2: "#b0466f", paper: "#fff8ea", field: "irise", label: "Laque et or rose", tex: "laque" },
+  espoirs: { fr1: "#cfe1ff", fr2: "#2a56b8", paper: "#fbfdff", field: "aube", label: "Émail azur", tex: "email" },
+  briscard: { fr1: "#4fb3a8", fr2: "#0b4f49", paper: "#f2ede2", field: "niveaux", label: "Cuir cousu", tex: "cuir" },
+  fantome: { fr1: "#e7ebef", fr2: "#6b7686", paper: "#f0f1f2", field: "brume", label: "Étain givré", tex: "givre" },
+  revenant: { fr1: "#a98be8", fr2: "#2a1747", paper: "#fff8ea", liner: "#e9c46a", field: "etoiles", label: "Obsidienne", tex: "etoiles" },
+  mage: { fr1: "#e9e4da", fr2: "#8d877c", paper: "#fff8ea", field: "aucun", label: "Argent", tex: "argent" },
 };
 
 export const materialOf = (rank: string): Material => MATERIALS[GRADE_SLUG[rank] ?? "mage"] ?? MATERIALS.mage;

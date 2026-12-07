@@ -28,6 +28,8 @@ export interface StudioMember {
   powerScenes?: PowerScenes;
   id: number; name: string; first: string; rank: Rank; romaji: string; accent: string;
   anime: string | null; real: string | null; animePos: string; realPos: string;
+  /** Zoom du recadrage de l'admin (1 = aucun). */
+  animeZoom: number; realZoom: number;
   animeVideo: string | null; realVideo: string | null;
   bio: string; lede: string; birthday: string | null; birthDay: number | null; birthMonth: number | null;
   country: string | null; flag: string | null;
@@ -88,6 +90,7 @@ export function toStudio(m: Member): StudioMember {
     romaji: rankRomaji[m.rank] ?? "", accent: x.card?.color ?? rankAccents[m.rank] ?? "#c9a84c",
     anime: m.animeChar || null, real: m.photo || null,
     animePos: objectPosition(x.animeFocus, "50% 18%"), realPos: objectPosition(x.photoFocus, "50% 22%"),
+    animeZoom: x.animeFocus?.z ?? 1, realZoom: x.photoFocus?.z ?? 1,
     animeVideo: m.animeVideo || null, realVideo: m.photoVideo || null,
     bio: m.bio ?? "", lede: ledeOf(m.bio ?? ""), birthday: m.birthday || null,
     birthDay: bd?.day ?? null, birthMonth: bd?.month ?? null,
