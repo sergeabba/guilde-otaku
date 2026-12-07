@@ -58,30 +58,6 @@
 .pm-why span { padding: 4px 12px; background: var(--gu-ink); font: 800 .82rem var(--gk-font-ui); letter-spacing: .1em; text-transform: uppercase; }
 .pm-why b { padding: 4px 14px; background: var(--pm-acc); color: var(--gu-ink); font: 900 italic 1rem var(--gk-font-ui); text-transform: uppercase; }
 
-/* Téléphone : la scène devient une pile, sans hauteur imposée. */
-@media (max-width: 899px) {
-  .pm { height: auto; min-height: 0; display: grid; padding: 14px 14px 22px; gap: 10px; }
-  .pm-band { clip-path: polygon(0 30%, 100% 8%, 100% 44%, 0 64%); }
-  .pm-word { font-size: 38vw; bottom: auto; top: 30%; }
-  .pm-seal { width: 74vw !important; left: auto; right: -18vw; top: 12%; }
-  .pm-date, .pm-title, .pm-face, .pm-why { position: relative; inset: auto; }
-  .pm-face { order: 0; justify-self: end; margin-bottom: -40px; }
-  .pm-date { order: 1; justify-self: start; }
-  .pm-title { order: 2; font-size: 13vw; margin: 6px 0 0; }
-  .pm-host { order: 3; position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 4 / 4.2; margin-top: -10px; }
-  .pm-menu { order: 4; }
-  .pm-why { order: 5; }
-  .pm-host.is-photo { width: 84%; height: auto; justify-self: center; }
-  .pm-echo { translate: 14px -8px; }
-  .pm-menu { margin-top: -16px; position: relative; z-index: 3; inset: auto; width: auto; }
-  .pm-menu ul { height: auto; display: grid; gap: 6px; }
-  .pm-menu li { position: relative; left: auto; top: auto; font-size: clamp(1.4rem, 7.4vw, 2rem); rotate: -3deg; }
-  .pm-menu li:nth-child(even) { margin-left: 8vw; }
-  .pm-menu a { min-height: 48px; }
-  .pm-why { justify-self: start; }
-}
-
-
 /* Arcane */
 .arc { position: relative; display: block; aspect-ratio: 5 / 8; color: var(--gu-ink); text-decoration: none; }
 .arc-frame { position: absolute; inset: 0; background: var(--gu-white); border: 3px solid var(--gu-ink); box-shadow: 6px 6px 0 var(--gu-ink); clip-path: polygon(0 1%, 100% 0, 99% 100%, 1% 99%); }
@@ -92,18 +68,41 @@
 .arc-name { position: absolute; z-index: 3; left: 50%; bottom: 5%; translate: -50% 0; font-size: .78rem; white-space: nowrap; }
 .arc-seal { position: absolute; z-index: 3; right: -10px; bottom: 14%; }
 
-/* Téléphone : les entrées passent avant le portrait. Le personnage se tient à droite, en
-   arrière-plan, et les entrées le chevauchent à gauche (composition de menu, pas une pile). */
+/* Téléphone : une composition propre au format portrait, pas la scène d'ordinateur empilée.
+   Haut : la scène. Le personnage tient la moitié droite, tête toujours en haut et dégagée ;
+   date et sélecteur Anime/Réel à gauche ; le titre chevauche le bas du buste (jamais le visage)
+   et le personnage se fond dans la nuit au lieu d'être coupé net.
+   Bas : les entrées en escalier, en zone libre, au pouce. */
 @media (max-width: 899px) {
-  .pm { min-height: calc(100svh - 120px); align-content: start; }
-  .pm-host { order: 2; position: absolute !important; right: -14%; top: 170px; width: 74% !important; height: auto; aspect-ratio: 3 / 4.4 !important; margin: 0 !important; z-index: -1; }
-  .pm-host.is-photo { right: 4%; width: 52% !important; top: 190px; }
-  .pm-menu { order: 3; margin-top: 4px !important; }
-  .pm-menu li { font-size: clamp(1.3rem, 6.8vw, 1.8rem) !important; margin-left: 0 !important; }
-  .pm-menu li:nth-child(even) { margin-left: 5vw !important; }
-  .pm-menu li:not(.is-on) .lame-face { text-shadow: .06em .06em 0 var(--gu-ink), 0 0 10px var(--gu-ink); }
-  .pm-why { order: 4; }
-  .pm-title { font-size: 11vw !important; }
+  .pm { --pm-stage: clamp(270px, calc(100svh - 400px), 430px); height: auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto auto auto; padding: 12px 16px calc(22px + env(safe-area-inset-bottom, 0px)); column-gap: 0; row-gap: 0; }
+  .pm-band { clip-path: polygon(0 26%, 100% 4%, 100% 40%, 0 62%); }
+  .pm-word { font-size: 38vw; bottom: auto; top: 22%; }
+  .pm-seal { width: 78vw !important; left: auto; right: -20vw; top: 40px; }
+  .pm-date, .pm-title, .pm-face, .pm-why { position: relative; inset: auto; }
+  .pm-host, .pm-host.is-photo { position: relative; inset: auto; grid-row: 1 / 4; grid-column: 1; justify-self: end; align-self: start; width: 68%; height: var(--pm-stage); margin-right: -10px; z-index: -1; }
+  .pm-host img, .pm-echo { object-position: 50% 0; -webkit-mask-position: 50% 0; mask-position: 50% 0; }
+  .pm-host:not(.is-photo) { -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 97%); mask-image: linear-gradient(to bottom, #000 62%, transparent 97%); }
+  .pm-host img { filter: drop-shadow(-4px 0 0 var(--gu-ink)) drop-shadow(0 -4px 0 var(--gu-ink)); }
+  .pm-echo { translate: 12px -8px; }
+  .pm-host.is-photo { width: 58%; height: calc(var(--pm-stage) - 30px); margin: 18px 6px 0 0; }
+  .pm-host.is-photo img { object-position: 50% 30%; }
+  .pm-date { grid-row: 1; grid-column: 1; justify-self: start; max-width: 50%; }
+  .pm-date-num span { font-size: clamp(3.4rem, 17vw, 4.6rem); }
+  .pm-date-day { font-size: 1.2rem; }
+  .pm-hebdo-sep { display: none; }
+  .pm-hebdo-2 { display: block; white-space: nowrap; }
+  .pm-date-hebdo { font-size: .68rem; line-height: 1.35; letter-spacing: .1em; }
+  .pm-face { grid-row: 2; grid-column: 1; justify-self: start; margin-top: 18px; }
+  .pm-title { grid-row: 4; margin: -1.4em 0 0; font-size: clamp(2.3rem, 12vw, 3.3rem); z-index: 3; }
+  .pm-menu { grid-row: 5; position: relative; inset: auto; width: auto; margin-top: 14px; z-index: 3; }
+  .pm-menu ul { height: auto; display: grid; gap: 4px; }
+  .pm-menu li { font-size: clamp(1.25rem, 6.6vw, 1.75rem); margin-left: 0; max-width: 100%; rotate: -3deg; }
+  .pm-menu li:nth-child(4n + 2) { margin-left: 7vw; }
+  .pm-menu li:nth-child(4n + 3) { margin-left: 13vw; }
+  .pm-menu li:nth-child(4n) { margin-left: 4vw; }
+  .pm-menu a { min-height: 46px; }
+  .pm-why { grid-row: 6; justify-self: start; margin-top: 14px; max-width: 100%; flex-wrap: wrap; }
 }
+@media (max-width: 899px) and (max-height: 620px) { .pm { --pm-stage: 250px; } }
 /* Particules de saison (CoverFx) : derrière tout le contenu, devant le fond. */
 .pm-fx { position: absolute; inset: 0; z-index: -2; pointer-events: none; }

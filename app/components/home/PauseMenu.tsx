@@ -62,7 +62,7 @@ export default function PauseMenu({ members, entries, date, week, count, ranks }
       <div className="pm-date">
         <p className="pm-date-num"><span>{date.num}</span><small>{date.month}</small></p>
         <p className="pm-date-day">{date.day}</p>
-        <p className="pm-date-hebdo">Hebdo n°{week} · {count} nakama · {ranks} grades</p>
+        <p className="pm-date-hebdo">Hebdo n°{week}<span className="pm-hebdo-sep"> · </span><span className="pm-hebdo-2">{count} nakama · {ranks} grades</span></p>
       </div>
       <Ransom text="Guilde Otaku" as="h1" className="pm-title" />
       <div className="pm-face"><FaceToggle /></div>
