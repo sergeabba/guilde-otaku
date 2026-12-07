@@ -1,19 +1,23 @@
 "use client";
 
-// Le générique du jour : pochette en grand (le disque sort de la pochette pendant
-// l'écoute), titre, artiste, anime, extrait de 30 s, lien Apple Music et recherche YouTube
+// Le générique du jour, composé comme un CD japonais (cible : design/cibles/generique-du-jour.md) :
+// boîtier avec obi, disque qui sort pendant l'écoute, piste en bande inversée (salle de musique
+// de JRPG), compteur en grands chiffres, trente graduations d'une seconde. Extrait de 30 s, lien
+// Apple Music et recherche YouTube
 // (le catalogue n'a pas de lien YouTube vérifié par titre : on ne promet pas le morceau exact).
 // « Un autre » tire un nouveau générique au hasard.
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Pause, Play, Shuffle } from "lucide-react";
 import type { AnimeSong } from "../../lib/anime-song";
 import { useMusicDock } from "./MusicDock";
+import "../styles/sotd.css";
 
 export default function SongOfTheDay({ initial, today = true }: { initial: AnimeSong; today?: boolean }) {
   const [song, setSong] = useState(initial);
   const [isToday, setIsToday] = useState(today);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [secs, setSecs] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
@@ -56,7 +60,7 @@ export default function SongOfTheDay({ initial, today = true }: { initial: Anime
     setLoading(true); setError(null);
     const wasPlaying = playing;
     release(audio.current);
-    setPlaying(false); setProgress(0);
+    setPlaying(false); setProgress(0); setSecs(0);
     try {
       const res = await fetch(`/api/anime-song?random=1&not=${song.index}`, { cache: "no-store" });
       const data = await res.json();
@@ -70,42 +74,60 @@ export default function SongOfTheDay({ initial, today = true }: { initial: Anime
   }
 
   const label = song.kind === "OP" ? "Opening" : "Ending";
+  const lit = Math.round(progress * 30);
+  const no = String(song.index + 1).padStart(3, "0");
   return (
     <section id="generique" className={`sotd tone-dark${playing ? " is-playing" : ""}`} aria-labelledby="sotd-title" style={{ "--sotd-cover": song.cover ? `url(${JSON.stringify(song.cover)})` : "none" } as React.CSSProperties}>
       <div className="sotd-backdrop" aria-hidden="true" />
+      <span className="sotd-ghost" aria-hidden="true">{label}</span>
       <div className="gk-wrap sotd-inner">
         <div className="sotd-art">
           <div className="sotd-disc" aria-hidden="true"><span /></div>
-          <div className="sotd-cover">
-            {song.cover
-              // eslint-disable-next-line @next/next/no-img-element
-              ? <img key={song.cover} src={song.cover} alt={`Pochette de ${song.title}`} width={600} height={600} />
-              : <span className="sotd-cover-empty">{label}</span>}
+          <div className="sotd-case">
+            <div className="sotd-cover">
+              {song.cover
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img key={song.cover} src={song.cover} alt={`Pochette de ${song.title}`} width={600} height={600} />
+                : <span className="sotd-cover-empty">{label}</span>}
+            </div>
+            {/* Obi : la bande de papier des éditions japonaises, posée sur le bord du boîtier. */}
+            <div className="sotd-obi" aria-hidden="true">
+              <b>{label}</b>
+              <span>{song.anime}</span>
+              <i>N° {no} · {song.year}</i>
+            </div>
           </div>
         </div>
 
         <div className="sotd-copy">
-          <span className="gk-chapter"><b>♪</b><span>{isToday ? "LE GÉNÉRIQUE DU JOUR" : "AU HASARD"}</span></span>
-          <p className="sotd-anime"><span className="sotd-kind">{label}</span>{song.anime} · {song.year}</p>
-          <h2 id="sotd-title" className="gk-display sotd-title" key={song.index}>{song.title}</h2>
-          <p className="sotd-artist">{song.artist}</p>
+          <p className="sotd-head"><span>{isToday ? "Le générique du jour" : "Au hasard"}</span><small>Piste {no}</small></p>
+          <div className="sotd-track">
+            <span className="sotd-kind">{song.kind}</span>
+            <h2 id="sotd-title" className="sotd-title" key={song.index}>{song.title}</h2>
+          </div>
+          <dl className="sotd-credits">
+            <div><dt>Interprète</dt><dd>{song.artist}</dd></div>
+            <div><dt>Anime</dt><dd>{song.anime}</dd></div>
+            <div><dt>Année</dt><dd>{song.year}</dd></div>
+          </dl>
 
           <div className="sotd-player">
             {song.preview ? (
               <>
                 <button type="button" className="sotd-play" onClick={toggle} aria-label={playing ? "Mettre l'extrait en pause" : `Écouter un extrait de ${song.title}`}>
-                  {playing ? <Pause size={26} aria-hidden="true" /> : <Play size={26} aria-hidden="true" />}
+                  <span className="sotd-glyph" aria-hidden="true">{playing ? <Pause size={22} /> : <Play size={22} />}</span>
+                  <span className="sotd-play-txt" aria-hidden="true">{playing ? "Pause" : "Écouter"}<small>Extrait de 30 s</small></span>
                 </button>
-                <div className="sotd-bar" role="progressbar" aria-label="Avancement de l'extrait" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-                  <span style={{ transform: `scaleX(${progress})` }} />
+                <div className="sotd-clock" aria-hidden="true"><b>{String(secs).padStart(2, "0")}</b><i>/</i><span>30</span></div>
+                <div className="sotd-ticks" role="progressbar" aria-label="Avancement de l'extrait" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+                  {Array.from({ length: 30 }, (_, i) => <span key={i} className={i < lit ? "on" : undefined} />)}
                 </div>
-                <span className="sotd-time">Extrait 30 s</span>
                 <audio
                   ref={audio} preload="none"
                   onError={() => { if (audio.current?.getAttribute("src")) { setPlaying(false); setError("Cet extrait ne se charge pas. Touche Lecture pour réessayer ou tire-en un autre."); release(audio.current); } }}
                   onPlay={() => setPlaying(true)} onPlaying={() => setError(null)} onPause={() => setPlaying(false)}
-                  onEnded={() => { setPlaying(false); setProgress(0); }}
-                  onTimeUpdate={(e) => { const a = e.currentTarget; setProgress(a.duration ? a.currentTime / a.duration : 0); }}
+                  onEnded={() => { setPlaying(false); setProgress(0); setSecs(0); }}
+                  onTimeUpdate={(e) => { const a = e.currentTarget; setProgress(a.duration ? a.currentTime / a.duration : 0); setSecs(Math.floor(a.currentTime)); }}
                 />
               </>
             ) : <p className="sotd-note">Extrait indisponible pour le moment.</p>}
@@ -113,9 +135,9 @@ export default function SongOfTheDay({ initial, today = true }: { initial: Anime
           {error && <p className="sotd-note" role="alert">{error}</p>}
 
           <div className="sotd-links">
-            <a className="gk-btn gk-btn--sm" href={song.youtubeUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true" /> Chercher sur YouTube<span className="gk-sr"> (recherche, nouvel onglet)</span></a>
-            {song.appleUrl && <a className="gk-btn gk-btn--sm gk-btn--ghost" href={song.appleUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true" /> Apple Music</a>}
-            <button type="button" className="gk-btn gk-btn--sm gk-btn--ghost" onClick={another} disabled={loading} aria-busy={loading}><Shuffle size={15} aria-hidden="true" /> {loading ? "Tirage…" : "Un autre"}</button>
+            <a href={song.youtubeUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true" /> Chercher sur YouTube<span className="gk-sr"> (recherche, nouvel onglet)</span></a>
+            {song.appleUrl && <a href={song.appleUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true" /> Apple Music</a>}
+            <button type="button" onClick={another} disabled={loading} aria-busy={loading}><Shuffle size={15} aria-hidden="true" /> {loading ? "Tirage…" : "Une autre piste"}</button>
           </div>
         </div>
       </div>

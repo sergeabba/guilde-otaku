@@ -279,26 +279,7 @@
 .ac-atelier small { color: var(--hanko-ink); font-size: .75rem; }
 /* Générique du jour : le composant du site, habillé comme une page du magazine. */
 .ac-gen { margin-top: clamp(28px, 4vw, 48px); }
-.ac-gen .sotd { position: relative; overflow: hidden; padding: clamp(28px, 5vw, 56px) 0; background: var(--ink); color: var(--paper); border-block: 4px solid var(--ink); }
-.ac-gen .sotd-backdrop { position: absolute; inset: -20%; background: var(--sotd-cover) center / cover; filter: blur(40px) saturate(1.3); opacity: .35; }
-.ac-gen .sotd-inner { position: relative; display: grid; grid-template-columns: minmax(160px, 300px) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: center; width: min(1320px, 100% - 2 * clamp(16px, 4vw, 56px)); margin-inline: auto; }
-.ac-gen .sotd-art { position: relative; }
-.ac-gen .sotd-cover img, .ac-gen .sotd-cover-empty { display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border: 3px solid var(--paper); box-shadow: 8px 8px 0 var(--hanko); background: var(--ink-2); }
-.ac-gen .sotd-disc { display: none; }
-.ac-gen .gk-chapter { display: inline-flex; gap: 8px; padding: 3px 10px; background: var(--hanko); color: var(--white); font: 800 .75rem var(--f-cond); letter-spacing: .14em; }
-.ac-gen .gk-chapter b { font-weight: 400; }
-.ac-gen .sotd-anime { margin: 14px 0 0; font: 700 1rem var(--f-cond); letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
-.ac-gen .sotd-kind { margin-right: 8px; padding: 1px 6px; border: 1px solid currentColor; }
-.ac-gen .sotd-title { margin: 8px 0 0; font: 400 clamp(2rem, 4.6vw, 4rem)/.95 var(--f-logo); letter-spacing: -.03em; }
-.ac-gen .sotd-artist { margin: 6px 0 0; font: italic 500 1.3rem var(--f-edit); }
-.ac-gen .sotd-player { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
-.ac-gen .sotd-play { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--paper); background: var(--hanko); color: var(--white); cursor: pointer; }
-.ac-gen .sotd-bar { flex: 1; max-width: 320px; height: 6px; background: rgba(255, 253, 248, .2); }
-.ac-gen .sotd-bar span { display: block; height: 100%; background: var(--gold); transform-origin: left; }
-.ac-gen .sotd-time, .ac-gen .sotd-note { font: 700 .8rem var(--f-cond); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
-.ac-gen .sotd-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.ac-gen .gk-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; background: var(--paper); color: var(--ink); border: 2px solid var(--paper); font: 800 .8rem var(--f-cond); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
-.ac-gen .gk-btn--ghost { background: transparent; color: var(--paper); }
+/* Le générique garde sa composition propre (app/styles/sotd.css). */
 .ac-gen .gk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ─── Archives : la pile de magazines ─── */
@@ -325,8 +306,6 @@
 @media (max-width: 899px) {
   .ac-cover.is-mirror { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mast" "issue" "star" "exclu" "lines" "side" "bar"; }
   .ac-une-grid, .ac-atelier { grid-template-columns: minmax(0, 1fr); }
-  .ac-gen .sotd-inner { grid-template-columns: minmax(0, 1fr); }
-  .ac-gen .sotd-art { width: min(220px, 60vw); }
   .ac-issue { flex-wrap: wrap; }
 }
 .ed-prestige .ac-line small { color: var(--gold); }
