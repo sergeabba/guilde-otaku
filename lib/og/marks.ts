@@ -12,17 +12,21 @@ import { portraitData } from "./member-art";
 export type Mark = { src: string; w: number; h: number };
 const INK = "#14121a";
 
-/** Sérialise un glyphe (formes SVG simples, fragments, tableaux) en texte SVG. */
-function svgText(node: ReactNode): string {
+const KEEP_CASE = new Set(["viewBox", "preserveAspectRatio", "gradientUnits", "gradientTransform", "patternUnits", "patternTransform", "baseFrequency", "numOctaves", "stdDeviation"]);
+const attrName = (k: string) => (k === "className" ? "class" : KEEP_CASE.has(k) ? k : k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
+
+/** Sérialise un dessin SVG React (formes, fragments, tableaux, composants simples) en texte SVG. */
+export function svgText(node: ReactNode): string {
   if (node == null || typeof node === "boolean") return "";
   if (Array.isArray(node)) return node.map(svgText).join("");
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (!isValidElement(node)) return "";
   const { children, ...props } = node.props as Record<string, unknown> & { children?: ReactNode };
   if (node.type === Fragment) return svgText(children);
+  if (typeof node.type === "function") return svgText((node.type as (p: unknown) => ReactNode)(node.props));
   const attrs = Object.entries(props)
     .filter(([, v]) => v != null && typeof v !== "object" && typeof v !== "function")
-    .map(([k, v]) => ` ${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${String(v).replace(/"/g, "&quot;")}"`).join("");
+    .map(([k, v]) => ` ${attrName(k)}="${String(v).replace(/"/g, "&quot;")}"`).join("");
   return `<${String(node.type)}${attrs}>${svgText(children)}</${String(node.type)}>`;
 }
 

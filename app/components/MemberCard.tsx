@@ -12,18 +12,9 @@ import { objectPosition } from "../../lib/member-extras";
 import { rescuedByFallback } from "../../lib/local-image";
 import { RANK_GLYPHS } from "./guilde/glyphs";
 import CercleMagique, { RANK_POINTS } from "./guilde/CercleMagique";
+import { GRADE_SLUG, roman, tierOf } from "../../lib/guilde-materials";
 import "../styles/arcane-card.css";
 import "../styles/mage-card.css";
-
-/** Matière de la carte selon le grade (app/styles/mage-card.css). */
-const GRADE_SLUG: Record<string, string> = { Fondateur: "fondateur", Monarque: "monarque", "Ex Monarque": "ex-monarque", "Ordre Céleste": "celeste", "New G dorée": "new-g", "Futurs Espoirs": "espoirs", "Vieux Briscard": "briscard", "Fantôme": "fantome", Revenant: "revenant" };
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
-const roman = (n: number) => {
-  if (n <= 21) return ROMAN[n - 1];
-  let out = "", r = n;
-  for (const [sym, v] of [["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]] as const) while (r >= v) { out += sym; r -= v; }
-  return out;
-};
 
 /**
  * Carte de mage (DA v5, `app/styles/mage-card.css`) : bande d'arcane (numéro romain, grade),
@@ -44,7 +35,7 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
 }) {
   const [errors, setErrors] = useState<{ real?: boolean; anime?: boolean }>({});
 
-  const tier = ({ Fondateur: "or", Monarque: "or", "Ex Monarque": "or", "Ordre Céleste": "astre", Revenant: "astre", "Fantôme": "brume" } as Record<string, string>)[member.rank] ?? "mage";
+  const tier = tierOf(member.rank);
   const accent = rankAccents[member.rank as keyof typeof rankAccents] ?? "#c9a84c";
   const isAnime = viewMode === "anime";
   const videoSrc = isAnime ? member.animeVideo : member.photoVideo;
