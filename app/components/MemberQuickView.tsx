@@ -50,10 +50,11 @@ function FavRow({ label, fr, works, href }: { label: string; fr: string; works: 
 }
 
 /**
- * Fiche de base, ouverte depuis l'annuaire : même direction visuelle que la
- * fiche complète, en version courte adaptée au téléphone.
+ * Aperçu rapide ouvert depuis l'annuaire : écran de présentation de personnage de JRPG
+ * (bande du grade, portrait qui déborde, plaque de nom, boîte de dialogue, menu de
+ * commandes). Cible : design/cibles/apercu-rapide.md.
  */
-export default function MemberQuickView({ member, onClose, viewMode }: { member: Member | null; onClose: () => void; viewMode: ViewMode }) {
+export default function MemberQuickView({ member, onClose, viewMode, cut }: { member: Member | null; onClose: () => void; viewMode: ViewMode; cut?: { src: string; w: number; h: number } }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const ref = useRef<HTMLDivElement>(null);
@@ -101,91 +102,111 @@ export default function MemberQuickView({ member, onClose, viewMode }: { member:
   const manga = extras.favoriteManga ?? [];
   const music = extras.music ?? [];
 
+  const [hero, ...others] = portraits;
+  const showCut = !!cut && hero?.key === "anime";
+  const ghost = romaji ?? member.rank;
+
   return createPortal(
     <div className="qv-back tone-dark" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} tabIndex={-1} className="qv-sheet gk-page" role="dialog" aria-modal="true" aria-labelledby="qv-name"
+      <div ref={ref} tabIndex={-1} className={`qv-sheet${showCut ? " has-cut" : ""}`} role="dialog" aria-modal="true" aria-labelledby="qv-name"
         style={{ "--gk-accent": accent, "--pf-on": onColor(accent) } as React.CSSProperties}>
-        <div className="qv-top">
-          <p className="gk-chapter"><b>#{String(member.id).padStart(3, "0")}</b><span>DOSSIER</span></p>
-          <div className="qv-top-actions">
-            <button type="button" className="gk-icon-btn" onClick={() => setShareOpen(true)} aria-label={`Partager la fiche de ${member.name}`}><Share2 size={19} aria-hidden="true" /></button>
-            <button type="button" className="gk-icon-btn" onClick={onClose} aria-label="Fermer la fiche"><X size={21} aria-hidden="true" /></button>
-          </div>
-        </div>
+        {/* Décor : bande diagonale du grade, nom du grade en filigrane géant. */}
+        <span className="qv-band" aria-hidden="true" />
+        <span className="qv-ghost" aria-hidden="true">{ghost}</span>
+        <button type="button" className="qv-close" onClick={onClose} aria-label="Fermer la présentation"><X size={22} aria-hidden="true" /></button>
 
-        <div className="qv-body">
-          {portraits.length > 0 && (
-            <div className={`pf-diptych qv-diptych${portraits.length === 1 ? " is-single" : ""}`}>
-              {portraits.map((p, i) => (
-                <figure key={p.key} className="pf-panel">
-                  <Image src={p.src} alt={p.key === "real" ? `${member.name}, photo` : `${member.name}, version anime`} fill priority={i === 0}
-                    sizes="(max-width: 699px) 50vw, 300px" style={{ objectFit: "cover", objectPosition: p.pos }}
+        <div className="qv-stage">
+          {hero && (
+            <figure className="qv-hero">
+              <span className="qv-frame">
+                <Image src={hero.src} alt={hero.key === "real" ? `${member.name}, photo` : `${member.name}, version anime`} fill priority
+                  sizes="(max-width: 759px) 90vw, 480px" style={{ objectFit: "cover", objectPosition: hero.pos }}
+                  onError={(ev) => { if (!rescuedByFallback(ev.currentTarget)) setErrors((e) => ({ ...e, [hero.key]: true })); }} />
+              </span>
+              {showCut && cut && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="qv-cut" src={cut.src} width={cut.w} height={cut.h} alt="" decoding="async" style={{ objectPosition: hero.pos }} />
+              )}
+              <figcaption className="qv-num"><small>N°</small>{String(member.id).padStart(3, "0")}</figcaption>
+              {others.map((p) => (
+                <span key={p.key} className="qv-inset">
+                  <Image src={p.src} alt={p.key === "real" ? `${member.name}, photo` : `${member.name}, version anime`} fill
+                    sizes="140px" style={{ objectFit: "cover", objectPosition: p.pos }}
                     onError={(ev) => { if (!rescuedByFallback(ev.currentTarget)) setErrors((e) => ({ ...e, [p.key]: true })); }} />
-                  <figcaption className={p.key === "anime" ? "is-accent" : ""}>{p.label}</figcaption>
-                </figure>
+                  <i>{p.label}</i>
+                </span>
               ))}
-            </div>
+            </figure>
           )}
 
-          <div className="qv-id">
-            <h2 id="qv-name" className="gk-display pf-name qv-name">{member.name}</h2>
-            {extras.displayNameRomaji && <p className="pf-alias" lang="ja-Latn">{extras.displayNameRomaji}</p>}
-            <div className="pf-rank">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {/* Logo de la série du portrait anime (sinon celui du grade). */}
-              <img src={seriesLogoSrc(member) ?? optimizedSrc(rankLogos[member.rank as Rank], 256)} alt={portraitSeries(member)?.title ?? ""} title={portraitSeries(member)?.title} width={100} height={40} className="pf-series-logo" onError={(e) => { const el = e.currentTarget; const f = optimizedSrc(rankLogos[member.rank as Rank], 256); if (f && !el.src.endsWith(f)) el.src = f; }} />
-              <span className="pf-rank-tag">{member.rank}</span>
-              {romaji && <RomajiLabel romaji={romaji} className="pf-rank-romaji" />}
-            </div>
-            {(country || member.birthday) && (
-              <p className="qv-facts">
-                {country && (
-                  <span>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={flagUrl(country.code)} alt="" width={20} height={14} /> {country.label}
-                  </span>
-                )}
-                {member.birthday && <span><Cake size={14} aria-hidden="true" /> {member.birthday}</span>}
+          <div className="qv-panel">
+            <div className="qv-scroll">
+              <p className="qv-kicker">Nouveau compagnon de route</p>
+              <h2 id="qv-name" className="qv-name"><span>{member.name}</span></h2>
+              {extras.displayNameRomaji && <p className="qv-alias" lang="ja-Latn">{extras.displayNameRomaji}</p>}
+              <p className="qv-rank">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={seriesLogoSrc(member) ?? optimizedSrc(rankLogos[member.rank as Rank], 256)} alt={portraitSeries(member)?.title ?? ""} title={portraitSeries(member)?.title} width={100} height={40}
+                  onError={(e) => { const el = e.currentTarget; const f = optimizedSrc(rankLogos[member.rank as Rank], 256); if (f && !el.src.endsWith(f)) el.src = f; }} />
+                <b>{member.rank}</b>
+                {romaji && <RomajiLabel romaji={romaji} className="qv-rank-romaji" />}
               </p>
-            )}
-            {member.bio && <p className="qv-bio">{member.bio}</p>}
+              {(country || member.birthday) && (
+                <ul className="qv-tags">
+                  {country && (
+                    <li>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={flagUrl(country.code)} alt="" width={20} height={14} /> {country.label}
+                    </li>
+                  )}
+                  {member.birthday && <li><Cake size={14} aria-hidden="true" /> {member.birthday}</li>}
+                </ul>
+              )}
+              {member.bio && (
+                <div className="qv-talk">
+                  <p className="qv-talk-name">{member.name}</p>
+                  <p className="qv-bio">{member.bio}</p>
+                  <span className="qv-talk-next" aria-hidden="true" />
+                </div>
+              )}
+
+              {awards.length > 0 && (
+                <section className="qv-block" aria-label="Palmarès">
+                  <p className="qv-h">Palmarès</p>
+                  <MemberAwards awards={awards} limit={3} />
+                  {awards.length > 3 && <Link className="qv-more" href={`${full}#pf-palmares`}>Voir les {awards.length} distinctions</Link>}
+                </section>
+              )}
+              {(anime.length > 0 || manga.length > 0) && (
+                <section className="qv-block" aria-label="Anime et mangas préférés">
+                  <FavRow label="Suki na anime" fr="Anime préférés" works={anime} href={full} />
+                  <FavRow label="Suki na manga" fr="Mangas préférés" works={manga} href={full} />
+                </section>
+              )}
+              {music.length > 0 && (
+                <section className="qv-block" aria-label="Musique">
+                  <p className="qv-h"><RomajiLabel romaji="Ongaku" fr="Sa musique favorite" inline /></p>
+                  <MemberMusic tracks={music} owner={member.name} compact />
+                </section>
+              )}
+            </div>
+
+            <nav className="qv-menu" aria-label="Actions">
+              <Link className="qv-cmd is-main" href={full} data-vt-own onClick={(e) => {
+                // Clic simple : le portrait glisse vers la fiche complète.
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                viewTransition({
+                  kind: "page",
+                  from: [[document.querySelector(".qv-frame"), "member-dossier"], [document.getElementById("qv-name"), "member-name"]],
+                  update: async () => { router.push(full); await waitFor(`[data-member-page="${member.id}"]`, 700); },
+                  to: () => [[document.querySelector(".pf-diptych"), "member-dossier"], [document.getElementById("pf-name"), "member-name"]],
+                });
+              }}><span>Voir la fiche complète</span> <ArrowRight size={18} aria-hidden="true" /></Link>
+              <button type="button" className="qv-cmd" onClick={() => setShareOpen(true)}><Share2 size={16} aria-hidden="true" /> <span>Partager</span></button>
+              <button type="button" className="qv-cmd" onClick={onClose}><X size={16} aria-hidden="true" /> <span>Retour</span></button>
+            </nav>
           </div>
-
-          {awards.length > 0 && (
-            <section className="qv-block" aria-label="Palmarès">
-              <p className="qv-h">Palmarès</p>
-              <MemberAwards awards={awards} limit={3} />
-              {awards.length > 3 && <Link className="qv-more" href={`${full}#pf-palmares`}>Voir les {awards.length} distinctions</Link>}
-            </section>
-          )}
-
-          {(anime.length > 0 || manga.length > 0) && (
-            <section className="qv-block" aria-label="Anime et mangas préférés">
-              <FavRow label="Suki na anime" fr="Anime préférés" works={anime} href={full} />
-              <FavRow label="Suki na manga" fr="Mangas préférés" works={manga} href={full} />
-            </section>
-          )}
-
-          {music.length > 0 && (
-            <section className="qv-block" aria-label="Musique">
-              <p className="qv-h"><RomajiLabel romaji="Ongaku" fr="Sa musique favorite" inline /></p>
-              <MemberMusic tracks={music} owner={member.name} compact />
-            </section>
-          )}
-        </div>
-
-        <div className="qv-foot">
-          <Link className="gk-btn qv-full" href={full} data-vt-own onClick={(e) => {
-            // Clic simple : portraits et nom glissent vers la fiche complète.
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
-            viewTransition({
-              kind: "page",
-              from: [[document.querySelector(".qv-diptych"), "member-dossier"], [document.getElementById("qv-name"), "member-name"]],
-              update: async () => { router.push(full); await waitFor(`[data-member-page="${member.id}"]`, 700); },
-              to: () => [[document.querySelector(".pf-diptych"), "member-dossier"], [document.getElementById("pf-name"), "member-name"]],
-            });
-          }}>Voir la fiche complète <ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
       </div>
       <ShareSheet member={member} open={shareOpen} onClose={() => setShareOpen(false)} />

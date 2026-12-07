@@ -1,31 +1,74 @@
-/* ═══ FICHE DE BASE (ouverte depuis l'annuaire) ═══════════════════════════ */
-.qv-back { position: fixed; inset: 0; z-index: 12000; background: rgba(8,7,10,0.82); display: flex; align-items: flex-end; justify-content: center; }
-@media (min-width: 760px) { .qv-back { align-items: center; padding: 24px; } }
-.qv-sheet { position: relative; width: min(860px, 100%); max-height: 100dvh; display: flex; flex-direction: column; background: var(--gk-bg); color: var(--gk-text); border: var(--gk-stroke) solid var(--gk-border); outline: none; min-height: 0; }
-@media (min-width: 760px) { .qv-sheet { max-height: calc(100dvh - 48px); box-shadow: 10px 10px 0 var(--gk-accent); } }
-@media (max-width: 759px) { .qv-sheet { border-inline: 0; border-bottom: 0; height: 100dvh; } }
+/* ═══ APERÇU RAPIDE : PRÉSENTATION DE PERSONNAGE (JRPG) ════════════════════════════
+   Cible : design/cibles/apercu-rapide.md. Plein écran, pas de fenêtre rectangulaire :
+   bande diagonale à la couleur du grade, nom du grade en filigrane, portrait en cadre
+   oblique (ou personnage détouré qui en sort), numéro de registre, plaque de nom,
+   rapport en boîte de dialogue, commandes en menu à curseur. */
+.qv-back { --qv-ink: #0b0a0e; --qv-paper: #f6f0e6; position: fixed; inset: 0; z-index: 12000; background: var(--qv-ink); }
+.qv-sheet { position: absolute; inset: 0; overflow: hidden; isolation: isolate; color: var(--qv-paper); outline: none; }
 
-.qv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: var(--gk-stroke) solid var(--gk-border); }
-.qv-top-actions { display: flex; gap: 8px; }
-.qv-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 16px 24px; display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); align-content: start; }
-@media (min-width: 760px) {
-  .qv-body { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr); column-gap: 26px; padding: 22px 24px 28px; }
-  /* Les portraits restent visibles pendant que la colonne d'informations défile. */
-  .qv-body > .qv-diptych { grid-column: 1; grid-row: 1 / span 6; align-self: start; position: sticky; top: 0; }
-  .qv-body > .qv-id, .qv-body > .qv-block { grid-column: 2; }
-}
-.qv-diptych { box-shadow: 6px 6px 0 var(--gk-accent); }
-.qv-diptych .pf-panel { aspect-ratio: 3 / 4; }
-@media (max-width: 759px) { .qv-diptych .pf-panel { aspect-ratio: 3 / 3.6; } }
+.qv-band { position: absolute; z-index: -2; left: -25%; right: -25%; top: 36%; height: 44%; background: var(--gk-accent); rotate: -12deg;
+  box-shadow: 0 -14px 0 -6px var(--qv-paper), 0 16px 0 -8px var(--qv-paper); }
+.qv-band::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0, 0, 0, .22) 1.3px, transparent 1.6px) 0 0 / 9px 9px; }
+.qv-ghost { position: absolute; z-index: -1; left: -.04em; bottom: -.16em; font: 900 italic clamp(5rem, 17vw, 16rem)/.8 var(--gk-font-ui); text-transform: uppercase; white-space: nowrap;
+  color: transparent; -webkit-text-stroke: 2px rgba(246, 240, 230, .16); pointer-events: none; }
+.qv-close { position: absolute; z-index: 6; top: 16px; right: 16px; display: grid; place-items: center; width: 48px; aspect-ratio: 1; border: 0; cursor: pointer;
+  background: var(--qv-paper); color: var(--qv-ink); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); transition: background-color 160ms ease; }
+@media (hover: hover) { .qv-close:hover { background: var(--gk-accent); } }
+.qv-close:focus-visible { outline: 3px solid var(--gk-accent); outline-offset: 2px; }
 
-.qv-id .qv-name { margin-top: 0; font-size: clamp(2rem, 8vw, 3.4rem); }
-.qv-id .pf-rank { margin-top: 12px; }
-.qv-id .pf-rank img { height: 34px; }
-.qv-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font: 800 1rem var(--gk-font-ui); }
-.qv-facts span { display: inline-flex; align-items: center; gap: 6px; }
-.qv-bio { margin-top: 14px; font: 500 clamp(1.14rem, 3.8vw, 1.3rem)/1.55 var(--gk-font-body); opacity: 0.95; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+.qv-stage { position: relative; height: 100%; max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px); padding: 28px clamp(20px, 4vw, 56px); }
 
-.qv-block { display: grid; gap: 10px; padding-top: 16px; border-top: var(--gk-stroke) solid var(--gk-border); }
+/* Portrait : cadre oblique sur une plaque de papier, numéro de registre, autre version en
+   tirage glissé dans le coin. */
+.qv-hero { position: relative; margin: 0; align-self: center; height: min(80vh, 780px); }
+.qv-hero::before { content: ""; position: absolute; inset: 5% 5% 4% 9%; background: var(--qv-paper); clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%); translate: 14px 14px; }
+.qv-frame { position: absolute; inset: 5% 5% 4% 9%; display: block; overflow: hidden; background: #1d1a22; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%); }
+.has-cut .qv-frame { background: radial-gradient(circle, rgba(0, 0, 0, .28) 1.4px, transparent 1.7px) 0 0 / 8px 8px,
+  repeating-conic-gradient(from 0deg at 50% 70%, rgba(255, 255, 255, .14) 0 3deg, transparent 3deg 12deg), var(--gk-accent); }
+.has-cut .qv-frame img { opacity: 0; }
+.qv-cut { position: absolute; z-index: 2; top: -4%; bottom: 4%; left: 9%; right: 5%; width: 86%; height: 100%; object-fit: cover; object-position: 50% 0% !important; clip-path: polygon(-30% -30%, 130% -30%, 100% 4%, 90% 100%, 0 100%, 10% 4%);
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .55)); pointer-events: none; }
+.qv-num { position: absolute; z-index: 3; top: 0; left: 0; display: flex; align-items: baseline; gap: 4px; font: 700 clamp(3rem, 6.4vw, 5.4rem)/.8 "Cinzel", Georgia, serif;
+  color: var(--qv-paper); text-shadow: 4px 4px 0 var(--qv-ink); }
+.qv-num small { font-size: .32em; letter-spacing: .1em; color: var(--gk-accent); }
+.qv-inset { position: absolute; z-index: 4; right: 0; bottom: 0; width: clamp(92px, 10vw, 140px); aspect-ratio: 3 / 4; display: block; border: 5px solid var(--qv-paper); border-bottom-width: 26px;
+  background: #1d1a22; rotate: 5deg; box-shadow: 0 14px 30px rgba(0, 0, 0, .5); }
+.qv-inset i { position: absolute; left: 0; right: 0; bottom: -24px; text-align: center; font: 600 1rem/22px "Caveat", cursive; color: var(--qv-ink); }
+
+/* Panneau : nom sur plaque, grade sur bande, étiquettes, dialogue, puis le menu. */
+.qv-panel { display: flex; flex-direction: column; min-height: 0; padding-block: 56px 8px; }
+.qv-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px 12px 4px; display: grid; gap: 16px; align-content: start; scrollbar-width: thin; }
+.qv-kicker { display: flex; align-items: center; gap: 12px; margin: 0; font: 800 .78rem var(--gk-font-ui); letter-spacing: .24em; text-transform: uppercase; color: var(--gk-accent); }
+.qv-kicker::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .5; }
+.qv-name { margin: 6px 0 0; rotate: -3deg; transform-origin: 0 50%; font: 900 italic clamp(2.4rem, 5vw, 4.6rem)/1.08 var(--gk-font-ui); text-transform: uppercase; letter-spacing: -.01em; }
+.qv-name span { background: var(--qv-paper); color: var(--qv-ink); padding: .02em .28em; -webkit-box-decoration-break: clone; box-decoration-break: clone; box-shadow: .1em .1em 0 var(--gk-accent); }
+.qv-alias { margin: 0; font: italic 500 1.1rem "Fraunces Edit", Georgia, serif; opacity: .8; }
+.qv-rank { justify-self: start; display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 26px 8px 14px; background: var(--gk-accent); color: var(--pf-on, #111);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.qv-rank img { height: 32px; width: auto; max-width: 120px; object-fit: contain; }
+.qv-rank b { font: 700 1.25rem/1 "Cinzel", Georgia, serif; text-transform: uppercase; }
+.qv-rank .qv-rank-romaji { font: italic 600 .95rem "Fraunces Edit", Georgia, serif; opacity: .8; }
+.qv-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.qv-tags li { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-left: 3px solid var(--gk-accent); background: var(--qv-ink); color: var(--qv-paper); font: 800 .95rem var(--gk-font-ui); }
+.qv-talk { position: relative; margin-top: 14px; padding: 24px 22px 20px; background: rgba(11, 10, 14, .9); border: 2px solid var(--qv-paper);
+  box-shadow: 6px 6px 0 rgba(246, 240, 230, .18); }
+.qv-talk-name { position: absolute; top: -15px; left: 16px; margin: 0; padding: 3px 14px; background: var(--gk-accent); color: var(--pf-on, #111);
+  font: 900 italic .95rem var(--gk-font-ui); text-transform: uppercase; letter-spacing: .04em; rotate: -2deg; }
+.qv-bio { margin: 0; font: 500 clamp(1.08rem, 1.4vw, 1.22rem)/1.55 var(--gk-font-body); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.qv-talk-next { position: absolute; right: 14px; bottom: 9px; width: 0; height: 0; border: 7px solid transparent; border-top: 9px solid var(--gk-accent); border-bottom: 0; }
+
+.qv-menu { display: grid; justify-items: end; gap: 4px; padding-top: 14px; }
+.qv-cmd { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 24px 8px 38px; border: 0; cursor: pointer; text-decoration: none;
+  background: transparent; color: var(--qv-paper); font: 900 italic 1.08rem var(--gk-font-ui); text-transform: uppercase; letter-spacing: .03em;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition: background-color 140ms ease, color 140ms ease; }
+.qv-cmd::before { content: ""; position: absolute; left: 16px; top: 50%; translate: 0 -50%; border: 6px solid transparent; border-left: 10px solid var(--gk-accent); border-right: 0; opacity: 0; transition: opacity 140ms ease; }
+.qv-cmd.is-main { background: var(--qv-paper); color: var(--qv-ink); font-size: clamp(1.2rem, 1.8vw, 1.5rem); padding-block: 12px; }
+.qv-cmd.is-main::before { opacity: 1; }
+@media (hover: hover) { .qv-cmd:hover { background: var(--gk-accent); color: var(--pf-on, #111); } .qv-cmd:hover::before { opacity: 1; border-left-color: currentColor; } }
+.qv-cmd:focus-visible { outline: 3px solid var(--gk-accent); outline-offset: 3px; }
+
+.qv-block { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(246, 240, 230, .22); }
 .qv-h { font: 900 italic 1.2rem var(--gk-font-ui); text-transform: uppercase; letter-spacing: 0.04em; }
 .qv-block .pf-awards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .qv-block .pf-award { padding: 10px 12px; grid-template-columns: 36px minmax(0, 1fr); }
@@ -40,20 +83,36 @@
 .qv-cover b { position: absolute; inset: 0; display: grid; place-items: center; font: 900 0.75rem var(--gk-font-ui); text-transform: uppercase; color: var(--gk-faint); }
 .qv-fav-title { font: 800 0.85rem/1.15 var(--gk-font-ui); text-transform: uppercase; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 
-.qv-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: var(--gk-stroke) solid var(--gk-border); background: var(--gk-bg); }
-.qv-full { width: 100%; justify-content: center; }
+
+/* Téléphone : portrait en haut, le reste défile, menu collé en bas. */
+@media (max-width: 759px) {
+  .qv-sheet { overflow-y: auto; overscroll-behavior: contain; }
+  .qv-band { top: 18%; height: 30%; }
+  .qv-stage { display: block; height: auto; padding: 0; }
+  .qv-hero { height: min(58vh, 520px); margin: 8px 12px 0; }
+  .qv-panel { padding: 0 18px; }
+  .qv-scroll { overflow: visible; padding: 8px 0 18px; }
+  .qv-menu { position: sticky; bottom: 0; grid-template-columns: 1fr 1fr; justify-items: stretch; padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--qv-ink) 22%); }
+  .qv-cmd { justify-content: center; }
+  .qv-cmd.is-main { grid-column: 1 / -1; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Le fond s'assombrit, la fiche se dévoile comme une case de manga (du haut vers
-     le bas) ; seul le découpage bouge, la mise en page reste fixe : le portrait
-     partagé arrive exactement à sa place. */
-  .qv-back { animation: gk-qv-dim 220ms ease-out both; }
-  .qv-diptych .pf-panel { animation: none; }
-  .qv-sheet { animation: gk-qv-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
+  /* Le portrait partagé arrive à sa place sans bouger (transition de vue) ; autour de lui,
+     la bande se déploie, le nom se pose, le panneau entre en cascade. */
+  .qv-back { animation: gk-qv-dim 200ms ease-out both; }
+  .qv-band { animation: gk-qv-band 380ms cubic-bezier(.7, 0, .2, 1) both; }
+  .qv-ghost { animation: gk-qv-slide 520ms 80ms cubic-bezier(.16, 1, .3, 1) both; }
+  .qv-cut { animation: gk-qv-rise 360ms 160ms cubic-bezier(.2, .9, .25, 1) both; }
+  .qv-scroll > *, .qv-menu > * { animation: gk-qv-slide 360ms cubic-bezier(.16, 1, .3, 1) both; }
+  .qv-scroll > :nth-child(2) { animation-delay: 60ms; } .qv-scroll > :nth-child(3) { animation-delay: 100ms; }
+  .qv-scroll > :nth-child(4) { animation-delay: 140ms; } .qv-scroll > :nth-child(n+5) { animation-delay: 180ms; }
+  .qv-menu > * { animation-delay: 200ms; }
+  .qv-talk-next { animation: gk-qv-blink 900ms steps(2) infinite; }
 }
-@keyframes gk-qv-dim { from { background-color: transparent; } }
-@keyframes gk-qv-in {
-  from { clip-path: polygon(-24px -24px, calc(100% + 24px) -24px, calc(100% + 24px) -24px, -24px 0); }
-  to { clip-path: polygon(-24px -24px, calc(100% + 24px) -24px, calc(100% + 24px) calc(100% + 24px), -24px calc(100% + 24px)); }
-}
-.qv-id .pf-rank img.pf-series-logo { max-width: 160px; }
+@keyframes gk-qv-dim { from { opacity: 0; } }
+@keyframes gk-qv-band { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes gk-qv-slide { from { opacity: 0; translate: 40px 0; } }
+@keyframes gk-qv-rise { from { opacity: 0; translate: 0 24px; } }
+@keyframes gk-qv-blink { 50% { opacity: 0; } }
