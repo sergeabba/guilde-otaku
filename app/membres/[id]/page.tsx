@@ -82,6 +82,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
       cardUrl={memberCardUrl(member)}
       chroniques={chroniqueLinks(works)}
       pouvoirs={POUVOIRS[member.id] ?? null}
+      cut={em?.cut ? { src: em.cut.src, w: em.cut.w, h: em.cut.h } : null}
       initialMode={em ? mode : mode === "perso" ? "planche" : mode}
       sheet={em ? <CharacterSheet m={em} links={links} /> : null}
       backdrop={backdrop}

@@ -45,7 +45,7 @@ type View = "duo" | "real" | "anime";
 
 const STAT_LABELS: [keyof Member["stats"], string][] = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]];
 
-export default function MemberProfileClient({ member, prev, next, cardUrl, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, sheet = null }: {
+export default function MemberProfileClient({ member, prev, next, cardUrl, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, sheet = null, cut = null }: {
   member: Member;
   /** Miniature floue du portrait (lib/tiny-image.ts), agrandie en fond de page. */
   backdrop?: string | null;
@@ -53,6 +53,8 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   pouvoirs?: Pouvoirs | null;
   /** Fiche de personnage (par défaut), planche de manga (?vue=planche) ou fiche classique (?vue=fiche) */
   initialMode?: "fiche" | "planche" | "perso";
+  /** Détourage fiable du portrait anime (planche : le personnage sort de la case). */
+  cut?: { src: string; w: number; h: number } | null;
   /** Fiche de personnage composée côté serveur. */
   sheet?: React.ReactNode;
   prev: ProfileNeighbor | null;
@@ -224,7 +226,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
         ) : mode === "planche" ? (
           <>
             <h1 className="gk-sr">{member.name}, planche de manga</h1>
-            <MemberPlanche member={member} pouvoirs={pouvoirs} next={next} />
+            <MemberPlanche member={member} pouvoirs={pouvoirs} next={next} cut={cut} />
             {music.length > 0 && (
               <section className="pl-page pl-more" aria-labelledby="pl-music-title">
                 <div className="pl-p pl-music">
