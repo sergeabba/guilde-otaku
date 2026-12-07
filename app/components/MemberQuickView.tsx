@@ -203,7 +203,7 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
                   update: async () => { router.push(full); await waitFor(`[data-member-page="${member.id}"]`, 700); },
                   to: () => [[document.querySelector(".pf-diptych"), "member-dossier"], [document.getElementById("pf-name"), "member-name"]],
                 });
-              }}><span>Voir la fiche complète</span> <ArrowRight size={18} aria-hidden="true" /></Link>
+              }}><span><span className="qv-cmd-long">Voir la </span>fiche complète</span> <ArrowRight size={18} aria-hidden="true" /></Link>
               <button type="button" className="qv-cmd" onClick={() => setShareOpen(true)}><Share2 size={16} aria-hidden="true" /> <span>Partager</span></button>
               <button type="button" className="qv-cmd" onClick={onClose}><X size={16} aria-hidden="true" /> <span>Retour</span></button>
             </nav>

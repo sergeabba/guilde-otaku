@@ -86,19 +86,55 @@
 .qv-fav-title { font: 800 0.85rem/1.15 var(--gk-font-ui); text-transform: uppercase; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 
 
-/* Téléphone : portrait en haut, le reste défile, menu collé en bas. */
+/* Téléphone : présentation de personnage de JRPG composée pour le pouce.
+   Premier écran : portrait (≈ 44 % de la hauteur), numéro en onglet dans le cadre, polaroid
+   qui déborde du cadre, puis nom sur plaque, surnom, grade et œuvre d'origine. Le menu est
+   une barre compacte en bas (action principale + deux icônes) ; le contenu défile au-dessus
+   et se termine avant elle (jamais masqué). */
 @media (max-width: 759px) {
-  .qv-sheet { overflow-y: auto; overscroll-behavior: contain; }
-  .qv-band { top: 18%; height: 30%; }
+  .qv-sheet { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .qv-band { top: 8%; height: 34%; rotate: -10deg; }
+  .qv-ghost { display: none; }
+  .qv-close { top: calc(10px + env(safe-area-inset-top)); right: 10px; width: 46px; }
   .qv-stage { display: block; height: auto; padding: 0; }
-  .qv-hero { height: min(58vh, 520px); margin: 8px 12px 0; }
-  .qv-panel { padding: 0 18px; }
-  .qv-scroll { overflow: visible; padding: 8px 0 18px; }
-  .qv-menu { position: sticky; bottom: 0; grid-template-columns: 1fr 1fr; justify-items: stretch; padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, var(--qv-ink) 22%); }
-  .qv-cmd { justify-content: center; }
-  .qv-cmd.is-main { grid-column: 1 / -1; }
+  .qv-hero { height: clamp(250px, 44svh, 420px); margin: calc(12px + env(safe-area-inset-top)) 14px 0 10px; }
+  .qv-hero::before, .qv-frame { inset: 0 6% 0 4%; }
+  .qv-hero::before { translate: 10px 10px; }
+  .qv-cut { top: 0; left: 4%; right: 6%; width: 90%; height: 100%; }
+  .qv-num { top: 10px; left: 12%; padding: 4px 10px 3px; background: var(--qv-ink); font-size: 1.5rem; line-height: 1; text-shadow: none;
+    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
+  .qv-num small { font-size: .55em; }
+  /* Polaroid : déborde du cadre en bas à droite, scotch en haut. */
+  .qv-inset { width: clamp(84px, 24vw, 112px); right: -4px; bottom: -34px; rotate: 6deg; border-width: 4px; border-bottom-width: 22px; box-shadow: 4px 8px 0 rgba(0, 0, 0, .45); }
+  .qv-inset::before { content: ""; position: absolute; z-index: 2; top: -12px; left: 50%; width: 46px; height: 16px; translate: -50% 0; rotate: -4deg;
+    background: color-mix(in srgb, var(--qv-paper) 70%, transparent); box-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
+  .qv-inset i { bottom: -21px; font-size: .95rem; line-height: 20px; }
+
+  .qv-panel { padding: 0 16px; }
+  .qv-scroll { overflow: visible; padding: 0 0 20px; gap: 12px; display: flex; flex-direction: column; align-items: stretch; }
+  .qv-scroll > * { order: 5; }
+  .qv-kicker { display: none; }
+  .qv-name { order: 1; margin: -26px 96px 0 0; position: relative; z-index: 5; font-size: clamp(1.7rem, 8.4vw, 2.5rem); line-height: 1.12; }
+  .qv-alias { order: 2; margin-top: -2px; }
+  .qv-rank { order: 3; align-self: flex-start; flex-wrap: nowrap; gap: 8px; padding: 6px 22px 6px 10px; max-width: calc(100% - 86px); }
+  .qv-rank .qv-emblem { --ins-e: 28px; }
+  .qv-rank .qv-rank-logo { --ins-rh: 22px; padding-left: 8px; margin-left: 0; }
+  .qv-rank .qv-rank-romaji { font-size: .85rem; white-space: nowrap; }
+  .qv-rank b { font-size: 1.05rem; }
+  .qv-origin { order: 4; --ins-h: 40px; --ins-w: 200px; margin: 0; }
+  .qv-talk { margin-top: 18px; padding: 20px 16px 16px; }
+  .qv-bio { -webkit-line-clamp: 5; }
+
+  .qv-menu { position: sticky; bottom: 0; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) 48px 48px; gap: 8px; justify-items: stretch;
+    margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--qv-ink); border-top: 2px solid var(--gk-accent); }
+  .qv-cmd { justify-content: center; padding: 8px; min-height: 48px; }
+  .qv-cmd:not(.is-main) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .qv-cmd:not(.is-main) { background: rgba(246, 240, 230, .1); clip-path: none; }
+  .qv-cmd:not(.is-main)::before { display: none; }
+  .qv-cmd.is-main { font-size: 1.05rem; padding: 10px 14px 10px 30px; white-space: nowrap; }
+  .qv-cmd-long { display: none; }
 }
+@media (max-width: 369px) { .qv-rank .qv-rank-romaji, .qv-rank .qv-rank-logo { display: none; } }
 
 @media (prefers-reduced-motion: no-preference) {
   /* Le portrait partagé arrive à sa place sans bouger (transition de vue) ; autour de lui,
