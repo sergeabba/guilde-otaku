@@ -4,7 +4,7 @@ import { exploData } from "../../../lib/explo-data";
 import CharacterSheet from "../../components/member/CharacterSheet";
 import MemberProfileClient, { type ProfileNeighbor } from "./MemberProfileClient";
 import { getPublicMember, parseMemberId } from "../../../lib/members-server";
-import { memberCardUrl, memberOgUrl, memberProfilePath } from "../../../lib/share";
+import { memberOgUrl, memberProfilePath } from "../../../lib/share";
 import { chroniqueLinks } from "../../../lib/chroniques";
 import { rankRomaji, type Rank } from "../../config/ranks";
 import { POUVOIRS } from "../../../data/pouvoirs";
@@ -80,7 +80,6 @@ export default async function MemberPage({ params, searchParams }: Props) {
       member={member}
       prev={neighbor(prev)}
       next={neighbor(next)}
-      cardUrl={memberCardUrl(member)}
       chroniques={chroniqueLinks(works)}
       pouvoirs={POUVOIRS[member.id] ?? null}
       cut={em?.cut ? { src: em.cut.src, w: em.cut.w, h: em.cut.h } : null}

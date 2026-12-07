@@ -12,6 +12,7 @@
     "test:motion": "node --test tests/motion-ux.node.mjs",
     "romaji:lint": "node scripts/romaji-lint.mjs",
     "members:validate": "node --experimental-strip-types --no-warnings --import ./scripts/lib/ts-register.mjs scripts/members-validate.mjs",
+    "export:audit": "node scripts/export-audit.mjs",
     "news:sync": "node --experimental-strip-types --no-warnings --import ./scripts/lib/ts-register.mjs scripts/news-sync.mjs"
   },
   "dependencies": {

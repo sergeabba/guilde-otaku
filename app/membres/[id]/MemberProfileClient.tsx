@@ -2,9 +2,7 @@
 
 import { seriesOrigin } from "../../../lib/series-logo";
 import { OriginLogo, RankAnimeLogo, RankEmblem } from "../../components/member/Insignes";
-import { saveImage, saveMessage } from "../../../lib/save-image";
-import { fileSlug, memberPlancheUrl } from "../../../lib/share";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { viewTransition, waitFor } from "../../../lib/view-transition";
@@ -15,6 +13,8 @@ import type { Member } from "../../../data/members";
 import GuildeHeader from "../../components/GuildeHeader";
 import RomajiLabel from "../../components/RomajiLabel";
 import ShareSheet from "../../components/ShareSheet";
+import ExportStudio from "../../components/ExportStudio";
+import type { ExportKind } from "../../../lib/export/options";
 import VideoPlayer from "../../components/VideoPlayer";
 import { rankAccents, rankRomaji, type Rank } from "../../config/ranks";
 import { COUNTRIES, flagUrl } from "../../config/countries";
@@ -46,7 +46,9 @@ type View = "duo" | "real" | "anime";
 
 const STAT_LABELS: [keyof Member["stats"], string][] = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]];
 
-export default function MemberProfileClient({ member, prev, next, cardUrl, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, sheet = null, cut = null }: {
+const noSubscribe = () => () => {};
+
+export default function MemberProfileClient({ member, prev, next, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, sheet = null, cut = null }: {
   member: Member;
   /** Miniature floue du portrait (lib/tiny-image.ts), agrandie en fond de page. */
   backdrop?: string | null;
@@ -60,7 +62,6 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   sheet?: React.ReactNode;
   prev: ProfileNeighbor | null;
   next: ProfileNeighbor | null;
-  cardUrl: string;
   /** Favori (clé) vers slug de chronique de la Bibliothèque */
   chroniques: Record<string, string>;
 }) {
@@ -77,7 +78,6 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   };
   const [animated, setAnimated] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [days, setDays] = useState<number | null>(null);
   const [openWork, setOpenWork] = useState<FavoriteWork | null>(null);
   // Ouverture d'une œuvre : la couverture touchée devient celle de la mini-fiche.
   const openWorkFrom = (w: FavoriteWork, el?: HTMLElement | null) => viewTransition({
@@ -99,8 +99,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
     if (v === view) return;
     viewTransition({ kind: "swap", from: panelNames(), update: () => flushSync(() => setView(v)), to: panelNames });
   };
-  const [downloading, setDownloading] = useState(false);
-  const { notify, Toast } = useShare();
+  const { Toast } = useShare();
 
   const accent = rankAccents[member.rank as Rank] ?? "#c9a84c";
   const romaji = rankRomaji[member.rank as Rank];
@@ -126,46 +125,12 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
     return () => ro.disconnect();
   }, []);
 
-  // Jours avant l'anniversaire : calculés dans le fuseau du visiteur, après montage.
-  useEffect(() => {
-    const d = getDaysUntil(member.birthday);
-    setDays(Number.isFinite(d) ? d : null);
-  }, [member.birthday]);
+  // Jours avant l'anniversaire : calculés dans le fuseau du visiteur (null au rendu serveur).
+  const days = useSyncExternalStore(noSubscribe, () => { const d = getDaysUntil(member.birthday); return Number.isFinite(d) ? d : null; }, () => null);
 
-  // Carte en 2K préparée dès que le bouton apparaît à l'écran : sur iPhone, le partage
-  // (« Enregistrer l'image ») doit s'ouvrir juste après l'appui, sans attendre le serveur.
-  const cardJob = useRef<{ url: string; job: Promise<Blob> } | null>(null);
-  const cardIo = useRef<IntersectionObserver | null>(null);
-  // Carte classique ou planche de manga, selon le style affiché.
-  const activeCard = mode === "planche" ? memberPlancheUrl(member, pouvoirs) : cardUrl;
-  const startCard = useCallback(() => {
-    // Une carte par adresse : passer au membre suivant (ou à la planche) prépare la sienne.
-    if (cardJob.current?.url !== activeCard) {
-      const job = fetch(`${activeCard}${activeCard.includes("?") ? "&" : "?"}hd=1`).then((res) => { if (!res.ok) throw new Error(); return res.blob(); });
-      job.catch(() => { if (cardJob.current?.job === job) cardJob.current = null; });
-      cardJob.current = { url: activeCard, job };
-    }
-    return cardJob.current.job;
-  }, [activeCard]);
-  // Observe le bouton dès qu'il apparaît (il peut être affiché après le chargement).
-  const cardBtn = useCallback((el: HTMLButtonElement | null) => {
-    cardIo.current?.disconnect();
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    cardIo.current = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { cardIo.current?.disconnect(); void startCard().catch(() => {}); } }, { rootMargin: "300px" });
-    cardIo.current.observe(el);
-  }, [startCard]);
-  useEffect(() => () => cardIo.current?.disconnect(), []);
-  const downloadCard = async () => {
-    setDownloading(true);
-    try {
-      const r = await saveImage(await startCard(), `${mode === "planche" ? "planche" : "carte"}-otaku-${fileSlug(member.name)}.jpg`);
-      if (r !== "cancelled") notify(saveMessage(r, mode === "planche" ? "Planche" : "Carte"));
-    } catch {
-      notify("La carte n'a pas pu être générée. Réessaie.");
-    } finally {
-      setDownloading(false);
-    }
-  };
+  // Studio de téléchargement : s'ouvre sur la représentation de la vue affichée.
+  const [studio, setStudio] = useState<ExportKind | null>(null);
+  const studioKind: ExportKind = mode === "perso" ? "perso" : mode === "planche" ? "planche" : "fiche";
 
   const panels: { key: "real" | "anime"; label: string; src: string; video?: string; pos: string }[] = [
     { key: "real" as const, label: "Réel", src: member.photo, video: member.photoVideo, pos: objectPosition(extras.photoFocus, "50% 20%") },
@@ -204,7 +169,10 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
               <button type="button" aria-pressed={mode === "fiche"} onClick={() => changeMode("fiche")}><IdCard size={15} aria-hidden="true" /> Fiche</button>
               <button type="button" aria-pressed={mode === "planche"} onClick={() => changeMode("planche")}><BookOpen size={15} aria-hidden="true" /> <span className="pf-mode-long">Lire en </span>planche</button>
             </div>
-            <button type="button" className="gk-btn gk-btn--sm" onClick={() => setShareOpen(true)} aria-haspopup="dialog">
+            <button type="button" className="gk-btn gk-btn--sm" onClick={() => setStudio(studioKind)} aria-haspopup="dialog">
+              <Download size={16} aria-hidden="true" /> Télécharger
+            </button>
+            <button type="button" className="gk-btn gk-btn--ghost gk-btn--sm" onClick={() => setShareOpen(true)} aria-haspopup="dialog">
               <Share2 size={16} aria-hidden="true" /> Partager
             </button>
           </div>
@@ -213,6 +181,14 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
         {mode === "perso" && sheet ? (
           <>
             <div className="pf-sheet-bleed">{sheet}</div>
+            <div className="pf-cta pl-cta">
+              <button type="button" className="gk-btn" onClick={() => setStudio("perso")} aria-haspopup="dialog">
+                <Download size={17} aria-hidden="true" /> Télécharger l&apos;écran de statut
+              </button>
+              <button type="button" className="gk-btn gk-btn--ghost" onClick={() => setStudio("carte")} aria-haspopup="dialog">
+                <Download size={17} aria-hidden="true" /> Sa carte de collection
+              </button>
+            </div>
             {music.length > 0 && (
               <section className="pf-section pf-music-sec" aria-labelledby="pf-music-title2">
                 <h2 id="pf-music-title2" className="gk-display gk-h3">Sa playlist</h2>
@@ -243,8 +219,8 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
               </button>
             </p>
             <div className="pf-cta pl-cta">
-              <button ref={cardBtn} type="button" className="gk-btn" onClick={downloadCard} aria-busy={downloading}>
-                <Download size={17} aria-hidden="true" /> {downloading ? "Préparation…" : "Télécharger la planche"}
+              <button type="button" className="gk-btn" onClick={() => setStudio("planche")} aria-haspopup="dialog">
+                <Download size={17} aria-hidden="true" /> Télécharger la planche
               </button>
               <button type="button" className="gk-btn gk-btn--ghost" onClick={() => setShareOpen(true)}>
                 <Share2 size={17} aria-hidden="true" /> Partager la fiche
@@ -344,8 +320,11 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
             )}
 
             <div className="pf-cta">
-              <button ref={cardBtn} type="button" className="gk-btn" onClick={downloadCard} aria-busy={downloading}>
-                <Download size={17} aria-hidden="true" /> {downloading ? "Préparation…" : "Télécharger sa carte"}
+              <button type="button" className="gk-btn" onClick={() => setStudio("fiche")} aria-haspopup="dialog">
+                <Download size={17} aria-hidden="true" /> Télécharger le dossier
+              </button>
+              <button type="button" className="gk-btn gk-btn--ghost" onClick={() => setStudio("carte")} aria-haspopup="dialog">
+                <Download size={17} aria-hidden="true" /> Sa carte de collection
               </button>
               <button type="button" className="gk-btn gk-btn--ghost" onClick={() => setShareOpen(true)}>
                 <Share2 size={17} aria-hidden="true" /> Partager la fiche
@@ -449,6 +428,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
 
       {openWork && <WorkSheet key={workKey(openWork)} work={openWork} chronique={chroniques[workKey(openWork)]} onClose={closeWork} />}
       <ShareSheet member={member} open={shareOpen} onClose={() => setShareOpen(false)} />
+      <ExportStudio member={{ id: member.id, name: member.name, hasAnime: !!member.animeChar, hasReal: !!member.photo }} open={studio !== null} initialKind={studio ?? studioKind} onClose={() => setStudio(null)} />
       <Toast />
     </div>
   );

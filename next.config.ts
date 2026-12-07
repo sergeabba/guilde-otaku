@@ -9,6 +9,16 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+const EXPORT_FILES = [
+  "./public/photos/**",
+  "./public/anime/**",
+  "./public/_opt/cutout/**",
+  "./public/series-logos/**",
+  "./public/ranks/**",
+  "./public/covers/**",
+  "./assets/fonts/export/**",
+];
+
 const nextConfig: NextConfig = {
   images: {
     // Formats modernes pour de meilleures performances
@@ -47,6 +57,13 @@ const nextConfig: NextConfig = {
         pathname: "/covers/**",
       },
     ],
+  },
+  // Les exports (studio de téléchargement, carte, aperçus de lien) lisent les images et polices
+  // sur le disque au lieu de se rappeler en HTTP : on les joint aux fonctions concernées.
+  outputFileTracingIncludes: {
+    "/api/export/member": EXPORT_FILES,
+    "/api/card/member": EXPORT_FILES,
+    "/api/og/**": ["./assets/fonts/*.ttf", "./public/photos/**", "./public/anime/**", "./public/series-logos/**", "./public/ranks/**"],
   },
   // Compression activée
   compress: true,

@@ -6,8 +6,10 @@ import { renderPng, toJpeg, toPdf } from "./render";
 import type { Page } from "./layouts/kit";
 import { carte } from "./layouts/carte";
 import { perso } from "./layouts/perso";
+import { fiche } from "./layouts/fiche";
+import { planche } from "./layouts/planche";
 
-const LAYOUTS = { carte, perso } as Record<string, (b: Awaited<ReturnType<typeof buildBundle>>, f: ExportOptions["format"], scale: number) => Promise<Page[]>>;
+const LAYOUTS = { carte, perso, fiche, planche } as Record<string, (b: Awaited<ReturnType<typeof buildBundle>>, f: ExportOptions["format"], scale: number) => Promise<Page[]>>;
 
 export interface ExportResult { body: Buffer; type: string; pages: number; warnings: string[] }
 

@@ -177,8 +177,10 @@ export function rasterized(svgDataUri: string, w: number, h: number, alpha = fal
       const sharp = (await import("sharp")).default;
       const svg = Buffer.from(svgDataUri.split(",")[1], "base64");
       // Densité calculée pour dessiner le vecteur directement à la taille voulue (net, pas agrandi).
-      const vw = Number(/viewBox="0 0 ([\d.]+)/.exec(svg.toString("latin1"))?.[1] ?? w);
-      const p = sharp(svg, { density: Math.min(2400, Math.max(1, (72 * w) / vw)) }).resize(Math.round(w), Math.round(h), { fit: "fill" });
+      // librsvg part de l'attribut width (sinon de la viewBox) : la densité vise exactement w px.
+      const head = svg.toString("latin1", 0, 600);
+      const vw = Number(/<svg[^>]*\swidth="([\d.]+)"/.exec(head)?.[1] ?? /viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(head)?.[1] ?? w);
+      const p = sharp(svg, { limitInputPixels: false, density: Math.min(2400, Math.max(1, (72 * w) / vw)) }).resize(Math.round(w), Math.round(h), { fit: "fill" });
       const out = alpha ? await p.png({ compressionLevel: 6 }).toBuffer() : await p.jpeg({ quality: 86 }).toBuffer();
       return `data:image/${alpha ? "png" : "jpeg"};base64,${out.toString("base64")}`;
     })();
