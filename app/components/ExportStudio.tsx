@@ -6,7 +6,7 @@
 // grand si « HD » est choisi. Les options incompatibles sont désactivées avec leur raison.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Maximize2, X } from "lucide-react";
 import { useBackClose } from "../hooks/useBackClose";
 import { useShare } from "../hooks/useShare";
 import { saveImage, saveMessage } from "../../lib/save-image";
@@ -51,6 +51,7 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<Preview>({ status: "loading" });
   const [busy, setBusy] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { notify, Toast } = useShare();
   useBackClose(open, onClose);
@@ -84,7 +85,7 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
     const unlock = lockOverlay({ fixed: true });
     ref.current?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (e.key === "Escape") { e.stopPropagation(); if (document.querySelector(".xs-lightbox")) setZoom(false); else onClose(); }
       if (e.key === "Tab" && ref.current) {
         const items = [...ref.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")];
         const first = items[0], last = items[items.length - 1];
@@ -102,6 +103,7 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
   const pages = preview.status === "ready" ? preview.pages : 1;
   const size = FORMAT_SIZE[o.format];
   const a4 = o.format === "a4";
+  const KIND_SHORT: Record<ExportOptions["kind"], string> = { carte: "Carte", perso: "Personnage", fiche: "Fiche", planche: "Planche" };
 
   // Raisons visibles des options indisponibles.
   const formatOff = (f: ExportFormat) => !KIND_FORMATS[o.kind].includes(f) ? (FORMAT_REASON[`${o.kind}:${f}`] ?? "Format indisponible pour cette représentation.") : null;
@@ -143,21 +145,26 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
             </div>
 
             <div className="xs-body">
-              <figure className="xs-preview" style={{ aspectRatio: `${size.w} / ${size.h}` }} aria-busy={preview.status === "loading"}>
-                {preview.status === "ready" && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={preview.url} alt={`Aperçu : ${KIND_LABEL[o.kind]} de ${member.name}, ${FORMAT_LABEL[o.format]}${pages > 1 ? `, page ${page} sur ${pages}` : ""}`} width={size.w} height={size.h} />
-                )}
-                {preview.status === "loading" && <span className="xs-wait">Composition de l&apos;aperçu…</span>}
-                {preview.status === "error" && <p className="xs-error" role="alert"><b>Export impossible.</b> {preview.message}</p>}
+              <div className="xs-stage">
+                <figure className="xs-preview" style={{ "--xs-ratio": `${size.w} / ${size.h}` } as React.CSSProperties} aria-busy={preview.status === "loading"}>
+                  {preview.status === "ready" && (
+                    <button type="button" className="xs-zoom" onClick={() => setZoom(true)} aria-label="Agrandir l'aperçu">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={preview.url} alt={`Aperçu : ${KIND_LABEL[o.kind]} de ${member.name}, ${FORMAT_LABEL[o.format]}${pages > 1 ? `, page ${page} sur ${pages}` : ""}`} width={size.w} height={size.h} />
+                      <span className="xs-zoom-tag" aria-hidden="true"><Maximize2 size={14} /> Agrandir</span>
+                    </button>
+                  )}
+                  {preview.status === "loading" && <span className="xs-wait" role="status">Composition de l&apos;aperçu…</span>}
+                  {preview.status === "error" && <p className="xs-error" role="alert"><b>Aperçu impossible.</b> {preview.message} Change d&apos;option ou réessaie dans un instant.</p>}
+                </figure>
                 {pages > 1 && (
-                  <figcaption className="xs-pager">
+                  <div className="xs-pager" role="group" aria-label="Pages">
                     <button type="button" className="gk-icon-btn" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Page précédente"><ChevronLeft size={18} aria-hidden="true" /></button>
-                    <span>{`Page ${page} / ${pages}`}</span>
+                    <span aria-live="polite">{`Page ${page} / ${pages}`}</span>
                     <button type="button" className="gk-icon-btn" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="Page suivante"><ChevronRight size={18} aria-hidden="true" /></button>
-                  </figcaption>
+                  </div>
                 )}
-              </figure>
+              </div>
 
               <div className="xs-options">
                 <fieldset className="xs-group">
@@ -165,11 +172,12 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
                   <div className="xs-kinds">
                     {EXPORT_KINDS.map((k) => (
                       <button key={k} type="button" aria-pressed={o.kind === k} onClick={() => set({ kind: k })}>
-                        <b>{KIND_LABEL[k]}</b><small>{KIND_HINT[k]}</small>
+                        <b>{KIND_SHORT[k]}</b><small>{KIND_HINT[k]}</small>
                       </button>
                     ))}
                   </div>
                 </fieldset>
+                <div className="xs-settings">
                 <fieldset className="xs-group">
                   <legend>Portrait</legend>
                   <div className="gk-switch xs-switch">
@@ -201,15 +209,17 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
                     </div>
                   </fieldset>
                 </div>
+                </div>
                 {notes.length > 0 && <ul className="xs-notes">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
                 {preview.status === "ready" && preview.warnings.length > 0 && <p className="xs-warn">{`Non inclus : ${preview.warnings.join(" ; ")}`}</p>}
 
+                <div className="xs-foot">
                 <p className="xs-spec">
                   {a4 ? `PDF A4, ${pages} page${pages > 1 ? "s" : ""}, 300 ppp` : `${TYPE_LABEL[o.type]} ${size.w * o.scale} × ${size.h * o.scale} px${pages > 1 ? `, page ${page} / ${pages}` : ""}`}
                 </p>
                 <div className="xs-actions">
                   <button type="button" className="gk-btn xs-go" onClick={() => download(false)} onPointerEnter={warm} onFocus={warm} disabled={busy || preview.status === "error"} aria-busy={busy}>
-                    <Download size={18} aria-hidden="true" /> {busy ? "Préparation…" : a4 ? "Télécharger le PDF" : pages > 1 ? `Télécharger la page ${page}` : "Télécharger"}
+                    <Download size={18} aria-hidden="true" /> {busy ? "Préparation…" : a4 ? "Télécharger le PDF" : pages > 1 ? <>Télécharger<span className="xs-go-long">{` la page ${page}`}</span></> : "Télécharger"}
                   </button>
                   {!a4 && pages > 1 && (
                     <button type="button" className="gk-btn gk-btn--ghost" onClick={() => download(true)} disabled={busy || preview.status === "error"}>
@@ -217,9 +227,17 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
                     </button>
                   )}
                 </div>
+                </div>
               </div>
             </div>
           </div>
+          {zoom && preview.status === "ready" && (
+            <div className="xs-lightbox" role="dialog" aria-modal="true" aria-label="Aperçu agrandi" onClick={() => setZoom(false)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={preview.url} alt="" width={size.w} height={size.h} />
+              <button type="button" className="gk-icon-btn xs-lightbox-x" onClick={() => setZoom(false)} aria-label="Fermer l'aperçu agrandi" autoFocus><X size={22} aria-hidden="true" /></button>
+            </div>
+          )}
         </div>,
         document.body,
       )}
