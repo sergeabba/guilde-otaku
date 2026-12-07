@@ -98,53 +98,68 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
   const realPanel = b.second ?? null;
 
   // ── Planche 1 : ouverture ────────────────────────────────────────────────────────
+  // Découpage : grande case du personnage (gauche) ; colonne droite = narration à la hauteur de
+  // son texte, puis case du regard (gros plan cadré sur le visage) qui prend le reste, pour ne
+  // jamais laisser une case vide de trame. Bandeau bas en deux cases de largeurs différentes :
+  // photo réelle (si présente) et personnage en action, la narration qui continue sur un fondu.
   const heroH = Math.round(avail * (story ? 0.6 : 0.64));
   const heroW = Math.round(CW * 0.6);
   const colX = X + heroW + G, colW = CW - heroW - G;
-  const realH = realPanel ? Math.round(heroH * (story ? 0.52 : 0.56)) : 0;
-  const narrPanelY = top + (realPanel ? realH + G : 0), narrPanelH = heroH - (realPanel ? realH + G : 0);
   const eyesY = top + heroH + G * 1.6, eyesH = avail - heroH - G * 1.6;
-  // Zones de narration : colonne (cartouches empilés et décalés) puis gros plan (deux cartouches).
+  const realW = realPanel ? Math.round(CW * (story ? 0.44 : 0.38)) : 0;
+  const actX = X + (realPanel ? realW + G : 0), actW = CW - (realPanel ? realW + G : 0);
+  const capH = 60 * k;
   const zones = [
-    { w: colW - 2 * SL - 28 * k, h: narrPanelH - 96 * k, max: 4 },
-    { w: CW * 0.4, h: eyesH - 48 * k, max: 1 },
-    { w: CW * 0.36, h: eyesH - 48 * k, max: 1 },
+    { w: colW - 2 * SL - 28 * k, h: heroH * 0.7 - 40 * k - capH, max: 4 },
+    { w: Math.min(actW * 0.5, CW * 0.42), h: eyesH - 48 * k, max: 2 },
   ];
   let narrSize = 22 * k;
   let placed: string[][] = [];
   let rest: string[] = [];
   for (let size = 23 * k; size >= 16; size -= 0.5) {
     const out: string[][] = zones.map(() => []);
-    let zi = 0, used = 0, i = 0;
+    let zi = 0, i = 0;
     while (i < bio.length && zi < zones.length) {
       const z = zones[zi], box = out[zi];
       // Un cartouche par phrase ; au-delà du nombre de cartouches, la phrase rejoint le dernier.
       const candidate = box.length < z.max ? [...box, bio[i]] : [...box.slice(0, -1), `${box[box.length - 1]} ${bio[i]}`];
       const hh = candidate.reduce((s, t) => s + narrH(t, z.w, size) + 14 * k, 0);
-      if (hh <= z.h && z.w > 120) { out[zi] = candidate; used = hh; i++; }
-      else { zi++; used = 0; }
+      if (hh <= z.h && z.w > 120) { out[zi] = candidate; i++; }
+      else zi++;
     }
-    void used;
     placed = out; rest = bio.slice(i); narrSize = size;
     if (!rest.length) break;
   }
+  // Une narration longue d'une seule phrase reste dans la colonne ; plusieurs phrases se
+  // partagent entre la colonne et le bandeau (la lecture descend la planche).
+  if (placed[0].length > 1 && !placed[1].length) placed = [placed[0].slice(0, -1), placed[0].slice(-1)];
+  const colText = placed[0].reduce((s, t) => s + narrH(t, zones[0].w, narrSize) + 14 * k, 0);
   const cap = [m.birthday && `Anniversaire : ${m.birthday}`, m.country].filter(Boolean).join(" · ");
+  const narrPanelH0 = Math.max(heroH * 0.34, 36 * k + colText + (cap ? capH : 16 * k));
+  const regardH = heroH - narrPanelH0 - G;
+  const hasRegard = regardH >= 150 * k;
+  const narrPanelH = hasRegard ? narrPanelH0 : heroH;
 
   const strips: Strip[] = [];
   strips.push({
     key: "p1", min: avail, grow: 0, full: true,
     render: async () => {
       const hero = quad(X, top, heroW, heroH, { tr: SL / 2, br: -SL / 2 });
-      const real = realPanel ? quad(colX, top, colW, realH, { tl: SL / 2, bl: -SL / 2 }) : null;
-      const narr = quad(colX, narrPanelY, colW, narrPanelH, { tl: realPanel ? -SL / 2 : SL / 2, bl: -SL / 2 });
-      const eyes = quad(X, eyesY, CW, eyesH);
+      const narr = quad(colX, top, colW, narrPanelH, { tl: SL / 2, bl: hasRegard ? SL / 4 : -SL / 2 });
+      const regard = hasRegard ? quad(colX, top + narrPanelH + G, colW, regardH, { tl: SL / 4, bl: -SL / 2 }) : null;
+      const real = realPanel ? quad(X, eyesY, realW, eyesH, { tr: SL / 2, br: -SL / 2 }) : null;
+      const act = quad(actX, eyesY, actW, eyesH, realPanel ? { tl: SL / 2, bl: -SL / 2 } : {});
       const speed = await rasterized(speedUri(hero.w, hero.h, hero.w * 0.5, hero.h * 0.34, { n: 170, inner: 0.26, seed: m.id }), hero.w * scale, hero.h * scale, true);
       const heroTone = await rasterized(toneUri(hero.w, hero.h, accent, { step: 11, max: 0.5, fade: "radial" }), hero.w * scale, hero.h * scale, true);
       const heroPhoto = cut ? null : await b.smartPhoto(b.main, hero.w, hero.h, scale);
-      const realImg = real ? await newsprint((await b.smartPhoto(realPanel!, real.w, real.h, scale)).src) : null;
-      const narrTone = await rasterized(toneUri(narr.w, narr.h, INK, { step: 9, max: 0.2, fade: "down" }), narr.w * scale, narr.h * scale, true);
-      // Gros plan sur le regard : trame pour le dessin, gris d'imprimerie pour une photo (un visage réel ne se tramerait pas bien).
-      const eyesImg = b.main === "anime" ? await toned(eyes.w, eyes.h, 1.9, "anime", -10) : await newsprint((await b.smartPhoto("real", eyes.w, eyes.h, scale, 1.25, -4)).src);
+      const realImg = real ? await newsprint((await b.smartPhoto(realPanel!, real.w, real.h, scale, 1.1)).src) : null;
+      const narrTone = await rasterized(toneUri(narr.w, narr.h, INK, { step: 9, max: 0.1, fade: "down" }), narr.w * scale, narr.h * scale, true);
+      // Regard : gros plan sur le visage (trame pour un dessin, gris d'imprimerie pour une photo).
+      const regardImg = regard ? (b.main === "anime" ? await toned(regard.w, regard.h, 2.1, "anime", -2) : await newsprint((await b.smartPhoto("real", regard.w, regard.h, scale, 1.8, -2)).src)) : null;
+      // Action : plan taille, moins serré, fondu blanc sous la narration.
+      const actImg = b.main === "anime" ? await toned(act.w, act.h, 1.3, "anime", 4) : await newsprint((await b.smartPhoto("real", act.w, act.h, scale, 1.2)).src);
+      const actLines = await rasterized(actionLinesUri(act.w, act.h, -14, "rgba(13,12,16,.45)", m.id + 5), act.w * scale, act.h * scale, true);
+      const e = placed[1];
 
       let cutEl: ReactNode = null;
       if (cut) {
@@ -152,33 +167,49 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
         const r = cut.w / cut.h;
         let ch = hero.h * 1.1, cw = ch * r;
         if (cw > hero.w * 1.08) { cw = hero.w * 1.08; ch = cw / r; }
+        // Marge de sécurité : le haut de la silhouette ne dépasse pas la marge de la page.
+        const minTop = M * 0.5;
+        const by0 = cut.box[1] / 100;
+        if (hero.y + hero.h - ch - 5 + ch * by0 < minTop) { ch = (hero.y + hero.h - 5 - minTop) / (1 - by0); cw = ch * r; }
         cutEl = <img src={cut.src} width={cw} height={ch} style={{ position: "absolute", left: hero.x + (hero.w - cw) / 2, top: hero.y + hero.h - ch - 5, width: cw, height: ch }} />;
       }
       const nameW = heroW - 50;
       const nameSize = fitSize(nameMain, FILE.impact, { max: (story ? 96 : 104) * k, min: 44, width: nameW, lines: 2, upper: true });
       const nameLines = lineCount(nameMain.toUpperCase(), FILE.impact, nameSize, nameW * 0.97);
+      // Capitales accentuées sur deux lignes : interligne ouvert, sinon l'accent touche la ligne du dessus.
+      const nameLH = nameLines > 1 && /[ÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ]/.test(nameMain.toUpperCase()) ? 1.08 : 0.94;
       const originFit = b.origin ? fitLogo(b.origin.logo, 200 * k, 64 * k) : null;
       const glyph = glyphUri(m.rank, accent);
 
       // Cartouches de la colonne : en escalier, comme une narration qui descend la case.
-      const nz = placed[0];
-      let ny = narr.y + 28 * k;
-      const narrEls = nz.map((t, i) => {
-        const x = narr.x + SL + 10 + (i % 2 ? 22 * k : 0);
+      let ny = narr.y + 26 * k;
+      const narrEls = placed[0].map((t, i) => {
+        const x = narr.x + SL / 2 + 10 + (i % 2 ? 18 * k : 0);
         const el = <Narr key={`n${i}`} x={x} y={ny} w={zones[0].w} size={narrSize}>{t}</Narr>;
         ny += narrH(t, zones[0].w, narrSize) + 14 * k;
         return el;
       });
-      const e1 = placed[1][0], e2 = placed[2][0];
+      let ey = act.y + 22 * k;
+      const actEls = e.map((t, i) => {
+        const el = <Narr key={`e${i}`} x={act.x + (realPanel ? SL / 2 : 0) + 22 + (i % 2 ? 26 * k : 0)} y={ey} w={zones[1].w} size={narrSize}>{t}</Narr>;
+        ey += narrH(t, zones[1].w, narrSize) + 14 * k;
+        return el;
+      });
       return (
         <>
           <Panel c={hero}>
             {heroPhoto ? <Fill src={heroPhoto.src} c={hero} /> : (<><Fill src={heroTone} c={hero} /><Fill src={speed} c={hero} /></>)}
           </Panel>
-          {real && realImg && <Panel c={real}><Fill src={realImg} c={real} /></Panel>}
           <Panel c={narr}><Fill src={narrTone} c={narr} /></Panel>
-          <Panel c={eyes}><Fill src={eyesImg} c={eyes} /></Panel>
-          <Border c={hero} /><Border c={narr} /><Border c={eyes} />
+          {regard && regardImg && <Panel c={regard}><Fill src={regardImg} c={regard} /></Panel>}
+          {real && realImg && <Panel c={real}><Fill src={realImg} c={real} /></Panel>}
+          <Panel c={act}>
+            <Fill src={actImg} c={act} />
+            {e.length > 0 && <div style={{ position: "absolute", left: 0, top: 0, width: act.w * 0.62, height: act.h, display: "flex", backgroundImage: `linear-gradient(90deg, ${WHITE} 58%, rgba(255,253,248,0))` }} />}
+            {e.length > 0 && <img src={actLines} width={act.w * 0.62} height={act.h} style={{ position: "absolute", left: 0, top: 0, opacity: 0.5 }} />}
+          </Panel>
+          <Border c={hero} /><Border c={narr} /><Border c={act} />
+          {regard && <Border c={regard} />}
           {real && <Border c={real} />}
           {cutEl}
 
@@ -192,28 +223,25 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
             </Abs>
           )}
           {/* Titre lettré : le nom en capitales cernées, posé à cheval sur le bas de la case. */}
-          <Abs x={hero.x + 16} y={hero.y + hero.h - nameLines * nameSize * 0.94 - 56 * k} w={nameW} style={{ flexDirection: "column", alignItems: "flex-start" }}>
+          <Abs x={hero.x + 16} y={hero.y + hero.h - nameLines * nameSize * nameLH - 56 * k} w={nameW} style={{ flexDirection: "column", alignItems: "flex-start" }}>
             <div style={{ display: "flex", alignItems: "center", marginBottom: 6 }}>
               <div style={{ display: "flex", width: 46 * k, height: 46 * k, borderRadius: 30, background: INK, border: `3px solid ${accent}`, alignItems: "center", justifyContent: "center", marginRight: 10 }}>
                 {glyph && <img src={glyph} width={30 * k} height={30 * k} />}
               </div>
               <Lame size={21 * k} bg={accent} color={onAccent(accent)} shadow={INK}>{m.romaji ? `${m.rank} · ${m.romaji}` : m.rank}</Lame>
             </div>
-            <span style={{ fontFamily: F.impact, fontSize: nameSize, lineHeight: 0.94, color: WHITE, textTransform: "uppercase", WebkitTextStroke: `${Math.round(nameSize / 13)}px ${INK}`, letterSpacing: 1, transform: "rotate(-2deg)" }}>{nameMain}</span>
+            <span style={{ fontFamily: F.impact, fontSize: nameSize, lineHeight: nameLH, color: WHITE, textTransform: "uppercase", WebkitTextStroke: `${Math.round(nameSize / 13)}px ${INK}`, letterSpacing: 1, transform: "rotate(-2deg)" }}>{nameMain}</span>
           </Abs>
           {alias && (
             <Abs x={hero.x + 22} y={hero.y + hero.h + 6} style={{ padding: `${4 * k}px 14px`, background: WHITE, border: `3px solid ${INK}`, boxShadow: `4px 4px 0 ${INK}`, fontFamily: F.hand, fontWeight: 700, fontSize: 30 * k, lineHeight: 1, color: INK, transform: "rotate(-2deg)" }}>{`dit « ${alias} »`}</Abs>
           )}
           {real && (
-            <Abs x={real.x + SL / 2 + 12} y={real.y + 12} style={{ padding: `${5 * k}px 12px`, background: INK, color: PAPER, fontFamily: F.ui, fontWeight: 700, fontStyle: "italic", fontSize: 19 * k }}>{realPanel === "real" ? "Dans la vraie vie…" : "Côté anime…"}</Abs>
+            <Abs x={real.x + 18} y={real.y + real.h - 52 * k} style={{ padding: `${5 * k}px 12px`, background: INK, color: PAPER, fontFamily: F.ui, fontWeight: 700, fontStyle: "italic", fontSize: 19 * k }}>{realPanel === "real" ? "Dans la vraie vie…" : "Côté anime…"}</Abs>
           )}
 
           {narrEls}
-          {cap && <Abs x={narr.x + SL} y={narr.y + narr.h - 54 * k} w={narr.w - 2 * SL} style={{ justifyContent: "flex-end", fontFamily: F.hand, fontWeight: 700, fontSize: 28 * k, color: INK, transform: "rotate(-3deg)" }}>{cap}</Abs>}
-
-          {/* Gros plan tramé : la narration continue, cartouche à gauche, cartouche à droite. */}
-          {e1 && <Narr x={eyes.x + 22} y={eyes.y + 22 * k} w={zones[1].w} size={narrSize}>{e1}</Narr>}
-          {e2 && <Narr x={eyes.x + eyes.w - zones[2].w - 22} y={eyes.y + eyes.h - narrH(e2, zones[2].w, narrSize) - 22 * k} w={zones[2].w} size={narrSize}>{e2}</Narr>}
+          {cap && <Abs x={narr.x + SL} y={narr.y + narr.h - capH + 6 * k} w={narr.w - 1.5 * SL} style={{ justifyContent: "flex-end", fontFamily: F.hand, fontWeight: 700, fontSize: 28 * k, color: INK, transform: "rotate(-3deg)" }}>{cap}</Abs>}
+          {actEls}
         </>
       );
     },
@@ -394,15 +422,21 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
           const w = (parts[0] / tot) * (CW - G);
           const c = quad(x, y, w, h, fav ? { tr: SL / 2, br: -SL / 2 } : {});
           x += w + G;
+          // Peu de distinctions : le lettrage grandit pour habiter la case (jamais de case vide),
+          // sur des lignes de vitesse qui partent du coin, comme une remise de prix.
+          const fits = (f: number) => 60 * k + 12 * k * f + awards.reduce((s2, a) => s2 + 8 + blockHeight(awardLine(a), FILE.uiBold, 24 * k * f, aw - 40, 1.12) + (a.description ? blockHeight(a.description, FILE.body, 17 * k * Math.min(f, 1.3), aw - 40, 1.3) : 0) + 14 * k * f, 0) <= h - 40 * k;
+          let f = 1.7;
+          while (f > 1 && !fits(f)) f -= 0.05;
+          const rays = await rasterized(speedUri(c.w, c.h, c.w * 0.92, c.h * 0.9, { n: 110, inner: 0.34, seed: m.id + 11 }), c.w * scale, c.h * scale, true);
           out.push(
-            <Panel key="a" c={c} />,
+            <Panel key="a" c={c}><img src={rays} width={c.w} height={c.h} style={{ position: "absolute", left: 0, top: 0, opacity: 0.32 }} /></Panel>,
             <Border key="ab" c={c} />,
-            <Abs key="at" x={c.x + 22} y={c.y + 20 * k} w={aw} style={{ flexDirection: "column" }}>
-              <span style={{ display: "flex", alignSelf: "flex-start", padding: "2px 10px", background: INK, color: PAPER, fontFamily: F.impact, fontSize: 30 * k, textTransform: "uppercase", marginBottom: 12 * k }}>Palmarès</span>
+            <Abs key="at" x={c.x + 22} y={c.y + 20 * k} w={aw} h={h - 40 * k} style={{ flexDirection: "column" }}>
+              <span style={{ display: "flex", alignSelf: "flex-start", padding: "2px 10px", background: INK, color: PAPER, fontFamily: F.impact, fontSize: 30 * k, textTransform: "uppercase", marginBottom: 12 * k * f }}>Palmarès</span>
               {awards.map((a, j) => (
-                <div key={j} style={{ display: "flex", flexDirection: "column", marginBottom: 14 * k, paddingLeft: 14, borderLeft: `6px solid ${accent}` }}>
-                  <span style={{ fontFamily: F.ui, fontWeight: 700, fontSize: 24 * k, lineHeight: 1.12, color: INK }}>{awardLine(a)}</span>
-                  {a.description && <span style={{ fontFamily: F.body, fontWeight: 500, fontSize: 17 * k, lineHeight: 1.3, color: "rgba(13,12,16,.75)" }}>{a.description}</span>}
+                <div key={j} style={{ display: "flex", flexDirection: "column", marginBottom: 14 * k * f, paddingLeft: 14, borderLeft: `${Math.round(6 * f)}px solid ${accent}`, background: "rgba(255,253,248,.88)", padding: `4px 8px 4px 14px`, alignSelf: "flex-start", transform: `rotate(${j % 2 ? 1 : -1.2}deg)` }}>
+                  <span style={{ fontFamily: F.ui, fontWeight: 700, fontSize: 24 * k * f, lineHeight: 1.12, color: INK }}>{awardLine(a)}</span>
+                  {a.description && <span style={{ fontFamily: F.body, fontWeight: 500, fontSize: 17 * k * Math.min(f, 1.3), lineHeight: 1.3, color: "rgba(13,12,16,.75)" }}>{a.description}</span>}
                 </div>
               ))}
             </Abs>,
@@ -410,7 +444,7 @@ export async function planche(b: ExportBundle, format: ExportFormat, scale: numb
         }
         if (fav) {
           const c = quad(x, y, X + CW - x, h, awards.length ? { tl: SL / 2, bl: -SL / 2 } : {});
-          const tone = await rasterized(toneUri(c.w, c.h, INK, { step: 10, max: 0.26, fade: "radial" }), c.w * scale, c.h * scale, true);
+          const tone = await rasterized(toneUri(c.w, c.h, INK, { step: 10, max: 0.13, fade: "radial" }), c.w * scale, c.h * scale, true);
           const box = fav.cover ? fitLogo(fav.cover, Math.round(c.w * 0.46), Math.min(c.h - 50, 320 * k)) : { w: 0, h: 0 };
           const tx = c.x + (fav.cover ? box.w + 56 : 28), tw = c.x + c.w - tx - 20;
           out.push(
