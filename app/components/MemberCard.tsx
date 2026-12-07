@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Cake, Trophy } from "lucide-react";
 import { Member } from "../../data/members";
 import type { ViewMode } from "../types";
-import { rankAccents } from "../config/ranks";
+import { rankAccents, rankRomaji } from "../config/ranks";
 import { onColor } from "../utils/color";
 import VideoPlayer from "./VideoPlayer";
 import { objectPosition } from "../../lib/member-extras";
@@ -15,6 +15,8 @@ import CercleMagique, { RANK_POINTS } from "./guilde/CercleMagique";
 import "../styles/arcane-card.css";
 import "../styles/mage-card.css";
 
+/** Matière de la carte selon le grade (app/styles/mage-card.css). */
+const GRADE_SLUG: Record<string, string> = { Fondateur: "fondateur", Monarque: "monarque", "Ex Monarque": "ex-monarque", "Ordre Céleste": "celeste", "New G dorée": "new-g", "Futurs Espoirs": "espoirs", "Vieux Briscard": "briscard", "Fantôme": "fantome", Revenant: "revenant" };
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
 const roman = (n: number) => {
   if (n <= 21) return ROMAN[n - 1];
@@ -56,6 +58,7 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
       tabIndex={0}
       data-member-id={member.id}
       data-rank={member.rank}
+      data-g={GRADE_SLUG[member.rank] ?? "mage"}
       onClick={(e) => onClick(e.currentTarget)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(e.currentTarget); }
@@ -87,10 +90,10 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
       <div className="mc-tone" aria-hidden="true" />
       <span className="mc-holo" aria-hidden="true" />
 
-      {/* Bande latérale : numéro de carte en haut (hors du portrait), grade à la verticale. */}
-      <span className="mc-band" aria-hidden="true"><b className="mc-no" style={{ "--len": roman(member.id).length } as React.CSSProperties}>{roman(member.id)}</b><span className="mc-rank">{member.rank}</span></span>
-      {/* Marque de guilde : l'emblème du grade, tamponné comme une marque de mage. */}
-      <svg className="mc-mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false" style={{ "--sc-bg": "var(--rk)" } as React.CSSProperties}><g fill="currentColor">{RANK_GLYPHS[member.rank]}</g></svg>
+      {/* Coins de la carte de collection : numéro gravé en haut à gauche, emblème du grade en
+          médaillon en haut à droite. Hors de la fenêtre : le visage n'est jamais couvert. */}
+      <b className="mc-no" aria-hidden="true" style={{ "--len": roman(member.id).length } as React.CSSProperties}>{roman(member.id)}</b>
+      <span className="mc-medal" aria-hidden="true"><svg className="mc-mark" viewBox="0 0 100 100" focusable="false"><g fill="currentColor">{RANK_GLYPHS[member.rank]}</g></svg></span>
 
       <div className="mc-plate">
         {member.badge && (
@@ -100,6 +103,7 @@ export default function MemberCard({ member, index, viewMode, onClick, cut }: {
           </span>
         )}
         <div className="mc-name">{member.name}</div>
+        <div className="mc-rank">{member.rank}{rankRomaji[member.rank as keyof typeof rankRomaji] && <i> · {rankRomaji[member.rank as keyof typeof rankRomaji]}</i>}</div>
         {member.birthday && (
           <div className="mc-meta">
             <Cake size={12} aria-hidden="true" />
