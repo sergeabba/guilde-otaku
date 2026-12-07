@@ -6,7 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, List, PartyPopper, Share2, Swo
 import { Member, Rank } from "../../data/members";
 import MemberQuickView from "../components/MemberQuickView";
 import GuildeHeader from "../components/GuildeHeader";
-import { rankAccents, rankRomaji } from "../config/ranks";
+import { rankAccents } from "../config/ranks";
 import { parseBirthday } from "../types";
 import { fetchMembers } from "../utils/dataAdapter";
 import { countdownTo, daysUntil, nextOccurrence, occurrenceIn } from "../utils/birthdays";
@@ -15,9 +15,7 @@ import { zodiacOf } from "../../lib/zodiac";
 import "./birthdays.css";
 import "./birthdays-v3.css";
 import "./birthdays-v4.css";
-import Sceau from "../components/guilde/Sceau";
-import { starTile } from "../components/guilde/textures";
-import RubricMark from "../components/guilde/RubricMark";
+import "./fete.css";
 
 type ViewMode = "real" | "anime";
 type Layout = "liste" | "calendrier";
@@ -41,14 +39,17 @@ type Dated = Member & { day: number; month: number; daysUntil: number };
 const CONFETTI_KEY = "guilde-confettis";
 
 /** Compte à rebours isolé : lui seul se redessine chaque seconde. */
-/** Guirlande de fanions (décor), aux couleurs du grade de la personne fêtée. */
-function Bunting({ n = 14 }: { n?: number }) {
+/** Guirlande d'ampoules de la salle de guilde (dessin original) : deux festons, lumière chaude.
+ *  Référence : fairy-tail/ft-salle-guilde (design/references). */
+function Lights({ n = 22 }: { n?: number }) {
+  const W = 1200, sag = 70;
+  const y = (x: number) => { const t = (x % (W / 2)) / (W / 2); return 18 + Math.sin(t * Math.PI) * sag; };
   return (
-    <svg className="bd-bunting" viewBox={`0 0 ${n * 40} 46`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={`M0 6 Q${n * 20} 26 ${n * 40} 6`} fill="none" stroke="currentColor" strokeWidth="2" />
+    <svg className="bf-lights" viewBox={`0 0 ${W} 120`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={`M0 18 Q${W / 4} ${18 + sag * 2} ${W / 2} 18 Q${(3 * W) / 4} ${18 + sag * 2} ${W} 18`} fill="none" stroke="#2a1a12" strokeWidth="2.5" />
       {Array.from({ length: n }, (_, i) => {
-        const x = i * 40 + 6, y = 6 + Math.sin((i / (n - 1)) * Math.PI) * 10;
-        return <path key={i} d={`M${x} ${y} L${x + 28} ${y} L${x + 14} ${y + 26} Z`} fill={i % 3 === 0 ? "var(--bd-acc)" : i % 3 === 1 ? "#f3eee2" : "#d7332b"} stroke="#0d0c10" strokeWidth="2" />;
+        const x = ((i + 0.5) * W) / n;
+        return <g key={i}><rect x={x - 3} y={y(x) - 2} width="6" height="7" fill="#2a1a12" /><ellipse className="bf-bulb" cx={x} cy={y(x) + 13} rx="6.5" ry="9" style={{ animationDelay: `${(i * 0.37) % 3}s` }} /></g>;
       })}
     </svg>
   );
@@ -73,6 +74,12 @@ function Countdown({ target }: { target: Date }) {
     </div>
   );
 }
+
+/** Places de la photo de groupe : [centre x %, haut y %, largeur %, rang de profondeur 1 (fond) à 3 (devant)]. */
+const CROWD_SLOTS: [number, number, number, number][] = [
+  [17, 30, 15, 2], [83, 28, 15, 2], [30, 9, 12, 1], [70, 10, 12, 1], [8, 52, 17, 3], [92, 50, 17, 3],
+  [50, 3, 11, 1], [43, 14, 11, 1], [57, 13, 11, 1], [16, 8, 12, 1], [84, 9, 12, 1], [5, 30, 13, 2], [95, 31, 13, 2],
+];
 
 export default function BirthdaysPage() {
   const [members, setMembers] = useState<Member[] | null>(null);
@@ -126,6 +133,12 @@ export default function BirthdaysPage() {
     () => [...dated].filter((m) => m.daysUntil > (isToday ? 0 : soonest[0]?.daysUntil ?? 0)).sort((a, b) => a.daysUntil - b.daysUntil).slice(0, 4),
     [dated, isToday, soonest]
   );
+
+  // La guilde réunie autour du membre fêté : jusqu'à 13 autres membres, ordre stable.
+  const crowd = useMemo(() => {
+    const ids = new Set(soonest.map((m) => m.id));
+    return (members ?? []).filter((m) => !ids.has(m.id) && (m.animeChar || m.photo)).sort((a, b) => ((a.id * 7919) % 97) - ((b.id * 7919) % 97)).slice(0, 13);
+  }, [members, soonest]);
 
   const currentMonth = today.getMonth() + 1;
   const orderedMonths = Array.from({ length: 12 }, (_, i) => ((currentMonth - 1 + i) % 12) + 1);
@@ -195,16 +208,6 @@ export default function BirthdaysPage() {
       <GuildeHeader activePage="birthdays" accentColor={theme.accent} tone={theme.dark ? "dark" : "light"} />
 
       <main className="gk-wrap" style={{ maxWidth: 1120, paddingBottom: "clamp(56px, 9vw, 110px)" }}>
-        <div className="gk-hero gk-reveal">
-          <div className="gk-hero-kicker">
-            <RubricMark rubric="birthdays" no="02" label="Le calendrier de la Guilde" romaji="Tanjōbi" tone="red" />
-          </div>
-          <h1 className="gk-display gk-h1" style={{ fontSize: "clamp(1.6rem, 8.6vw, 6.4rem)" }}>Anniversaires</h1>
-          <p className="gk-body gk-hero-lede">
-            Nous sommes le {today.getDate()} {MONTHS[today.getMonth()].toLowerCase()}. Voici qui souffle ses bougies, et quand.
-          </p>
-        </div>
-
         {loading ? (
           <div role="status" aria-label="Chargement des anniversaires">
             <div className="gk-skel" style={{ height: 300 }} />
@@ -218,53 +221,55 @@ export default function BirthdaysPage() {
           </div>
         ) : (
           <>
-            {/* ── À L'HONNEUR ─────────────────────────────────────────── */}
-            <section data-gk-motion="reveal" className={`gk-panel bd-spot${isToday ? " is-today" : ""}`} aria-label={isToday ? "Anniversaire du jour" : "Prochain anniversaire"}
-              style={{ "--bd-acc": rankAccents[soonest[0].rank as Rank] ?? "#c9a84c", "--bd-tile": starTile("rgba(255,255,255,.55)", 34) } as React.CSSProperties}>
-              {/* Invitation d'événement spécial : grande date gravée, sceau du grade de l'invité. */}
-              <Bunting />
-              <span className="bd-spot-day" aria-hidden="true">{soonest[0].day}</span>
-              <Sceau className="bd-spot-seal" rank={soonest[0].rank} text={rankRomaji[soonest[0].rank as Rank]} tone="gold" size={120} />
-              <div className="bd-spot-media">
-                {soonest.map((m) => (
-                  <button key={m.id} type="button" onClick={() => setSelectedMember(m)} aria-label={`Ouvrir la fiche de ${m.name}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {portrait(m) && <img key={viewMode} className="gk-wipe-in" src={optimizedSrc(portrait(m), 640)} alt="" />}
-                  </button>
-                ))}
+            {/* ── LA FÊTE DE GUILDE ───────────────────────────────────────
+                Cible : design/cibles/anniversaires.md. La guilde réunie en arc autour du membre
+                fêté (référence ft2-groupe-guilde), salle chaude et guirlande (ft-salle-guilde),
+                nom doré (ft-requete-terminee). */}
+            <section className={`bf${isToday ? " is-today" : ""}`} aria-label={isToday ? "Anniversaire du jour" : "Prochain anniversaire"}
+              style={{ "--bd-acc": rankAccents[soonest[0].rank as Rank] ?? "#c9a84c" } as React.CSSProperties}>
+              <Lights />
+              <div className="bf-stage">
+                <ul className="bf-crowd" aria-hidden="true">
+                  {crowd.map((m, i) => (
+                    <li key={m.id} className={`d-${CROWD_SLOTS[i][3]}`} style={{ "--x": `${CROWD_SLOTS[i][0]}%`, "--y": `${CROWD_SLOTS[i][1]}%`, "--w": `${CROWD_SLOTS[i][2]}%`, "--t": `${((i * 37) % 7) - 3}deg`, "--rk": rankAccents[m.rank as Rank] ?? "#c9a84c" } as React.CSSProperties}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {portrait(m) && <img src={optimizedSrc(portrait(m), 192)} alt="" loading="lazy" />}
+                    </li>
+                  ))}
+                </ul>
+                <div className={`bf-hosts n-${Math.min(soonest.length, 3)}`}>
+                  {soonest.slice(0, 3).map((m) => (
+                    <button key={m.id} type="button" className="bf-host" onClick={() => setSelectedMember(m)} aria-label={`Ouvrir la fiche de ${m.name}`} style={{ "--rk": rankAccents[m.rank as Rank] ?? "#c9a84c" } as React.CSSProperties}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {portrait(m) && <img key={viewMode} className="gk-wipe-in" src={optimizedSrc(portrait(m), 640)} alt="" />}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="bd-spot-body">
-                <p className="gk-chapter" style={{ width: "fit-content" }}>
-                  <b>{isToday ? "Iwai" : "Tsugi"}</b>
-                  <span>{isToday ? "C'EST AUJOURD'HUI" : "PROCHAIN ANNIVERSAIRE"}</span>
+
+              <div className="bf-body">
+                <p className="bf-kicker"><span>{isToday ? "Iwai" : "Tanjōbi"}</span>{isToday ? "Ce soir, la guilde fête" : "La guilde prépare la fête de"}</p>
+                <h1 className="bf-name">{soonest.map((m) => m.name).join(" & ")}</h1>
+                <p className="bf-date">
+                  <b>{soonest[0].day} {MONTHS[soonest[0].month - 1].toLowerCase()}</b>
+                  <span>{[...new Set(soonest.map((m) => m.rank))].join(" et ")} · {zodiacOf(soonest[0].day, soonest[0].month)}</span>
                 </p>
-                <h2>{soonest.map((m) => m.name).join(" & ")}</h2>
-                <p className="bd-spot-date">
-                  {soonest[0].day} {MONTHS[soonest[0].month - 1].toLowerCase()}, {[...new Set(soonest.map((m) => m.rank))].join(" et ")}
-                  <span className="bd-zodiac">{zodiacOf(soonest[0].day, soonest[0].month)}</span>
-                </p>
-                {isToday ? (
-                  <p className="bd-shout">Joyeux anniversaire !</p>
-                ) : (
-                  <Countdown target={nextOccurrence(soonest[0].day, soonest[0].month, today)} />
-                )}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
+                {isToday ? <p className="bf-shout">Joyeux anniversaire !</p> : <Countdown target={nextOccurrence(soonest[0].day, soonest[0].month, today)} />}
+                <div className="bf-actions">
                   {isToday && (
                     <button type="button" className="gk-btn gk-btn--ink" onClick={celebrate}>
                       <PartyPopper size={17} aria-hidden="true" /> Lancer les confettis
                     </button>
                   )}
-                  <button type="button" className={`gk-btn ${isToday ? "gk-btn--ghost" : ""}`} onClick={() => setSelectedMember(soonest[0])}>
-                    Voir la fiche
-                  </button>
+                  <button type="button" className="gk-btn" onClick={() => setSelectedMember(soonest[0])}>Voir la fiche</button>
                   <button type="button" className="gk-btn gk-btn--ghost" onClick={() => shareBirthday(soonest)}>
                     <Share2 size={16} aria-hidden="true" /> Partager
                   </button>
                 </div>
-                {/* Carte de vœux : le message part avec le lien de la fiche (partage ou copie),
-                    rien n'est enregistré sur le site. */}
-                <form className="bd-wish" onSubmit={(e) => { e.preventDefault(); share({ title: `Vœux pour ${soonest[0].name}`, text: wish.trim() || `Joyeux anniversaire ${soonest[0].name} !`, url: `/membres/${soonest[0].id}` }); }}>
-                  <label htmlFor="bd-wish-text">Ta carte de vœux pour {soonest.map((m) => m.name.split(" ")[0]).join(" & ")}</label>
+                {/* Carte de vœux : un billet sur parchemin. Le message part avec le lien de la
+                    fiche (partage ou copie), rien n'est enregistré sur le site. */}
+                <form className="bf-wish" onSubmit={(e) => { e.preventDefault(); share({ title: `Vœux pour ${soonest[0].name}`, text: wish.trim() || `Joyeux anniversaire ${soonest[0].name} !`, url: `/membres/${soonest[0].id}` }); }}>
+                  <label htmlFor="bd-wish-text">Un mot pour {soonest.map((m) => m.name.split(" ")[0]).join(" & ")}</label>
                   <div className="bd-wish-row">
                     <input id="bd-wish-text" className="gk-input" maxLength={160} placeholder={isToday ? "Joyeux anniversaire !" : "Un mot pour le jour J…"} value={wish} onChange={(e) => setWish(e.target.value)} />
                     <button type="submit" className="gk-btn gk-btn--ink">Envoyer</button>
@@ -272,8 +277,8 @@ export default function BirthdaysPage() {
                   <small>Le message est partagé avec le lien de sa fiche (rien n&apos;est publié sur le site).</small>
                 </form>
                 {isToday && (
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 8, font: "700 0.9rem var(--gk-font-ui)", cursor: "pointer", width: "fit-content" }}>
-                    <input type="checkbox" checked={confettiOn} onChange={toggleConfetti} style={{ width: 18, height: 18, accentColor: "#111" }} />
+                  <label className="bf-confetti">
+                    <input type="checkbox" checked={confettiOn} onChange={toggleConfetti} />
                     Confettis automatiques à l&apos;ouverture
                   </label>
                 )}
@@ -281,13 +286,29 @@ export default function BirthdaysPage() {
             </section>
 
             {upcoming.length > 0 && (
-              <section data-gk-motion="reveal" aria-labelledby="bd-next-title" style={{ marginTop: "clamp(28px, 5vw, 48px)" }}>
-                <h2 id="bd-next-title" className="gk-display gk-h4">Ensuite</h2>
-                <ul className="bd-rows" style={{ marginTop: 10, borderTop: "var(--gk-stroke) solid var(--gk-border)" }}>
-                  {upcoming.map((m) => <Row key={m.id} m={m} src={portrait(m)} label={whenLabel(m.daysUntil)} onOpen={() => setSelectedMember(m)} showMonth />)}
-                </ul>
+              <section className="bf-next" aria-labelledby="bd-next-title">
+                <h2 id="bd-next-title" className="bf-h2">Les prochaines fêtes</h2>
+                <ol>
+                  {upcoming.map((m) => (
+                    <li key={m.id} style={{ "--rk": rankAccents[m.rank as Rank] ?? "#c9a84c" } as React.CSSProperties}>
+                      <button type="button" onClick={() => setSelectedMember(m)} aria-label={`${m.name}, le ${m.day} ${MONTHS[m.month - 1].toLowerCase()}. ${whenLabel(m.daysUntil)}. Ouvrir la fiche.`}>
+                        <span className="bf-inv-date" aria-hidden="true"><b>{String(m.day).padStart(2, "0")}</b>{MONTHS_SHORT[m.month - 1]}</span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <span className="bf-inv-face">{portrait(m) && <img src={optimizedSrc(portrait(m), 160)} alt="" loading="lazy" />}</span>
+                        <strong>{m.name}</strong>
+                        <small>{m.rank}</small>
+                        <span className="bf-inv-when">{whenLabel(m.daysUntil)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
               </section>
             )}
+
+            <header className="bf-year-head">
+              <h2 className="bf-h2">L&apos;année de la guilde</h2>
+              <p>Nous sommes le {today.getDate()} {MONTHS[today.getMonth()].toLowerCase()}. Chaque mois, ses bougies.</p>
+            </header>
 
             {/* ── OUTILS ──────────────────────────────────────────────── */}
             <div className="bd-tools">
@@ -329,9 +350,9 @@ export default function BirthdaysPage() {
                   ))}
                 </div>
 
-                <div key={activeMonth ?? "all"} className="gk-stagger">
+                <div key={activeMonth ?? "all"} className="gk-stagger bf-book">
                   {visibleMonths.map((mo, i) => byMonth[mo].length > 0 && (
-                    <section data-gk-motion="reveal" key={mo} className="bd-month" style={{ "--i": i } as React.CSSProperties} aria-labelledby={`bd-m-${mo}`}>
+                    <section data-gk-motion="reveal" key={mo} className={`bd-month${mo === currentMonth ? " is-now" : ""}`} style={{ "--i": i } as React.CSSProperties} aria-labelledby={`bd-m-${mo}`}>
                       <div className="bd-month-head">
                         <h2 id={`bd-m-${mo}`} style={{ color: mo === currentMonth ? "var(--gk-accent-text)" : undefined }}>{MONTHS[mo - 1]}</h2>
                         {mo === currentMonth && <span className="gk-tag gk-tag--solid">Ce mois-ci</span>}
@@ -367,7 +388,7 @@ export default function BirthdaysPage() {
                             {c.people.map((m) => (
                               <button key={m.id} type="button" className="no-min" onClick={() => setSelectedMember(m)} aria-label={`${m.name}, le ${c.day} ${MONTHS[calMonth - 1].toLowerCase()}`} title={m.name}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                {portrait(m) && <img src={optimizedSrc(portrait(m), 128)} alt="" loading="lazy" />}
+                                {portrait(m) && <img src={optimizedSrc(portrait(m), 192)} alt="" loading="lazy" />}
                               </button>
                             ))}
                           </div>

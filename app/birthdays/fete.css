@@ -1,0 +1,130 @@
+/* ═══ ANNIVERSAIRES : LA FÊTE DE GUILDE ════════════════════════════════════════════
+   Cible : design/cibles/anniversaires.md. Une salle de guilde le soir : guirlande d'ampoules,
+   lumière de lanterne, la guilde réunie en arc derrière le membre fêté (photo de groupe),
+   nom doré en capitales romaines, billet de vœux sur parchemin. Pas de fanions ni de formes
+   décoratives : la chaleur vient de la lumière, des visages et du papier. */
+.bf {
+  --bf-night: #1d1013; --bf-wood: #3a2216; --bf-lantern: #ffe1a3; --bf-amber: #f5b544; --bf-ember: #ff7a3d; --bf-paper: #fff4dc; --bf-ink: #1a0f0c;
+  position: relative; isolation: isolate; overflow: hidden;
+  width: 100vw; margin-left: calc(50% - 50vw); margin-top: -8px;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 64px);
+  min-height: max(calc(100svh - 70px), 640px); padding: clamp(80px, 9vw, 120px) max(16px, calc(50vw - 600px)) clamp(40px, 6vw, 72px);
+  color: var(--bf-paper);
+  /* Lumière : lanterne derrière le groupe, reflet chaud sur le plancher (lumière, pas décor). */
+  background:
+    radial-gradient(ellipse 46% 52% at 28% 46%, rgba(255, 196, 110, .34), transparent 70%),
+    linear-gradient(transparent 78%, rgba(255, 140, 60, .12) 78%, transparent),
+    linear-gradient(var(--bf-night) 0 78%, var(--bf-wood) 78% 100%);
+}
+/* Lames de plancher. */
+.bf::before { content: ""; position: absolute; inset: 78% 0 0; z-index: -1; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .22) 0 2px, transparent 2px 120px), linear-gradient(rgba(0, 0, 0, .35), transparent 40%); }
+.bf-lights { position: absolute; z-index: 0; top: 0; left: 0; width: 100%; height: clamp(70px, 9vw, 120px); overflow: visible; }
+.bf-bulb { fill: var(--bf-lantern); filter: drop-shadow(0 0 6px var(--bf-amber)) drop-shadow(0 0 14px rgba(255, 170, 80, .6)); }
+@media (prefers-reduced-motion: no-preference) { .bf-bulb { animation: bf-glow 3s ease-in-out infinite alternate; } }
+@keyframes bf-glow { from { opacity: .78; } to { opacity: 1; } }
+
+/* Scène : la guilde en arc (photo de groupe), le membre fêté au centre. */
+.bf-stage { position: relative; aspect-ratio: 1 / .92; width: 100%; max-width: 620px; justify-self: center; }
+.bf-crowd { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+.bf-crowd li { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 3 / 4; translate: -50% 0; rotate: var(--t);
+  border-radius: 50% 50% 6px 6px / 34% 34% 6px 6px; overflow: hidden; background: var(--bf-wood);
+  box-shadow: 0 0 0 2px var(--rk), 0 0 0 4px var(--bf-night), 0 10px 22px rgba(0, 0, 0, .5); }
+.bf-crowd img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+/* Profondeur : le fond s'efface dans la pénombre de la salle, le premier rang reçoit la lumière des lampions. */
+.bf-crowd .d-1 { z-index: 1; } .bf-crowd .d-1 img { filter: sepia(.45) saturate(.7) brightness(.62); }
+.bf-crowd .d-2 { z-index: 2; } .bf-crowd .d-2 img { filter: sepia(.3) saturate(.85) brightness(.8); }
+.bf-crowd .d-3 { z-index: 4; } .bf-crowd .d-3 img { filter: sepia(.12) saturate(.95) brightness(.95); }
+.bf-crowd li::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(20, 10, 4, .55)); }
+.bf-hosts { z-index: 3; position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 44%; height: 60%; display: flex; justify-content: center; gap: 8px; }
+.bf-hosts.n-2 { width: 64%; } .bf-hosts.n-3 { width: 80%; }
+.bf-host { position: relative; flex: 1; min-width: 0; padding: 0; border: 0; cursor: pointer; background: var(--bf-wood);
+  border-radius: 50% 50% 0 0 / 28% 28% 0 0; overflow: hidden; box-shadow: 0 0 0 4px var(--bf-amber), 0 0 0 7px var(--bf-ink), 0 0 60px 10px rgba(255, 190, 100, .35);
+  transition: translate 220ms cubic-bezier(.2, 1.4, .4, 1); }
+.bf-host img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+@media (hover: hover) { .bf-host:hover { translate: 0 -6px; } }
+.bf-host:focus-visible { outline: 3px solid var(--bf-lantern); outline-offset: 8px; }
+
+/* Texte. */
+.bf-body { position: relative; z-index: 1; display: grid; gap: 14px; justify-items: start; max-width: 560px; }
+.bf-kicker { margin: 0; display: flex; align-items: baseline; gap: 12px; font: 600 1.6rem/1 "Caveat", cursive; color: var(--bf-lantern); }
+.bf-kicker span { padding: 3px 10px 2px; background: var(--bf-ember); color: var(--bf-ink); font: 900 italic .78rem var(--gk-font-title); letter-spacing: .16em; text-transform: uppercase; }
+.bf-name { margin: 0; font: 700 clamp(2.6rem, 6vw, 5.6rem)/.95 "Cinzel", Georgia, serif; text-transform: uppercase; letter-spacing: .01em; text-wrap: balance; overflow-wrap: anywhere;
+  color: #ffd98a; text-shadow: 0 1px 0 #fff3c9, 0 3px 0 #b8860b, 0 6px 0 #6b4a10, 0 0 40px rgba(255, 190, 90, .45); }
+.bf-date { margin: 0; display: grid; gap: 2px; }
+.bf-date b { font: 400 clamp(1.6rem, 3vw, 2.2rem)/1 var(--gk-font-impact); color: var(--bf-paper); letter-spacing: .02em; }
+.bf-date span { font: italic 500 1.05rem "Fraunces Edit", Georgia, serif; color: rgba(255, 244, 220, .8); }
+.bf-shout { margin: 0; font: 700 clamp(2rem, 4vw, 3rem)/1 "Caveat", cursive; color: var(--bf-lantern); rotate: -3deg; }
+/* Compte à rebours : une ligne de chiffres, comme l'heure du toast. */
+.bf .bd-count { display: flex; gap: 0; margin: 4px 0 0; padding: 0; background: none; border: 0; }
+.bf .bd-count > div { display: grid; justify-items: center; min-width: 0; padding: 0 14px; background: none; border: 0; box-shadow: none; }
+.bf .bd-count > div + div { border-left: 1px solid rgba(255, 225, 163, .35); }
+.bf .bd-count > div:first-child { padding-left: 0; }
+.bf .bd-count b { font: 400 clamp(2.4rem, 4.6vw, 3.6rem)/1 var(--gk-font-impact); color: var(--bf-paper); font-variant-numeric: tabular-nums; }
+.bf .bd-count span { font: 800 .66rem var(--gk-font-ui); letter-spacing: .18em; text-transform: uppercase; color: var(--bf-amber); }
+.bf-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.bf .gk-btn { --gk-accent: var(--bf-amber); }
+.bf .gk-btn--ghost { background: transparent; color: var(--bf-paper); border-color: rgba(255, 225, 163, .6); box-shadow: none; }
+/* Billet de vœux : parchemin posé de biais, écriture manuscrite. */
+.bf-wish { width: 100%; display: grid; gap: 8px; margin-top: 6px; padding: 16px 18px 14px; background: var(--bf-paper); color: var(--bf-ink); rotate: -1.2deg;
+  box-shadow: 0 1px 0 #e6d3a8, 6px 8px 0 rgba(0, 0, 0, .35); background-image: repeating-linear-gradient(transparent 0 27px, rgba(120, 80, 30, .12) 27px 28px); }
+.bf-wish label { font: 700 1.5rem/1 "Caveat", cursive; color: #7a2e12; }
+.bf-wish small { font: 500 .78rem var(--gk-font-body); color: #6b5a44; }
+.bf-wish .bd-wish-row { display: flex; gap: 8px; }
+.bf-wish .gk-input { flex: 1; min-width: 0; background: #fffaf0; }
+.bf-confetti { display: inline-flex; align-items: center; gap: 8px; font: 700 .9rem var(--gk-font-ui); cursor: pointer; }
+.bf-confetti input { width: 18px; height: 18px; accent-color: var(--bf-amber); }
+.bf.is-today .bf-name { animation: bf-rise 900ms cubic-bezier(.2, 1.2, .3, 1) both; }
+@keyframes bf-rise { from { opacity: 0; translate: 0 18px; } }
+@media (prefers-reduced-motion: reduce) { .bf.is-today .bf-name { animation: none; } .bf-host { transition: none; } }
+
+/* Les prochaines fêtes : invitations posées sur la table. */
+.bf-h2 { margin: 0; font: 900 italic clamp(1.5rem, 3vw, 2.2rem)/1 var(--gk-font-title); text-transform: uppercase; letter-spacing: .02em; }
+.bf-next { margin-top: clamp(32px, 5vw, 56px); }
+.bf-next ol { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 24px); }
+.bf-next li:nth-child(odd) button { rotate: -1.5deg; } .bf-next li:nth-child(even) button { rotate: 1.2deg; }
+.bf-next button { position: relative; width: 100%; display: grid; justify-items: center; gap: 4px; padding: 18px 12px 16px; cursor: pointer; text-align: center;
+  background: #fff8ea; color: #1a0f0c; border: 0; box-shadow: inset 0 0 0 1.5px #c9a84c, inset 0 0 0 5px #fff8ea, inset 0 0 0 6px rgba(201, 168, 76, .6), 5px 6px 0 rgba(0, 0, 0, .2);
+  transition: translate 200ms cubic-bezier(.2, 1.4, .4, 1), rotate 200ms ease; }
+@media (hover: hover) { .bf-next button:hover { translate: 0 -5px; rotate: 0deg; } }
+.bf-next button:focus-visible { outline: 3px solid var(--rk); outline-offset: 4px; }
+.bf-inv-date { position: absolute; top: 10px; left: 12px; display: grid; justify-items: center; font: 800 .62rem var(--gk-font-ui); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--rk) 70%, #000); }
+.bf-inv-date b { font: 400 1.7rem/1 var(--gk-font-impact); color: #1a0f0c; }
+.bf-inv-face { width: 76px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 3px solid var(--rk); background: #eee; }
+.bf-inv-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.bf-next strong { font: 700 1rem/1.1 "Cinzel", Georgia, serif; text-transform: uppercase; }
+.bf-next small { font: 600 .74rem var(--gk-font-body); color: #6b5a44; }
+.bf-inv-when { position: absolute; top: 10px; right: 10px; padding: 2px 7px; background: var(--rk); color: #fff; font: 400 .82rem var(--gk-font-impact); letter-spacing: .04em; rotate: 4deg; }
+.bf-year-head { margin-top: clamp(40px, 6vw, 72px); display: grid; gap: 6px; }
+.bf-year-head p { margin: 0; font: italic 500 1.05rem "Fraunces Edit", Georgia, serif; opacity: .8; }
+
+/* Tablette et téléphone : la scène d'abord, le texte ensuite ; défilement naturel. */
+@media (max-width: 899px) {
+  .bf { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 74px 16px 32px; gap: 18px; background:
+    radial-gradient(ellipse 80% 40% at 50% 26%, rgba(255, 196, 110, .32), transparent 70%), var(--bf-night); }
+  .bf::before { display: none; }
+  .bf-stage { max-width: 420px; }
+  .bf .bd-count > div { padding: 0 10px; }
+  .bf-next ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Le livre des fêtes : chaque mois est une page de registre posée sur la table, en grille.
+   Le mois en cours reçoit la lumière de la lanterne (liseré ambre, page légèrement relevée). */
+.bf-book { columns: 3 290px; column-gap: clamp(18px, 2.4vw, 30px); margin-top: 20px; }
+.bf-book .bd-month { position: relative; break-inside: avoid; margin: 0 0 clamp(18px, 2.4vw, 30px); padding: 18px 18px 10px; background: #fff8ea; color: #1a0f0c;
+  box-shadow: inset 0 0 0 1px rgba(201, 168, 76, .55), inset 0 0 0 5px #fff8ea, inset 0 0 0 6px rgba(201, 168, 76, .35), 4px 6px 0 rgba(0, 0, 0, .14); }
+.bf-book .bd-month:nth-child(3n + 1) { rotate: -.6deg; } .bf-book .bd-month:nth-child(3n + 2) { rotate: .5deg; }
+.bf-book .bd-month.is-now { rotate: 0deg; translate: 0 -4px; box-shadow: inset 0 0 0 2px #f5b544, inset 0 0 0 6px #fff8ea, inset 0 0 0 7px rgba(245, 181, 68, .6), 0 10px 40px rgba(245, 160, 60, .35), 4px 6px 0 rgba(0, 0, 0, .14); }
+.bf-book .bd-month-head { border-bottom: 1px solid rgba(26, 15, 12, .35); padding-bottom: 8px; }
+.bf-book .bd-month-head h2 { font: 700 clamp(1.4rem, 2.4vw, 1.8rem)/1 "Cinzel", Georgia, serif; font-style: normal; letter-spacing: .04em; color: #1a0f0c !important; }
+.bf-book .bd-month.is-now .bd-month-head h2 { color: #8a4b0f !important; }
+.bf-book .bd-month-head .bd-n { color: #6b5a44; font-size: .78rem; }
+.bf-book .bd-row { grid-template-columns: 40px 44px minmax(0, 1fr) auto; gap: 0 10px; min-height: 58px; padding: 6px 4px 6px 0; color: #1a0f0c; border-bottom: 1px dashed rgba(26, 15, 12, .18); }
+.bf-book .bd-rows li:last-child .bd-row { border-bottom: 0; }
+.bf-book .bd-row::before { background: rgba(245, 181, 68, .16); }
+.bf-book .bd-day { font: 700 1.35rem/1 "Cinzel", Georgia, serif; color: #1a0f0c; }
+.bf-book .bd-avatar { width: 44px; height: 44px; border-radius: 50% 50% 4px 4px / 40% 40% 4px 4px; border-width: 2px; }
+.bf-book .bd-who strong { font: 700 .98rem/1.1 "Cinzel", Georgia, serif; font-style: normal; }
+.bf-book .bd-who small { color: #6b5a44; font-size: .66rem; }
+.bf-book .bd-when { color: #6b5a44; font-size: .8rem; }
+.bf-book .bd-when.is-soon { color: #1a0f0c; background: #f5b544; border-color: #1a0f0c; }
+.bf-book .bd-row.is-today { background: #f5b544; }
