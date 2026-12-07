@@ -14,14 +14,6 @@
 @keyframes ch-rite { 0% { opacity: 0; transform: rotate(-6deg) scale(1.35); } 60% { opacity: 1; transform: rotate(-1deg) scale(.97); } 100% { opacity: 1; transform: none; } }
 /* Intégrée à la page de profil : pleine largeur, sous la barre de navigation de la fiche. */
 .pf-sheet-bleed { width: 100vw; margin-left: calc(50% - 50vw); margin-top: 14px; }
-/* Barre de la fiche sur téléphone : trois vues + partage, sans débordement. */
-@media (max-width: 599px) {
-  .pf-bar { flex-wrap: wrap; row-gap: 8px; }
-  .pf-bar-right { width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
-  .pf-mode button { padding-inline: 9px; font-size: .78rem; }
-  .pf-mode-long { display: none; }
-}
-
 /* ═══ Finition (retours sur téléphone) ═══════════════════════════════════════════
    Nom lisible (une seule ombre), grade en ligne simple, sceau en filigrane discret,
    statistiques compactes, distinctions en tampons (plus de rubans partout). */
@@ -35,15 +27,6 @@
 @media (min-width: 900px) {
   .ch-name { display: inline; padding: .04em .22em .02em; background: var(--gu-ink); -webkit-box-decoration-break: clone; box-decoration-break: clone; text-shadow: none !important; box-shadow: .12em .12em 0 var(--ch-acc); line-height: 1.18 !important; }
 }
-/* Barre de la fiche sur téléphone : une seule ligne (retour et partage en icônes). */
-@media (max-width: 599px) {
-  .pf-bar { flex-wrap: nowrap !important; gap: 6px !important; padding-block: 6px !important; }
-  .pf-bar > a.gk-btn, .pf-bar-right > button.gk-btn { min-width: 44px; padding-inline: 10px !important; font-size: 0 !important; gap: 0 !important; }
-  .pf-bar > a.gk-btn svg, .pf-bar-right > button.gk-btn svg { width: 18px; height: 18px; }
-  .pf-bar-right { width: auto !important; flex-wrap: nowrap !important; margin-left: auto; }
-  .pf-bar-right .pf-face { display: none; }
-}
-
 /* ═══ Recomposition du héros (ordinateur) : plus de dalle sur le visage ══════════
    Trois zones qui ne se recouvrent plus : l'identité dans la colonne d'encre à gauche,
    le portrait décalé au centre-droit (le visage reste dégagé), les statistiques à droite.

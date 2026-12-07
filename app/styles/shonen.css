@@ -694,6 +694,9 @@ html[data-theme="light"] .tone-dark {
 }
 .gk-top:active { transform: translate(3px, 3px); box-shadow: none; }
 body.modal-open .gk-top { display: none; }
+/* Fenêtre plein écran ouverte (aperçu rapide, studio) : les éléments flottants s'effacent le
+   temps de la fenêtre. Le lecteur garde sa vidéo YouTube visible si elle joue (règle YouTube). */
+html.gk-overlay :is(.gk-top, .hm-float, .gk-mobile-dock, .gk-wave, .mdock:not(:has(iframe))) { visibility: hidden !important; pointer-events: none !important; }
 
 /* ═══ EN-TÊTE DE RUBRIQUE (commun aux pages) ══════════════════════════════ */
 .gk-hero {

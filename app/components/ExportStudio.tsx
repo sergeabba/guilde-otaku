@@ -16,6 +16,7 @@ import {
   type ExportFace, type ExportFormat, type ExportKind, type ExportOptions, type ExportType,
 } from "../../lib/export/options";
 import "../styles/export-studio.css";
+import { lockOverlay } from "../../lib/overlay-lock";
 
 export interface StudioMember { id: number; name: string; hasAnime: boolean; hasReal: boolean }
 
@@ -80,8 +81,7 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockOverlay({ fixed: true });
     ref.current?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); onClose(); }
@@ -93,7 +93,7 @@ export default function ExportStudio({ member, open, initialKind, onClose }: { m
       }
     };
     window.addEventListener("keydown", onKey, true);
-    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", onKey, true); previous?.focus?.(); };
+    return () => { unlock(); window.removeEventListener("keydown", onKey, true); previous?.focus?.({ preventScroll: true }); };
   }, [open, onClose]);
 
   if (!open || typeof document === "undefined") return <Toast />;

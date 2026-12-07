@@ -11,6 +11,7 @@ import { NAV_GROUPS, chapterOf, groupOf, navEntry, type PageId } from "../config
 import { RUBRIC_GLYPHS } from "./guilde/glyphs";
 import FaceToggle from "./FaceToggle";
 import "../styles/nav-v4.css";
+import { lockOverlay } from "../../lib/overlay-lock";
 
 interface GuildeHeaderProps {
   activePage: PageId;
@@ -69,8 +70,7 @@ export default function GuildeHeader({
   // Menu mobile : verrou du scroll, Échap, piège de focus
   useEffect(() => {
     if (!menuOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockOverlay({ hideFloats: false });
     const node = menuRef.current;
     node?.querySelector<HTMLElement>("a[aria-current='page'], a")?.focus();
 
@@ -86,7 +86,7 @@ export default function GuildeHeader({
     };
     document.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       document.removeEventListener("keydown", onKey);
     };
   }, [menuOpen, closeMenu]);

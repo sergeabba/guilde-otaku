@@ -159,16 +159,16 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
 
       <main className="gk-wrap pf-main" style={{ paddingBottom: "clamp(56px, 9vw, 110px)" }}>
         <nav className="pf-bar" aria-label="Navigation de la fiche">
-          <Link href="/#annuaire" className="gk-btn gk-btn--ghost gk-btn--sm">
-            <ArrowLeft size={16} aria-hidden="true" /> L&apos;annuaire
+          <Link href="/#annuaire" className="gk-btn gk-btn--ghost gk-btn--sm pf-back" aria-label="Retour à l'annuaire">
+            <ArrowLeft size={16} aria-hidden="true" /> <span className="pf-back-label">L&apos;annuaire</span>
           </Link>
-          <div className="pf-bar-right">
+          <div className="gk-switch pf-mode" role="group" aria-label="Représentation du membre">
+            {sheet && <button type="button" aria-pressed={mode === "perso"} onClick={() => changeMode("perso")}><Swords size={15} aria-hidden="true" /> Personnage</button>}
+            <button type="button" aria-pressed={mode === "fiche"} onClick={() => changeMode("fiche")}><IdCard size={15} aria-hidden="true" /> Fiche</button>
+            <button type="button" aria-pressed={mode === "planche"} onClick={() => changeMode("planche")}><BookOpen size={15} aria-hidden="true" /> <span className="pf-mode-long">Lire en </span>planche</button>
+          </div>
+          <div className="pf-acts">
             {mode === "planche" && <FaceToggle className="pf-face" />}
-            <div className="gk-switch pf-mode" role="group" aria-label="Style de la fiche">
-              {sheet && <button type="button" aria-pressed={mode === "perso"} onClick={() => changeMode("perso")}><Swords size={15} aria-hidden="true" /> Personnage</button>}
-              <button type="button" aria-pressed={mode === "fiche"} onClick={() => changeMode("fiche")}><IdCard size={15} aria-hidden="true" /> Fiche</button>
-              <button type="button" aria-pressed={mode === "planche"} onClick={() => changeMode("planche")}><BookOpen size={15} aria-hidden="true" /> <span className="pf-mode-long">Lire en </span>planche</button>
-            </div>
             <button type="button" className="gk-btn gk-btn--sm" onClick={() => setStudio(studioKind)} aria-haspopup="dialog">
               <Download size={16} aria-hidden="true" /> Télécharger
             </button>

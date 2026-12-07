@@ -23,6 +23,7 @@ import ShareSheet from "./ShareSheet";
 import "../membres/[id]/profile.css";
 import "./quickview.css";
 import { rescuedByFallback } from "../../lib/local-image";
+import { lockOverlay } from "../../lib/overlay-lock";
 
 function FavRow({ label, fr, works, href }: { label: string; fr: string; works: FavoriteWork[]; href: string }) {
   if (!works.length) return null;
@@ -67,9 +68,8 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
   useEffect(() => {
     if (!member) return;
     const previous = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    ref.current?.focus();
+    const unlock = lockOverlay({ fixed: true });
+    ref.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector(".sh-back")) onClose();
       if (e.key === "Tab" && ref.current) {
@@ -81,7 +81,7 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prevOverflow; window.removeEventListener("keydown", onKey); previous?.focus?.(); };
+    return () => { unlock(); window.removeEventListener("keydown", onKey); previous?.focus?.({ preventScroll: true }); };
   }, [member, onClose]);
 
   if (!member || typeof document === "undefined") return null;

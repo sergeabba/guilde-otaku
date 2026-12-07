@@ -14,8 +14,21 @@
 .pf-backdrop-img { position: absolute; inset: -40px; background-size: cover; background-position: 50% 20%; opacity: 0.34; transform: scale(1.1); }
 html[data-theme="light"] .pf-backdrop-img { opacity: 0.2; }
 
-.pf-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 16px 4px; }
-.pf-bar-right { display: flex; gap: 8px; }
+.pf-bar { display: flex; align-items: center; gap: 8px; padding-block: 16px 4px; }
+.pf-bar .pf-mode { margin-left: auto; }
+.pf-acts { display: flex; align-items: center; gap: 8px; }
+/* Téléphone : les trois représentations sur une ligne pleine largeur, les actions dessous.
+   Rien ne sort de l'écran à 320 px ; cibles de 44 px. */
+@media (max-width: 599px) {
+  .pf-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "mode mode" "back acts"; gap: 8px; padding-block: 10px 2px; }
+  .pf-bar .pf-mode { grid-area: mode; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); width: 100%; }
+  .pf-bar .pf-mode button { justify-content: center; min-height: 44px; padding-inline: 4px; font-size: .8rem; white-space: nowrap; }
+  .pf-back { grid-area: back; min-height: 44px; min-width: 44px; justify-content: center; }
+  .pf-acts { grid-area: acts; justify-content: flex-end; min-width: 0; }
+  .pf-acts .gk-btn { min-height: 44px; padding-inline: 12px; }
+  .pf-acts .pf-face { display: none; }
+}
+@media (max-width: 389px) { .pf-back-label { display: none; } .pf-back { padding-inline: 0 !important; width: 44px; } }
 
 /* ─── Héros ─── */
 .pf-hero { display: grid; gap: clamp(20px, 4vw, 56px); grid-template-columns: minmax(0, 1fr); padding-block: clamp(14px, 3vw, 32px) clamp(24px, 4vw, 44px); align-items: start; }
@@ -212,7 +225,6 @@ html:has(.pf-page) { scroll-padding-top: calc(var(--pf-head, 0px) + 72px); }
 .pf-act-note { margin-top: 18px; font-size: .85rem; color: var(--gk-dim); }
 
 /* ─── Style de fiche (classique / planche) et pouvoirs ─── */
-.pf-bar-right { flex-wrap: wrap; justify-content: flex-end; }
 .pf-mode button { display: inline-flex; align-items: center; gap: 6px; }
 .pf-pouvoirs { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) { .pf-pouvoirs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
