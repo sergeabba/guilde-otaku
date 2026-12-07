@@ -7,6 +7,7 @@
 // L'entrée choisie fait changer l'hôte : le personnage réagit à la navigation.
 // Téléphone : la même scène en pile verticale, entrées pleine largeur au pouce.
 import { useState } from "react";
+import CoverFx from "../CoverFx";
 import type { ExploMember } from "../../../lib/explo-data";
 import type { V3Entry } from "../../../lib/home-v3";
 import Lame from "../guilde/Lame";
@@ -50,6 +51,8 @@ export default function PauseMenu({ members, entries, date, week, count, ranks }
   return (
     <section className="pm" style={{ "--pm-acc": host.accent } as React.CSSProperties} aria-label="Accueil de la Guilde">
       <div className="pm-band" aria-hidden="true" />
+      {/* Particules de la saison de l'ancienne couverture (pétales, feuilles, flocons), rétablies. */}
+      <span className="pm-fx" aria-hidden="true"><CoverFx /></span>
       <p className="pm-word" aria-hidden="true">Nakama</p>
       {/* Cercle magique du grade de l'hôte (DA v5) : la signature magique derrière le personnage. */}
       <span className="pm-seal pm-circle" aria-hidden="true"><CercleMagique points={RANK_POINTS[host.rank] ?? 6} seed={host.id} /><span className="pm-circle-name">{rankRomaji[host.rank as Rank]}</span></span>

@@ -46,7 +46,9 @@
 .qv-alias { margin: 0; font: italic 500 1.1rem "Fraunces Edit", Georgia, serif; opacity: .8; }
 .qv-rank { justify-self: start; display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 26px 8px 14px; background: var(--gk-accent); color: var(--pf-on, #111);
   clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
-.qv-rank img { height: 32px; width: auto; max-width: 120px; object-fit: contain; }
+.qv-rank .qv-emblem { --ins-e: 34px; --ins-acc: var(--qv-paper); box-shadow: none; }
+.qv-rank .qv-rank-logo { --ins-rh: 30px; margin-left: 4px; padding-left: 12px; border-left: 1px solid currentColor; }
+.qv-origin { --ins-h: clamp(46px, 5vw, 66px); --ins-w: 300px; margin-top: 4px; }
 .qv-rank b { font: 700 1.25rem/1 "Cinzel", Georgia, serif; text-transform: uppercase; }
 .qv-rank .qv-rank-romaji { font: italic 600 .95rem "Fraunces Edit", Georgia, serif; opacity: .8; }
 .qv-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }

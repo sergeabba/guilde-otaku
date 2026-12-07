@@ -2,7 +2,7 @@
 // Rendu serveur via next/og. Les données viennent toujours de la base, à partir d'un
 // identifiant validé : aucune URL, couleur ou texte n'est lu dans la requête.
 
-import { seriesLogoSrc } from "../series-logo";
+import { emblemData, markW, memberMarks } from "./marks";
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -135,12 +135,14 @@ function awardText(a: { title: string; year?: number }) {
 
 /** Aperçu social 1200×630 : lu en petit dans WhatsApp/Discord, donc peu d'éléments, en grand. */
 export async function renderMemberOg(m: Member, origin: string): Promise<ImageResponse> {
-  const [fonts, real, anime] = await Promise.all([
+  const [fonts, real, anime, marks] = await Promise.all([
     loadFonts(),
     portraitData(m.photo, origin, 640),
     portraitData(m.animeChar, origin, 640),
+    memberMarks(m, origin),
   ]);
   const { accent, romaji } = rankInfo(m);
+  const emblem = emblemData(m.rank, safeHex(accent));
   const { awards, anime: favA, manga: favM, trackLine } = richContent(m);
   const both = real && anime;
   const panelW = both ? 300 : 600;
@@ -156,9 +158,15 @@ export async function renderMemberOg(m: Member, origin: string): Promise<ImageRe
           {anime && <Portrait src={anime} position={objectPosition(m.extras?.animeFocus, "50% 15%")} label="Anime" width={both ? panelW - 6 : panelW} height={630} accent={accent} />}
         </div>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1, minWidth: 0, padding: "40px 44px 34px" }}>
-          <div style={{ display: "flex", alignItems: "stretch", border: `3px solid ${PAPER}`, alignSelf: "flex-start", fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 22, letterSpacing: 2 }}>
-            <div style={{ display: "flex", padding: "5px 10px", background: PAPER, color: INK }}>{String(m.id).padStart(3, "0")}</div>
-            <div style={{ display: "flex", padding: "5px 12px" }}>GUILDE OTAKU</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "stretch", border: `3px solid ${PAPER}`, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 22, letterSpacing: 2 }}>
+              <div style={{ display: "flex", padding: "5px 10px", background: PAPER, color: INK }}>{String(m.id).padStart(3, "0")}</div>
+              <div style={{ display: "flex", padding: "5px 12px" }}>GUILDE OTAKU</div>
+            </div>
+            {marks.origin && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={marks.origin.src} width={markW(marks.origin, 64, 230)} height={64} alt="" style={{ width: markW(marks.origin, 64, 230), height: 64, objectFit: "contain" }} />
+            )}
           </div>
 
           <div style={{ display: "flex", flexDirection: "column" }}>
@@ -166,10 +174,16 @@ export async function renderMemberOg(m: Member, origin: string): Promise<ImageRe
               {cut(m.name, 64)}
             </div>
             <div style={{ display: "flex", alignItems: "center", marginTop: 18 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {emblem && <img src={emblem} width={50} height={50} alt="" style={{ width: 50, height: 50, marginRight: 10 }} />}
               <div style={{ display: "flex", padding: "6px 14px", background: accent, color: onAccent(accent), fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 32, textTransform: "uppercase" }}>
                 {m.rank}
               </div>
               {romaji && <div style={{ display: "flex", marginLeft: 16, fontFamily: "Barlow Condensed", fontWeight: 700, fontSize: 28, color: "rgba(244,239,228,0.6)" }}>{romaji}</div>}
+              {marks.rankLogo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={marks.rankLogo.src} width={markW(marks.rankLogo, 40, 150)} height={40} alt="" style={{ width: markW(marks.rankLogo, 40, 150), height: 40, objectFit: "contain", marginLeft: 16 }} />
+              )}
             </div>
             {awards.length > 0 && (
               <div style={{ display: "flex", alignItems: "center", marginTop: 16, maxWidth: 520 }}>
@@ -275,25 +289,18 @@ export async function renderMemberCard(m: Member, origin: string): Promise<Image
   const { awards, anime: favA, manga: favM, track, trackLine } = richContent(m);
   const favs = [...favA, ...favM].slice(0, 4);
   const { accent: rankColor, romaji, country } = rankInfo(m);
-  const [fonts, display, real, anime, logo, flag, trackCover, ...covers] = await Promise.all([
+  const [fonts, display, real, anime, marks, flag, trackCover, ...covers] = await Promise.all([
     loadFonts(),
     loadDisplayFont(),
     portraitData(m.photo, origin, 1080),
     portraitData(m.animeChar, origin, 1080),
-    // Logo de la série du portrait anime, sinon celui du grade.
-    (async () => (seriesLogoSrc(m) ? await portraitData(seriesLogoSrc(m)!, origin, 384) : null) ?? portraitData(rankLogos[m.rank as Rank], origin, 128))(),
+    // Œuvre d'origine du personnage et anime du grade : deux logos distincts.
+    memberMarks(m, origin),
     flagData(m.country, origin),
     portraitData(track?.cover, origin, 128),
     ...favs.map((w) => portraitData(w.coverUrl, origin, 384)),
   ]);
-  // Logo du grade (logo d'anime, souvent large) : hauteur fixe, largeur selon ses proportions.
-  const logoW = logo ? await (async () => {
-    try {
-      const sharp = (await import("sharp")).default;
-      const meta = await sharp(Buffer.from(logo.split(",")[1], "base64")).metadata();
-      return meta.width && meta.height ? Math.min(220, Math.round((64 * meta.width) / meta.height)) : 64;
-    } catch { return 64; }
-  })() : 0;
+  const emblem = emblemData(m.rank, safeHex(rankColor));
   const custom = m.extras?.card;
   const picked = custom?.color ?? (anime ? await dominantVivid(Buffer.from(anime.split(",")[1], "base64")) : null);
   const color = safeHex(picked ?? rankColor);
@@ -370,18 +377,27 @@ export async function renderMemberCard(m: Member, origin: string): Promise<Image
           {(real || !anime) && panel(real, objectPosition(m.extras?.photoFocus, "50% 20%"), "RÉEL", PAPER, INK)}
           {both && <div style={{ display: "flex", width: 6, height: HERO_H, background: PAPER }} />}
           {anime && panel(anime, objectPosition(m.extras?.animeFocus, "50% 15%"), "ANIME", color, on)}
+          {marks.origin && (
+            <div style={{ position: "absolute", top: 86, right: 22, display: "flex", flexDirection: "column", padding: "10px 26px 12px 16px", background: INK, border: `3px solid ${PAPER}`, boxShadow: `6px 6px 0 ${color}` }}>
+              <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 18, letterSpacing: 3, color: PAPER, opacity: 0.8 }}>PERSONNAGE TIRÉ DE</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={marks.origin.src} width={markW(marks.origin, 84, 320)} height={84} alt="" style={{ width: markW(marks.origin, 84, 320), height: 84, objectFit: "contain", marginTop: 6 }} />
+            </div>
+          )}
           <div style={{ position: "absolute", left: 0, bottom: 0, width: heroInner, height: 330, display: "flex", backgroundImage: `linear-gradient(0deg, ${hexA(INK, 0.96)} 0%, ${hexA(INK, 0.82)} 40%, ${hexA(INK, 0)} 100%)` }} />
           <div style={{ position: "absolute", left: 28, bottom: 24, width: heroInner - 56, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Dela Gothic One", fontSize: nameSize, lineHeight: 1.02, color: PAPER, textShadow: `5px 5px 0 ${color}` }}>
               {cut(m.name, 40)}
             </div>
             <div style={{ display: "flex", alignItems: "center", marginTop: 14 }}>
-              {logo && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo} width={logoW} height={64} alt="" style={{ width: logoW, height: 64, objectFit: "contain", marginRight: 14 }} />
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {emblem && <img src={emblem} width={64} height={64} alt="" style={{ width: 64, height: 64, marginRight: 12 }} />}
               <div style={{ display: "flex", padding: "6px 16px", background: rankColor, color: onAccent(rankColor), border: `3px solid ${INK}`, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 38, textTransform: "uppercase" }}>{m.rank}</div>
               {romaji && <div style={{ display: "flex", marginLeft: 16, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 36, color }}>{romaji}</div>}
+              {marks.rankLogo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={marks.rankLogo.src} width={markW(marks.rankLogo, 54, 200)} height={54} alt="" style={{ width: markW(marks.rankLogo, 54, 200), height: 54, objectFit: "contain", marginLeft: 20, paddingLeft: 18, borderLeft: `2px solid ${hexA(PAPER, 0.4)}` }} />
+              )}
             </div>
           </div>
         </div>

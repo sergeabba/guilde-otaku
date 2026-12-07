@@ -5,6 +5,7 @@ import { ImageResponse } from "next/og";
 import type { Member } from "../../data/members";
 import type { Pouvoirs } from "../../data/pouvoirs";
 import { rankAccents, rankRomaji, type Rank } from "../../app/config/ranks";
+import { emblemData, markW, memberMarks } from "./marks";
 import { COUNTRIES } from "../../app/config/countries";
 import { memberAwards, objectPosition } from "../member-extras";
 import { CARD_SIZE, INK, PAPER, loadDisplayFont, loadFonts, portraitData } from "./member-art";
@@ -50,11 +51,13 @@ export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, 
   const stats = m.stats && STATS.some(([k]) => (m.stats[k] ?? 0) > 0) ? m.stats : null;
   const special = m.special?.name && !["—", "Inconnu"].includes(m.special.name) ? m.special : null;
   const award = memberAwards(m)[0];
-  const [fonts, display, anime, real] = await Promise.all([
+  const [fonts, display, anime, real, marks] = await Promise.all([
     loadFonts(), loadDisplayFont(),
     portraitData(m.animeChar || m.photo, origin, 828),
     m.animeChar && m.photo ? portraitData(m.photo, origin, 640) : Promise.resolve(null),
+    memberMarks(m, origin),
   ]);
+  const emblem = emblemData(m.rank, accent);
 
   const bio = cutWords((m.bio || "").replace(/\s+/g, " ").trim(), 230);
   const bioSize = bio.length < 110 ? 30 : bio.length < 160 ? 26 : bio.length < 200 ? 23 : 21;
@@ -88,9 +91,22 @@ export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, 
               <div style={{ ...flex, position: "absolute", top: 0, left: 0, background: accent, color: on, padding: "6px 16px", borderRight: BORDER, borderBottom: BORDER, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 26, letterSpacing: 2 }}>
                 {`CHAPITRE ${String(m.id).padStart(2, "0")}`}
               </div>
+              {marks.origin && (
+                <div style={{ ...flex, position: "absolute", top: 14, right: 14, flexDirection: "column", background: INK, padding: "8px 18px 10px 12px", border: `3px solid ${WHITE}`, boxShadow: `5px 5px 0 ${INK}` }}>
+                  <div style={{ ...flex, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 15, letterSpacing: 3, color: accent }}>PERSONNAGE TIRÉ DE</div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={marks.origin.src} width={markW(marks.origin, 62, 250)} height={62} alt="" style={{ width: markW(marks.origin, 62, 250), height: 62, objectFit: "contain", marginTop: 4 }} />
+                </div>
+              )}
               <div style={{ ...flex, position: "absolute", left: 18, bottom: 18, maxWidth: 560, flexDirection: "column", background: INK, color: WHITE, padding: "10px 18px 8px", border: `4px solid ${WHITE}` }}>
-                <div style={{ ...flex, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 24, letterSpacing: 2, color: accent }}>
+                <div style={{ ...flex, alignItems: "center", fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 24, letterSpacing: 2, color: accent }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {emblem && <img src={emblem} width={34} height={34} alt="" style={{ width: 34, height: 34, marginRight: 10 }} />}
                   {[m.rank.toUpperCase(), romaji?.toUpperCase(), x.displayNameRomaji?.toUpperCase()].filter(Boolean).join(" · ")}
+                  {marks.rankLogo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={marks.rankLogo.src} width={markW(marks.rankLogo, 30, 110)} height={30} alt="" style={{ width: markW(marks.rankLogo, 30, 110), height: 30, objectFit: "contain", marginLeft: 12 }} />
+                  )}
                 </div>
                 {nameLines.map((l, i) => <div key={i} style={{ ...flex, fontFamily: "Dela Gothic One", fontSize: nameSize, lineHeight: 1.12, whiteSpace: "nowrap", textTransform: "uppercase" }}>{l}</div>)}
               </div>

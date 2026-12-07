@@ -115,3 +115,12 @@
 .dz .dz-photos .pf-anim { order: 3; justify-self: start; }
 .dz .pf-sec-title .gk-romaji-ja { font-family: "Cinzel", Georgia, serif; font-style: normal; font-weight: 700; }
 .dz .dz-photos .pf-switch button[aria-pressed="true"] { background: var(--dz-ink); color: var(--dz-paper); box-shadow: inset 0 -4px 0 var(--dz-red, #a8322d); }
+/* Grade : emblème de la Guilde, nom du grade, puis logo de l'anime du grade.
+   Œuvre d'origine : logo dans un cartouche encre (lisible même blanc), titre à côté. */
+.dz .dz-grade dd { gap: 8px 14px; }
+.dz .dz-emblem { --ins-e: 40px; --ins-acc: var(--gk-accent); }
+.dz .dz-grade .dz-grade-logo { --ins-rh: 34px; margin-left: auto; }
+.dz .dz-fields .dz-origin { grid-column: 1 / -1; }
+.dz .dz-origin dd { gap: 10px 16px; }
+.dz .dz-origin .ins-origin { --ins-h: 48px; --ins-w: 230px; }
+@media (max-width: 899px) { .dz .dz-grade .dz-grade-logo { margin-left: 0; } }

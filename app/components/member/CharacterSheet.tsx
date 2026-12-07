@@ -16,8 +16,9 @@ import FaceToggle from "../FaceToggle";
 import { directSrc } from "../../../lib/image-loader";
 import { rankRomaji, type Rank } from "../../config/ranks";
 import "../../styles/character-sheet.css";
+import { OriginLogo, RankAnimeLogo, type Origin } from "./Insignes";
 
-export default function CharacterSheet({ m, links = [] }: { m: ExploMember; links?: MemberLink[] }) {
+export default function CharacterSheet({ m, links = [], origin = null }: { m: ExploMember; links?: MemberLink[]; origin?: Origin }) {
   const romaji = rankRomaji[m.rank as Rank];
   const art = m.cut?.src ?? m.anime ?? m.real;
   const tile = starTile("rgba(0,0,0,.2)", 30);
@@ -59,7 +60,9 @@ export default function CharacterSheet({ m, links = [] }: { m: ExploMember; link
           <div className="st-rank">
             <span className="st-medal" aria-hidden="true"><svg viewBox="0 0 100 100"><g fill="currentColor">{RANK_GLYPHS[m.rank as Rank]}</g></svg></span>
             <p><b>{m.rank}</b>{romaji && <span>{romaji}</span>}</p>
+            <RankAnimeLogo rank={m.rank} className="st-rank-logo" />
           </div>
+          <OriginLogo origin={origin} className="st-origin" />
           {stats.length > 0 && (
             <dl className="st-stats" aria-label="Statut">
               {stats.map(([k, v]) => (

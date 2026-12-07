@@ -134,3 +134,7 @@
   .st-face { top: 14px; right: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .st-arts a, .st-aff img { transition: none; } }
+/* Œuvre d'origine (sous le numéro) et anime du grade (au bout de la ligne de grade). */
+.st-origin { --ins-h: clamp(40px, 4.4vw, 58px); --ins-w: 240px; margin-top: 4px; padding-top: 10px; border-top: 1px solid rgba(246, 240, 230, .18); }
+.st-rank-logo { --ins-rh: 34px; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(246, 240, 230, .3); }
+@media (max-width: 899px) { .st-origin { order: 4; border-top: 0; padding-top: 0; } }

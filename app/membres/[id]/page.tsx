@@ -10,6 +10,7 @@ import { rankRomaji, type Rank } from "../../config/ranks";
 import { POUVOIRS } from "../../../data/pouvoirs";
 import { tinyImage } from "../../../lib/tiny-image";
 import { studioMembers, memberLinks } from "../../../lib/studio-data";
+import { seriesOrigin } from "../../../lib/series-logo";
 
 // Rendue à la demande (la mise en page lit un cookie). Les données des membres sont
 // mises en cache côté serveur et vidées à chaque modification dans l'admin
@@ -84,7 +85,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
       pouvoirs={POUVOIRS[member.id] ?? null}
       cut={em?.cut ? { src: em.cut.src, w: em.cut.w, h: em.cut.h } : null}
       initialMode={em ? mode : mode === "perso" ? "planche" : mode}
-      sheet={em ? <CharacterSheet m={em} links={links} /> : null}
+      sheet={em ? <CharacterSheet m={em} links={links} origin={seriesOrigin(member)} /> : null}
       backdrop={backdrop}
     />
   );

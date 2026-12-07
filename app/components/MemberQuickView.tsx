@@ -1,7 +1,7 @@
 "use client";
 
-import { portraitSeries, seriesLogoSrc } from "../../lib/series-logo";
-import { optimizedSrc } from "../../lib/img";
+import { seriesOrigin } from "../../lib/series-logo";
+import { OriginLogo, RankAnimeLogo, RankEmblem } from "./member/Insignes";
 import { useEffect, useRef, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import { createPortal } from "react-dom";
@@ -12,7 +12,7 @@ import { viewTransition, waitFor } from "../../lib/view-transition";
 import { ArrowRight, Cake, Share2, X } from "lucide-react";
 import type { Member } from "../../data/members";
 import type { ViewMode } from "../types";
-import { rankAccents, rankLogos, rankRomaji, type Rank } from "../config/ranks";
+import { rankAccents, rankRomaji, type Rank } from "../config/ranks";
 import { COUNTRIES, flagUrl } from "../config/countries";
 import { onColor } from "../utils/color";
 import { featuredWorks, memberAwards, objectPosition, workKey, workTitle, type FavoriteWork } from "../../lib/member-extras";
@@ -103,6 +103,7 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
   const music = extras.music ?? [];
 
   const [hero, ...others] = portraits;
+  const origin = seriesOrigin(member);
   const showCut = !!cut && hero?.key === "anime";
   const ghost = romaji ?? member.rank;
 
@@ -142,14 +143,14 @@ export default function MemberQuickView({ member, onClose, viewMode, cut }: { me
           <div className="qv-panel">
             <div className="qv-scroll">
               <p className="qv-kicker">Nouveau compagnon de route</p>
+              <OriginLogo origin={origin} className="qv-origin" />
               <h2 id="qv-name" className="qv-name"><span>{member.name}</span></h2>
               {extras.displayNameRomaji && <p className="qv-alias" lang="ja-Latn">{extras.displayNameRomaji}</p>}
               <p className="qv-rank">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={seriesLogoSrc(member) ?? optimizedSrc(rankLogos[member.rank as Rank], 256)} alt={portraitSeries(member)?.title ?? ""} title={portraitSeries(member)?.title} width={100} height={40}
-                  onError={(e) => { const el = e.currentTarget; const f = optimizedSrc(rankLogos[member.rank as Rank], 256); if (f && !el.src.endsWith(f)) el.src = f; }} />
+                <RankEmblem rank={member.rank} className="qv-emblem" />
                 <b>{member.rank}</b>
                 {romaji && <RomajiLabel romaji={romaji} className="qv-rank-romaji" />}
+                <RankAnimeLogo rank={member.rank} className="qv-rank-logo" />
               </p>
               {(country || member.birthday) && (
                 <ul className="qv-tags">

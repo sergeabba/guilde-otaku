@@ -16,6 +16,8 @@ import { COUNTRIES } from "../../config/countries";
 import type { ProfileNeighbor } from "./MemberProfileClient";
 import { useFace } from "../../../lib/face";
 import "./planche.css";
+import { seriesOrigin } from "../../../lib/series-logo";
+import { OriginLogo, RankAnimeLogo, RankEmblem } from "../../components/member/Insignes";
 
 const STATS: [keyof Member["stats"], string][] = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]];
 
@@ -27,6 +29,7 @@ export default function MemberPlanche({ member, pouvoirs, next, cut = null }: { 
   const fav = featuredWorks(extras.favoriteAnime ?? [], 1)[0] ?? featuredWorks(extras.favoriteManga ?? [], 1)[0];
   const country = COUNTRIES.find((c) => c.code === member.country);
   const romaji = rankRomaji[member.rank as Rank];
+  const origin = seriesOrigin(member);
   // Préférence Anime / Réel du site : le grand portrait suit le choix, la case secondaire
   // montre l'autre version quand elle existe (sinon une seule image, cadrage stable).
   const face = useFace();
@@ -40,6 +43,7 @@ export default function MemberPlanche({ member, pouvoirs, next, cut = null }: { 
   const breakout = heroIsAnime && cut ? cut : null;
   const name = (
     <div className="pl-name">
+      <span className="pl-marks"><RankEmblem rank={member.rank} /><RankAnimeLogo rank={member.rank} /></span>
       <small>{member.rank}{romaji ? ` · ${romaji}` : ""}{extras.displayNameRomaji ? ` · ${extras.displayNameRomaji}` : ""}</small>
       <h2>{member.name}</h2>
     </div>
@@ -58,6 +62,7 @@ export default function MemberPlanche({ member, pouvoirs, next, cut = null }: { 
               )}
             </div>
             <span className="pl-chap">Chapitre {String(member.id).padStart(2, "0")}</span>
+            <OriginLogo origin={origin} plate className="pl-origin" />
             {name}
           </section>
         )}

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { TMDB_REF } from "../../../lib/member-extras";
+import { localSeriesLogo } from "../../../lib/series-logo";
 
 // Logo officiel d'une série (TMDB, PNG transparent), pour remplacer le logo du grade
-// par celui de l'anime du portrait. Français d'abord, puis anglais, puis sans texte :
+// par celui de l'anime du portrait. Copie locale (public/series-logos) servie en priorité. Français d'abord, puis anglais, puis sans texte :
 // jamais de logo en écriture japonaise. Adresse gardée 30 jours.
 const API = "https://api.themoviedb.org/3";
 
@@ -28,6 +29,9 @@ const logoPath = (ref: string) => unstable_cache(async (): Promise<string | null
 export async function GET(req: NextRequest) {
   const ref = req.nextUrl.searchParams.get("tmdb") ?? "";
   if (!TMDB_REF.test(ref)) return new NextResponse("Série invalide", { status: 400 });
+  // Copie locale d'abord : aucune dépendance à TMDB pour les séries connues.
+  const local = localSeriesLogo(ref);
+  if (local) return NextResponse.redirect(new URL(local.src, req.nextUrl.origin), { status: 307, headers: { "Cache-Control": "public, max-age=86400, s-maxage=2592000" } });
   try {
     const path = await logoPath(ref);
     if (!path) return new NextResponse("Pas de logo", { status: 404, headers: { "Cache-Control": "public, s-maxage=86400" } });

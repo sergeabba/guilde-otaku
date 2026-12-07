@@ -105,3 +105,5 @@
   .pm-why { order: 4; }
   .pm-title { font-size: 11vw !important; }
 }
+/* Particules de saison (CoverFx) : derrière tout le contenu, devant le fond. */
+.pm-fx { position: absolute; inset: 0; z-index: -2; pointer-events: none; }

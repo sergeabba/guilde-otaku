@@ -1,9 +1,9 @@
 "use client";
 
-import { portraitSeries } from "../../../lib/series-logo";
+import { seriesOrigin } from "../../../lib/series-logo";
+import { OriginLogo, RankAnimeLogo, RankEmblem } from "../../components/member/Insignes";
 import { saveImage, saveMessage } from "../../../lib/save-image";
 import { fileSlug, memberPlancheUrl } from "../../../lib/share";
-import { optimizedSrc } from "../../../lib/img";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ import GuildeHeader from "../../components/GuildeHeader";
 import RomajiLabel from "../../components/RomajiLabel";
 import ShareSheet from "../../components/ShareSheet";
 import VideoPlayer from "../../components/VideoPlayer";
-import { rankAccents, rankLogos, rankRomaji, type Rank } from "../../config/ranks";
+import { rankAccents, rankRomaji, type Rank } from "../../config/ranks";
 import { COUNTRIES, flagUrl } from "../../config/countries";
 import { getDaysUntil } from "../../types";
 import { onColor } from "../../utils/color";
@@ -104,6 +104,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
 
   const accent = rankAccents[member.rank as Rank] ?? "#c9a84c";
   const romaji = rankRomaji[member.rank as Rank];
+  const origin = seriesOrigin(member);
   const country = COUNTRIES.find((c) => c.code === member.country);
   const extras = member.extras ?? {};
   const anime = extras.favoriteAnime ?? [];
@@ -300,15 +301,15 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
               <div className="dz-grade">
                 <dt>Grade</dt>
                 <dd>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={optimizedSrc(rankLogos[member.rank as Rank], 256)} alt="" width={56} height={56} className="dz-grade-logo" />
+                  <RankEmblem rank={member.rank} className="dz-emblem" />
                   <span>{member.rank}{romaji && <i lang="ja-Latn"> · {romaji}</i>}</span>
+                  <RankAnimeLogo rank={member.rank} className="dz-grade-logo" />
                 </dd>
               </div>
-              {portraitSeries(member) && (
-                <div>
-                  <dt>Portrait tiré de</dt>
-                  <dd>{portraitSeries(member)!.title}</dd>
+              {origin && (
+                <div className="dz-origin">
+                  <dt>Œuvre d&apos;origine du personnage</dt>
+                  <dd><OriginLogo origin={origin} label={null} plate /><span>{origin.title}</span></dd>
                 </div>
               )}
               {country && (
