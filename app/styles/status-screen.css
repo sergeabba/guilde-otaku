@@ -113,28 +113,78 @@
   .st-works { grid-column: 2; grid-row: 3; }
 }
 
-/* Téléphone : une pile, la figure juste après le nom, jamais coupée au visage. */
-@media (max-width: 899px) {
-  .st { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: 0; padding: 22px 16px 0; row-gap: 14px; }
-  .st-word { left: 4%; font-size: 38vw; }
-  .st-band { display: none; }
-  .st-id { display: contents; }
-  .st-no { order: 1; } .st-name { order: 2; font-size: clamp(2rem, 9.4vw, 2.8rem); } .st-alias { order: 3; } .st-rank { order: 4; }
-  .st-fig { order: 5; grid-column: 1; grid-row: auto; min-height: 0; aspect-ratio: 1 / 1.08; margin-inline: -16px; overflow: hidden; }
-  .st-img.is-cut, .st-echo { inset: 2% -6% 0; width: 112%; }
-  .st-fig::before { content: ""; position: absolute; inset: 8% 0 0; z-index: -1; background: var(--acc) var(--ch-tile); clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 100%); }
-  .st-circle { width: 98%; top: 50%; }
-  .st-img.is-photo { inset: 10% 8% 0; width: 84%; height: 90%; }
-  .st-stats { order: 6; margin-top: -4px; }
-  .st-civil { order: 7; }
-  .st-side { order: 8; grid-column: 1; grid-row: auto; padding-top: 8px; }
-  .st-arts li.is-on a { margin-left: 0; }
-  .st-aff, .st-works { grid-column: 1; grid-row: auto; padding-bottom: 0; }
-  .st-aff { order: 9; } .st-works { order: 10; padding-bottom: 26px; }
-  .st-face { top: 14px; right: 16px; }
-}
 @media (prefers-reduced-motion: reduce) { .st-arts a, .st-aff img { transition: none; } }
 /* Œuvre d'origine (sous le numéro) et anime du grade (au bout de la ligne de grade). */
 .st-origin { --ins-h: clamp(40px, 4.4vw, 58px); --ins-w: 240px; margin-top: 4px; padding-top: 10px; border-top: 1px solid rgba(246, 240, 230, .18); }
 .st-rank-logo { --ins-rh: 34px; margin-left: 6px; padding-left: 14px; border-left: 1px solid rgba(246, 240, 230, .3); }
-@media (max-width: 899px) { .st-origin { order: 4; border-top: 0; padding-top: 0; } }
+
+/* Plaque et titre : transparents sur ordinateur (la colonne d'identité garde sa grille). */
+.st-plate, .st-title { display: contents; }
+.st-logos { display: none; }
+
+/* ═══ Téléphone : écran de statut composé pour le pouce ═════════════════════════════
+   Références : metaphor-statut-archetype (nom sur bande blanche, chiffres géants à jauge),
+   p5r-statut-persona (lames inclinées), p3r-statut-competence (la figure sort du cadre).
+   Premier écran : la scène (cercle du grade, bande, personnage) occupe le haut ; le nom, le
+   numéro, le surnom et le grade forment une plaque posée sur le bas de la figure (jamais sur
+   le visage). Juste dessous : statistiques compactes, puis les deux logos légendés. */
+@media (max-width: 899px) {
+  .st { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "stage" "stats" "logos" "civil" "side" "aff" "works";
+    min-height: 0; padding: 0 0 0; row-gap: 0; }
+  .st-word, .st-band { display: none; }
+  .st-id { display: contents; }
+  .st-origin, .st-rank-logo { display: none !important; }
+
+  /* Scène. */
+  .st-fig { order: 0; grid-area: stage; position: relative; min-height: 0; margin: 0;
+    height: clamp(290px, calc(100svh - 340px), 580px); overflow: hidden; }
+  .st-fig::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--acc) var(--ch-tile);
+    clip-path: polygon(0 34%, 100% 12%, 100% 78%, 0 96%); }
+  .st-fig::after { content: ""; position: absolute; inset: auto 0 0; height: 22%; z-index: 1;
+    background: linear-gradient(to top, var(--st-ink) 18%, transparent); pointer-events: none; }
+  .st-circle { width: min(118vw, 560px); top: 40%; color: rgba(255, 255, 255, .5); }
+  .st-img.is-cut, .st-echo { inset: 3% -6% 0; width: 112%; height: 97%; }
+  .st-img.is-photo { inset: 6% 14% 26%; width: 72%; height: 68%; rotate: -2.5deg; border-width: 5px; border-bottom-width: 5px; box-shadow: 8px 8px 0 var(--st-ink); }
+  .st-face { top: 12px; right: 12px; }
+
+  /* Plaque d'identité sur le bas de la scène. */
+  .st-plate { grid-area: stage; align-self: end; z-index: 3; display: grid; gap: 8px; padding: 0 14px; translate: 0 var(--st-drop, 52px); pointer-events: none; }
+  .st-plate > * { pointer-events: auto; }
+  .st-title { display: grid; gap: 0; justify-items: start; }
+  .st-no { order: 0; margin: 0 0 -2px 10px; padding: 3px 12px 2px; background: var(--st-ink); gap: 8px; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
+  .st-no span { font-size: .62rem; letter-spacing: .18em; }
+  .st-no b { font-size: 1.45rem; line-height: 1; }
+  .st-name { order: 1; max-width: 100%; padding: 6px 18px 5px 12px; background: var(--st-paper); color: var(--st-ink); text-shadow: none;
+    font-size: clamp(1.55rem, 8vw, 2.35rem); line-height: 1; box-shadow: 6px 6px 0 var(--acc); clip-path: polygon(0 0, 100% 0, 97% 100%, 0 100%); }
+  .st-name-sub { color: color-mix(in srgb, var(--acc) 55%, #000); font-size: .5em; }
+  .st-alias { order: 2; margin: 8px 0 0 4px; font-size: 1.05rem; color: #fff; text-shadow: 0 1px 0 var(--st-ink), 0 0 12px var(--st-ink); }
+  .st-rank { gap: 10px; }
+  .st-medal { width: 46px; border-width: 2.5px; box-shadow: 0 0 0 2px var(--st-ink), 3px 3px 0 2px var(--acc); }
+  .st-rank b { font-size: 1rem; }
+  .st-rank span { font-size: .92rem; color: #fff; text-shadow: 0 1px 0 var(--st-ink); }
+
+  /* Statistiques : trois colonnes, chiffre géant et jauge. */
+  .st-stats { grid-area: stats; order: 0; margin: 0; padding: calc(var(--st-drop, 52px) + 16px) 14px 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; background: var(--st-ink); }
+  .st-stat { grid-template-columns: none; gap: 2px; padding: 0 0 6px; border-bottom: 0; border-left: 3px solid var(--acc); padding-left: 8px; }
+  .st-stat dt { font-size: .66rem; letter-spacing: .14em; }
+  .st-stat dd { display: grid; gap: 4px; }
+  .st-num { order: -1; text-align: left; font-size: 2.1rem; line-height: .9; }
+  .st-bar { height: 4px; }
+
+  /* Logos légendés. */
+  .st-logos { grid-area: logos; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0; margin: 0; padding: 10px 14px 12px; background: var(--st-ink); border-top: 1px solid rgba(255, 255, 255, .12); }
+  .st-logo-cell { display: grid; align-content: start; gap: 6px; min-width: 0; padding-right: 12px; --ins-h: 40px; --ins-w: 150px; --ins-rh: 34px; }
+  .st-logo-cell + .st-logo-cell { padding: 0 0 0 12px; border-left: 1px solid rgba(255, 255, 255, .18); }
+  .st-logo-cell small { font: 800 .62rem var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--acc) 60%, #fff); }
+  .st-logo-cell img { display: block; max-width: 100%; height: 38px; width: auto; object-fit: contain; object-position: left center; }
+
+  .st-civil { grid-area: civil; order: 0; margin: 0; padding: 4px 14px 16px; background: var(--st-ink); gap: 4px 18px; }
+  .st-side { order: 0; grid-area: side; padding: 18px 14px 4px; gap: 22px; }
+  .st-arts li.is-on a { margin-left: 0; }
+  .st-aff, .st-works { padding: 18px 14px 0; }
+  .st-aff { grid-area: aff; } .st-works { grid-area: works; padding-bottom: 26px; }
+}
+@media (max-width: 359px) {
+  .st-num { font-size: 1.75rem; }
+  .st-stat dt { font-size: .6rem; letter-spacing: .1em; }
+}

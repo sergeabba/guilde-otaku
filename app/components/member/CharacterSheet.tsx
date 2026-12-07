@@ -47,6 +47,8 @@ export default function CharacterSheet({ m, links = [], origin = null }: { m: Ex
 
         {/* Colonne d'identité : numéro, nom, grade en médaillon, statut, état civil. */}
         <header className="st-id">
+          <div className="st-plate">
+          <div className="st-title">
           <p className="st-no"><span>Fiche de mage</span><b>N°{String(m.id).padStart(3, "0")}</b></p>
           {(() => {
             const mm = m.name.match(/^(.*?)\s*\((.+)\)\s*$/);
@@ -57,12 +59,19 @@ export default function CharacterSheet({ m, links = [], origin = null }: { m: Ex
             );
           })()}
           {m.alias && <p className="st-alias">« {m.alias} »</p>}
+          </div>
           <div className="st-rank">
             <span className="st-medal" aria-hidden="true"><svg viewBox="0 0 100 100"><g fill="currentColor">{RANK_GLYPHS[m.rank as Rank]}</g></svg></span>
             <p><b>{m.rank}</b>{romaji && <span>{romaji}</span>}</p>
             <RankAnimeLogo rank={m.rank} className="st-rank-logo" />
           </div>
+          </div>
           <OriginLogo origin={origin} className="st-origin" />
+          {/* Téléphone : les deux logos côte à côte, chacun avec sa légende (jamais confondus). */}
+          <div className="st-logos">
+            <span className="st-logo-cell"><small>Anime du grade</small><RankAnimeLogo rank={m.rank} /></span>
+            {origin && <OriginLogo origin={origin} label="Personnage tiré de" className="st-logo-cell" />}
+          </div>
           {stats.length > 0 && (
             <dl className="st-stats" aria-label="Statut">
               {stats.map(([k, v]) => (
