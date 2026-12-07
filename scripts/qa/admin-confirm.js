@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Test isolé des confirmations d'actions sensibles dans l'administration (téléphone).
 // Session admin simulée dans ce seul navigateur ; données d'équipes FICTIVES servies par
 // le test ; toutes les écritures sont interceptées et enregistrées, jamais envoyées.

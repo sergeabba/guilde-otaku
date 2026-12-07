@@ -91,7 +91,7 @@ export default function CalendarClient({ episodes }: { episodes: AiringEpisode[]
         <header className="cal-head">
           <RubricMark rubric="calendrier" no="10" label="Simulcast" romaji="Hōsō" />
           <h1 className="gk-display cal-title"><WordReveal>Les sorties <em>Crunchyroll.</em></WordReveal></h1>
-          <p className="cal-lede">Les épisodes de la semaine sur Crunchyroll, jour par jour, converties à ton heure. L'heure indiquée est celle de la diffusion au Japon ; la mise en ligne sur Crunchyroll suit en général de près.</p>
+          <p className="cal-lede">Les épisodes de la semaine sur Crunchyroll, jour par jour, converties à ton heure. L&apos;heure indiquée est celle de la diffusion au Japon ; la mise en ligne sur Crunchyroll suit en général de près.</p>
         </header>
 
         {!episodes ? (

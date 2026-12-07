@@ -32,13 +32,13 @@ describe("liens entre membres", () => {
     expect(mentions("Duo de l'année avec Bash", { name: "Bash", first: "Bash", alias: null })).toBe(true);
     expect(mentions("Le Bashing du siècle", { name: "Bash", first: "Bash", alias: null })).toBe(false);
   });
-  it("ne garde que des liens prouvés et plafonne les compatriotes", () => {
+  it("ne garde que des liens prouvés, jamais déduits du pays", () => {
     const a = base({ id: 1, name: "Alpha", first: "Alpha", flag: "SN", country: "Sénégal", awards: [{ title: "Duo avec Bravo" }] });
     const b = base({ id: 2, name: "Bravo", first: "Bravo" });
     const others = [3, 4, 5, 6, 7].map((id) => base({ id, name: `M${id}x`, first: `M${id}x`, flag: "SN", country: "Sénégal" }));
     const l = memberLinks(a, [a, b, ...others]);
     expect(l[0]).toMatchObject({ id: 2, kind: "cite" });
-    expect(l.filter((x) => x.kind === "pays")).toHaveLength(3);
+    expect(l.map((x) => x.id)).toEqual([2]);
     expect(l.some((x) => x.id === 1)).toBe(false);
   });
 });

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Lancer : OUT=/tmp/sortie node scripts/qa/admin-mock.js (serveur de dev sur le port 3011).
 // Test isolé de l'administration des membres : seul ce navigateur de test voit une session
 // admin factice (réponse simulée de /api/admin/verify). Toutes les écritures vers /api/admin/*
