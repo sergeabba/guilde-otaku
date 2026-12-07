@@ -1,6 +1,6 @@
 "use client";
 
-import { portraitSeries, seriesLogoSrc } from "../../../lib/series-logo";
+import { portraitSeries } from "../../../lib/series-logo";
 import { saveImage, saveMessage } from "../../../lib/save-image";
 import { fileSlug, memberPlancheUrl } from "../../../lib/share";
 import { optimizedSrc } from "../../../lib/img";
@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { viewTransition, waitFor } from "../../../lib/view-transition";
 import Image from "../../components/GImage";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Cake, ChevronLeft, ChevronRight, Download, Flame, IdCard, Play, Share2, Swords, Trophy, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Download, Flame, IdCard, Play, Share2, Swords, Zap } from "lucide-react";
 import type { Member } from "../../../data/members";
 import GuildeHeader from "../../components/GuildeHeader";
 import RomajiLabel from "../../components/RomajiLabel";
@@ -32,6 +32,7 @@ import { FORMAT_LABEL } from "../../../lib/works/types";
 import MemberPlanche from "./MemberPlanche";
 import type { Pouvoirs } from "../../../data/pouvoirs";
 import "./profile.css";
+import "./dossier.css";
 import WorkSheet from "../../components/works/WorkSheet";
 
 export interface ProfileNeighbor {
@@ -182,7 +183,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   const num = (id: string) => sections.find((t) => t.id === id)?.n ?? "";
 
   return (
-    <div className="gk-page tone-dark pf-page" data-member-page={member.id} style={{ "--gk-accent": accent, "--pf-on": onColor(accent) } as React.CSSProperties}>
+    <div className={`gk-page tone-dark pf-page${mode === "fiche" ? " dz" : ""}`} data-member-page={member.id} style={{ "--gk-accent": accent, "--pf-on": onColor(accent) } as React.CSSProperties}>
       <GuildeHeader activePage="membres" accentColor={accent} tone="dark" />
 
       {/* Fond de la fiche : portrait anime flouté, lueur à la couleur du rang, trame. */}
@@ -251,8 +252,9 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
           </>
         ) : (<>
         {/* ── DOSSIER ─────────────────────────────────────────────────── */}
-        <section className="pf-hero" aria-labelledby="pf-name">
-          <div className="pf-portraits">
+        <section className="pf-hero dz-cover" aria-labelledby="pf-name">
+          <div className="pf-portraits dz-photos">
+            <span className="dz-clip" aria-hidden="true" />
             {panels.length > 1 && (
               <div className="gk-switch pf-switch" role="group" aria-label="Portraits affichés">
                 {(["duo", "real", "anime"] as View[]).map((v) => (
@@ -288,27 +290,27 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
             )}
           </div>
 
-          <div className="pf-id gk-reveal">
-            <p className="gk-chapter"><b>#{String(member.id).padStart(3, "0")}</b><span>DOSSIER D&apos;AVENTURIER</span></p>
-            <h1 id="pf-name" className="gk-display pf-name" style={{ "--pf-longest": Math.max(...member.name.split(/\s+/).map((w) => w.length), 4) } as React.CSSProperties}>{member.name}</h1>
-            {extras.displayNameRomaji && <p className="pf-alias" lang="ja-Latn">{extras.displayNameRomaji}</p>}
+          {/* Formulaire du registre : chaque ligne est un champ du dossier officiel. */}
+          <div className="pf-id dz-form">
+            <p className="dz-head"><span>Registre de la Guilde Otaku</span><b>Dossier de mage N° {String(member.id).padStart(3, "0")}</b></p>
+            <h1 id="pf-name" className="pf-name" style={{ "--pf-longest": Math.max(...member.name.split(/\s+/).map((w) => w.length), 4) } as React.CSSProperties}>{member.name}</h1>
+            {extras.displayNameRomaji && <p className="pf-alias" lang="ja-Latn">dit {extras.displayNameRomaji}</p>}
 
-            <div className="pf-rank">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {/* Logo de la série du portrait anime (sinon celui du grade). */}
-              <img src={seriesLogoSrc(member) ?? optimizedSrc(rankLogos[member.rank as Rank], 256)} alt={portraitSeries(member)?.title ?? ""} title={portraitSeries(member)?.title} width={120} height={48} className="pf-series-logo" onError={(e) => { const el = e.currentTarget; const f = optimizedSrc(rankLogos[member.rank as Rank], 256); if (f && !el.src.endsWith(f)) el.src = f; }} />
-              <span className="pf-rank-tag">{member.rank}</span>
-              {romaji && <RomajiLabel romaji={romaji} className="pf-rank-romaji" />}
-            </div>
-
-            {awards.length > 0 && (
-              <div className="pf-badges">
-                <a className="pf-badge" href="#pf-palmares"><Trophy size={15} aria-hidden="true" /> {awards[0].title}</a>
-                {awards.length > 1 && <a className="pf-badge-more" href="#pf-palmares">+{awards.length - 1} distinction{awards.length > 2 ? "s" : ""}</a>}
+            <dl className="dz-fields">
+              <div className="dz-grade">
+                <dt>Grade</dt>
+                <dd>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={optimizedSrc(rankLogos[member.rank as Rank], 256)} alt="" width={56} height={56} className="dz-grade-logo" />
+                  <span>{member.rank}{romaji && <i lang="ja-Latn"> · {romaji}</i>}</span>
+                </dd>
               </div>
-            )}
-
-            <dl className="pf-facts">
+              {portraitSeries(member) && (
+                <div>
+                  <dt>Portrait tiré de</dt>
+                  <dd>{portraitSeries(member)!.title}</dd>
+                </div>
+              )}
               {country && (
                 <div>
                   <dt>Pays</dt>
@@ -320,14 +322,25 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
                 <div>
                   <dt>Anniversaire</dt>
                   <dd>
-                    <Cake size={15} aria-hidden="true" /> {member.birthday}
+                    {member.birthday}
                     {days !== null && <small>{days === 0 ? "aujourd'hui !" : days === 1 ? "demain" : `dans ${days} jours`}</small>}
                   </dd>
                 </div>
               )}
+              {awards.length > 0 && (
+                <div>
+                  <dt>Distinctions</dt>
+                  <dd><a href="#pf-palmares">{awards[0].title}{awards.length > 1 && <small>et {awards.length - 1} autre{awards.length > 2 ? "s" : ""}</small>}</a></dd>
+                </div>
+              )}
             </dl>
 
-            {member.bio && <p className="pf-bio">{member.bio}</p>}
+            {member.bio && (
+              <div className="dz-report">
+                <p className="dz-report-h">Rapport de la Guilde</p>
+                <p className="pf-bio">{member.bio}</p>
+              </div>
+            )}
 
             <div className="pf-cta">
               <button ref={cardBtn} type="button" className="gk-btn" onClick={downloadCard} aria-busy={downloading}>
@@ -337,6 +350,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
                 <Share2 size={17} aria-hidden="true" /> Partager la fiche
               </button>
             </div>
+            <span className="dz-stamp" aria-hidden="true"><b>Guilde Otaku</b><i>Registre</i><b>{member.rank}</b></span>
           </div>
         </section>
 
@@ -445,7 +459,7 @@ const grade = (v: number) => (v >= 90 ? "S" : v >= 75 ? "A" : v >= 60 ? "B" : v 
 function SectionHead({ n, id, romaji, fr, hand }: { n: string; id: string; romaji: string; fr: string; hand?: string }) {
   return (
     <header className="pf-sec-head">
-      <span className="pf-sec-n" aria-hidden="true">{n}</span>
+      <span className="pf-sec-n" aria-hidden="true"><small>Pièce</small>{n}</span>
       <h2 id={id} className="pf-sec-title"><RomajiLabel romaji={romaji} fr={fr} /></h2>
       {hand && <span className="gk-hand pf-sec-hand">{hand}</span>}
     </header>

@@ -1,0 +1,117 @@
+/* ═══ VUE FICHE : LE DOSSIER OFFICIEL DE MAGE (cible : design/cibles/dossier-de-mage.md) ═══
+   Un dossier de registre posé sur la table de la guilde : chemise en papier parchemin avec
+   onglet, photos d'identité agrafées (anime et réelle), formulaire rempli à l'encre (champs
+   sur lignes pointillées), rapport de la Guilde, tampon. Les rubriques suivantes deviennent
+   des pièces numérotées du dossier ; combat et pouvoirs sont des feuillets de papier.
+   Références : fairy-tail/ft-dialogue-parchemin, textures/unicorn-formation-parchemin,
+   fairy-tail/ft-tableau-requetes, metaphor/metaphor-vertus. */
+.dz { --dz-paper: #efe4cb; --dz-paper-2: #e4d4b0; --dz-ink: #2a1d14; --dz-ink-2: #6b5238; --dz-red: #b3322b; --dz-rule: rgba(42, 29, 20, .32); }
+
+/* Chemise. */
+.dz .dz-cover { position: relative; isolation: isolate; margin-top: clamp(18px, 3vw, 36px); padding: clamp(28px, 4vw, 56px) clamp(18px, 4vw, 56px) clamp(24px, 3vw, 44px);
+  color: var(--dz-ink); background:
+    radial-gradient(60% 50% at 85% 10%, rgba(120, 80, 30, .14), transparent 70%),
+    radial-gradient(40% 40% at 10% 90%, rgba(120, 80, 30, .12), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(90, 60, 20, .025) 3px 4px),
+    var(--dz-paper);
+  box-shadow: 0 0 0 1px rgba(42, 29, 20, .5), 10px 12px 0 -2px var(--dz-paper-2), 10px 12px 0 -1px rgba(42, 29, 20, .5), 0 30px 60px rgba(0, 0, 0, .5); }
+/* Onglet de la chemise. */
+.dz .dz-cover::before { content: ""; position: absolute; z-index: -1; left: clamp(18px, 4vw, 56px); top: -22px; width: min(320px, 50%); height: 24px; background: var(--dz-paper);
+  clip-path: polygon(0 100%, 14px 0, calc(100% - 14px) 0, 100% 100%); box-shadow: inset 0 0 0 1px rgba(42, 29, 20, .5); }
+@media (min-width: 900px) { .dz .dz-cover { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; } }
+
+/* Photos d'identité agrafées. */
+.dz .dz-photos { position: relative; }
+.dz .pf-diptych { border: 0; box-shadow: none; gap: 0; background: none; grid-template-columns: 1fr 1fr; align-items: start; }
+.dz .pf-diptych::after { display: none; }
+.dz .pf-panel { border: 0 !important; background: #fff; padding: 8px 8px 30px; box-shadow: 0 2px 0 rgba(0, 0, 0, .15), 0 12px 24px rgba(42, 29, 20, .3); aspect-ratio: 3 / 4.3; }
+.dz .pf-panel:first-child { rotate: -3deg; z-index: 1; }
+.dz .pf-panel + .pf-panel { rotate: 2.5deg; margin-left: -14%; margin-top: 12%; }
+.dz .pf-diptych.is-single .pf-panel { rotate: -2deg; margin: 0 auto; width: 78%; }
+.dz .pf-panel img, .dz .pf-panel video { inset: 8px 8px 30px !important; width: calc(100% - 16px) !important; height: calc(100% - 38px) !important; }
+.dz .pf-panel figcaption { left: 0; right: 0; bottom: 6px; padding: 0; background: none !important; color: var(--dz-ink-2) !important; text-align: center;
+  font: 600 1.15rem/1 "Caveat", cursive; letter-spacing: 0; text-transform: none; }
+.dz .dz-clip { position: absolute; z-index: 3; left: 18%; top: -18px; width: 22px; height: 64px; border: 3px solid #8c8f96; border-radius: 12px; rotate: 8deg;
+  box-shadow: inset 0 0 0 3px transparent, 1px 2px 2px rgba(0, 0, 0, .3); }
+.dz .dz-clip::after { content: ""; position: absolute; inset: 8px 3px 14px; border: 3px solid #8c8f96; border-radius: 8px; border-bottom: 0; }
+.dz .pf-switch, .dz .pf-anim { position: relative; z-index: 4; }
+.dz .pf-switch button, .dz .pf-anim { color: var(--dz-ink); border-color: var(--dz-ink); background: transparent; }
+.dz .pf-switch button[aria-pressed="true"] { background: var(--dz-ink); color: var(--dz-paper); }
+
+/* Formulaire du registre. */
+.dz .dz-form { position: relative; display: grid; gap: 14px; align-content: start; }
+.dz .dz-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; padding-bottom: 8px; border-bottom: 2px solid var(--dz-ink);
+  font: 700 .72rem "Cinzel", Georgia, serif; letter-spacing: .18em; text-transform: uppercase; color: var(--dz-ink-2); }
+.dz .dz-head b { color: var(--dz-red); }
+.dz .pf-name { margin: 0; font: 700 clamp(2rem, min(8vw, 100cqi / (var(--pf-longest, 8) * .78)), 4.4rem)/.95 "Cinzel", Georgia, serif; color: var(--dz-ink); text-transform: none; text-shadow: none; letter-spacing: .01em; }
+.dz .pf-alias { margin: -6px 0 0; font: italic 500 1.15rem "Fraunces Edit", Georgia, serif; color: var(--dz-ink-2); }
+.dz .dz-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; margin: 0; }
+.dz .dz-fields > div { display: grid; gap: 2px; padding: 8px 0 6px; border-bottom: 1px dotted var(--dz-rule); min-width: 0; }
+.dz .dz-fields .dz-grade { grid-column: 1 / -1; }
+.dz .dz-fields dt { font: 700 .66rem "Cinzel", Georgia, serif; letter-spacing: .16em; text-transform: uppercase; color: var(--dz-ink-2); }
+.dz .dz-fields dd { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font: italic 500 1.15rem/1.2 "Fraunces Edit", Georgia, serif; color: var(--dz-ink); overflow-wrap: anywhere; }
+.dz .dz-fields dd small { font: 600 1.05rem "Caveat", cursive; font-style: normal; color: var(--dz-red); }
+.dz .dz-fields dd a { color: inherit; text-decoration: none; display: inline-flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+.dz .dz-fields dd a:hover { text-decoration: underline; }
+.dz .dz-grade dd { font: 700 1.35rem "Cinzel", Georgia, serif; font-style: normal; }
+.dz .dz-grade dd i { font: italic 500 1rem "Fraunces Edit", Georgia, serif; color: var(--dz-ink-2); }
+.dz .dz-grade-logo { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .3)); }
+.dz .dz-report { position: relative; padding: 14px 16px 12px; background: rgba(255, 252, 240, .55); box-shadow: inset 0 0 0 1px var(--dz-rule); }
+.dz .dz-report-h { margin: 0 0 6px; font: 700 .7rem "Cinzel", Georgia, serif; letter-spacing: .18em; text-transform: uppercase; color: var(--dz-red); }
+.dz .pf-bio { margin: 0; padding: 0; border: 0; font: 500 clamp(1.05rem, 1.6vw, 1.2rem)/1.55 "Fraunces Edit", Georgia, serif; color: var(--dz-ink); }
+.dz .pf-bio::before, .dz .pf-bio::after { display: none; }
+.dz .dz-form .pf-cta { margin-top: 4px; }
+.dz .dz-form .gk-btn { background: var(--dz-ink); color: var(--dz-paper); border-color: var(--dz-ink); box-shadow: 4px 4px 0 var(--gk-accent); }
+.dz .dz-form .gk-btn--ghost { background: transparent; color: var(--dz-ink); box-shadow: none; }
+/* Tampon. */
+.dz .dz-stamp { position: absolute; right: -6px; top: 40px; display: grid; place-items: center; align-content: center; width: 118px; aspect-ratio: 1; border-radius: 50%;
+  border: 3px double var(--dz-red); color: var(--dz-red); rotate: -14deg; opacity: .78; mix-blend-mode: multiply; pointer-events: none; text-align: center; padding: 10px; }
+.dz .dz-stamp b { font: 700 .62rem/1.1 "Cinzel", Georgia, serif; letter-spacing: .12em; text-transform: uppercase; }
+.dz .dz-stamp i { margin: 3px 0; font: 700 1.05rem/1 "Cinzel", Georgia, serif; font-style: normal; letter-spacing: .08em; border-block: 1.5px solid currentColor; padding: 2px 6px; text-transform: uppercase; }
+
+/* Sommaire : onglets de classeur. */
+.dz .pf-tabs { gap: 4px; border: 0; background: none; }
+.dz .pf-tabs a { border: 0; border-radius: 8px 8px 0 0; background: var(--dz-paper-2); color: var(--dz-ink); font: 700 .86rem "Cinzel", Georgia, serif; font-style: normal; text-transform: none; letter-spacing: .04em; box-shadow: inset 0 -2px 0 rgba(42, 29, 20, .25); }
+.dz .pf-tabs a b { color: var(--dz-red); font: 700 .78rem "Cinzel", Georgia, serif; }
+@media (hover: hover) { .dz .pf-tabs a:hover { background: var(--dz-paper); } }
+
+/* Pièces du dossier. */
+.dz .pf-sec-n { display: grid; justify-items: center; color: var(--gk-accent); -webkit-text-stroke: 0; font: 700 clamp(2.2rem, 6vw, 3.6rem)/.9 "Cinzel", Georgia, serif; }
+.dz .pf-sec-n small { font: 700 .62rem "Cinzel", Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: var(--gk-dim); }
+.dz .pf-sec-title { font: 700 clamp(1.6rem, 4vw, 2.4rem)/1 "Cinzel", Georgia, serif; }
+/* Combat et pouvoirs : feuillets de papier agrafés au dossier. */
+.dz #pf-combat .pf-power-grid, .dz #pf-pouvoirs .pf-power-grid { position: relative; padding: clamp(18px, 3vw, 32px); color: var(--dz-ink); background: var(--dz-paper);
+  box-shadow: 0 0 0 1px rgba(42, 29, 20, .5), 0 20px 40px rgba(0, 0, 0, .45); rotate: -.4deg; }
+.dz #pf-pouvoirs .pf-power-grid { rotate: .4deg; }
+.dz #pf-combat .pf-stats, .dz #pf-combat .gk-panel, .dz #pf-pouvoirs .gk-panel { background: transparent; border: 0; box-shadow: none; color: var(--dz-ink); padding: 4px; }
+.dz #pf-combat .pf-stats dt { font: 700 .74rem "Cinzel", Georgia, serif; color: var(--dz-ink-2); }
+.dz #pf-combat .pf-stats dd b { font: 700 1.6rem "Cinzel", Georgia, serif; color: var(--dz-ink); }
+.dz .pf-seg i { background: rgba(42, 29, 20, .14) !important; border: 0 !important; }
+.dz .pf-seg i.is-on { background: var(--dz-ink) !important; }
+.dz .pf-grade { display: grid; place-items: center; width: 30px; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--dz-red); color: var(--dz-red); background: transparent; font: 700 .95rem "Cinzel", Georgia, serif; rotate: -8deg; }
+.dz .pf-kicker { font: 700 .72rem "Cinzel", Georgia, serif !important; letter-spacing: .16em; color: var(--dz-red) !important; }
+.dz .pf-special-name { font: 700 clamp(1.4rem, 3.4vw, 2rem)/1.05 "Cinzel", Georgia, serif !important; text-transform: none !important; color: var(--dz-ink); }
+.dz .pf-pouvoir-sens { font: italic 500 1rem "Fraunces Edit", Georgia, serif; color: var(--dz-ink-2); }
+.dz #pf-combat .gk-body, .dz #pf-pouvoirs .gk-body { color: var(--dz-ink); font-family: "Fraunces Edit", Georgia, serif; }
+.dz .pf-special-bolt { display: none; }
+.dz #pf-pouvoirs .pf-domaine { border-left: 1px dashed var(--dz-rule) !important; padding-left: 20px; }
+.dz #pf-combat .pf-special { border-left: 1px dashed var(--dz-rule) !important; padding-left: 20px; }
+@media (max-width: 759px) { .dz #pf-pouvoirs .pf-domaine, .dz #pf-combat .pf-special { border-left: 0 !important; border-top: 1px dashed var(--dz-rule) !important; padding: 16px 4px 4px; } }
+
+@media (max-width: 899px) {
+  .dz .dz-cover { padding-top: 34px; }
+  .dz .dz-photos { max-width: 440px; width: 100%; justify-self: center; }
+  .dz .dz-stamp { position: relative; width: 88px; top: auto; right: auto; margin: 22px 18px 0 auto; }
+  .dz .dz-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dz .dz-stamp { animation: dz-stamp 520ms 380ms cubic-bezier(.2, 1.4, .4, 1) backwards; }
+}
+@keyframes dz-stamp { from { opacity: 0; scale: 1.6; } }
+/* Sélecteur de portraits sous les photos, en onglets d'encre. */
+.dz .dz-photos { display: grid; gap: 18px; }
+.dz .dz-photos .pf-switch { order: 2; justify-self: start; background: transparent; border: 1px solid var(--dz-ink); box-shadow: none; }
+.dz .dz-photos .pf-switch button { color: var(--dz-ink); }
+.dz .dz-photos .pf-anim { order: 3; justify-self: start; }
+.dz .pf-sec-title .gk-romaji-ja { font-family: "Cinzel", Georgia, serif; font-style: normal; font-weight: 700; }
+.dz .dz-photos .pf-switch button[aria-pressed="true"] { background: var(--dz-ink); color: var(--dz-paper); box-shadow: inset 0 -4px 0 var(--dz-red, #a8322d); }
