@@ -22,11 +22,13 @@ export async function v3Data() {
   const bday = nextBirthdays(all, new Date(), 8).find((b) => cast.some((c) => c.id === b.m.id && !used.has(c.id)));
   const fete = bday ? cast.find((c) => c.id === bday.m.id)! : take(cast, () => 0);
   used.add(fete.id);
+  const laureat = take(cast, (m) => m.awards.length);
   const entries: V3Entry[] = [
     { id: "membres", label: "Les nakama", href: "/#annuaire", rubric: "membres", host: star.id, why: "En couverture cette semaine" },
     { id: "qg", label: "Le QG", href: "/qg", rubric: "qg", host: (cast.find((m) => m.rank === "Fondateur") ?? star).id, why: "Il garde la tour de la Guilde" },
     { id: "fighters", label: "Fighters", href: "/fighters", rubric: "fighters", host: fort.id, why: `La plus grande force · ${fort.stats?.force ?? "?"}` },
     { id: "wanted", label: "Wanted", href: "/wanted", rubric: "wanted", host: titre.id, why: `Le plus titré · ${titre.awards.length} distinctions` },
+    { id: "awards", label: "Awards", href: "/awards", rubric: "awards", host: laureat.id, why: `Au palmarès · ${laureat.awards.length} distinction${laureat.awards.length > 1 ? "s" : ""}` },
     { id: "bibliotheque", label: "Bibliothèque", href: "/bibliotheque", rubric: "bibliotheque", host: lecteur.id, why: `Le plus lecteur · ${lecteur.works.length} séries favorites` },
     { id: "teams", label: "Teams", href: "/teams", rubric: "teams", host: vif.id, why: `Le plus rapide · ${vif.stats?.vitesse ?? "?"}` },
     { id: "jeux", label: "Jeux", href: "/jeux", rubric: "jeux", host: tech.id, why: `La meilleure technique · ${tech.stats?.technique ?? "?"}` },

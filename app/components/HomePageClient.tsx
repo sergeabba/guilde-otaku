@@ -229,6 +229,7 @@ export default function HomePageClient({ initialMembers, featuredFilm, atelierTi
               { href: "/bibliotheque", label: "Bibliothèque", hint: "La Chronique du Bash" },
               { href: "/film-semaine", label: "Film de la semaine", hint: featuredFilm?.title ?? "La séance élue" },
               { href: "/teams", label: "Teams", hint: "Basket et foot" },
+              { href: "/awards", label: "Awards", hint: "Cérémonie et Hall of Fame" },
               { href: "/jeux", label: "Jeux", hint: "Quiz et badges" },
             ]}
             onOpen={(m, el) => openMember(m, el)}

@@ -3,12 +3,12 @@
 // Coque commune des pages d'administration : connexion, navigation entre les
 // rubriques (visible sur téléphone comme sur ordinateur), déconnexion.
 import Link from "next/link";
-import { BookOpen, Clapperboard, ExternalLink, Gift, HeartHandshake, Image as ImageIcon, LayoutGrid, Lock, LogOut, Newspaper, Shirt, Smile, Users, Vote } from "lucide-react";
+import { Award, BookOpen, Clapperboard, ExternalLink, Gift, HeartHandshake, Image as ImageIcon, LayoutGrid, Lock, LogOut, Newspaper, Shirt, Smile, Users, Vote } from "lucide-react";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import "../admin-membres/admin-membres.css";
 import "./admin-ui.css";
 
-export type AdminSection = "tableau" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "relations";
+export type AdminSection = "tableau" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "relations" | "awards";
 
 const NAV: { key: AdminSection; href: string; label: string; icon: React.ReactNode }[] = [
   { key: "tableau", href: "/admin", label: "Tableau", icon: <LayoutGrid size={17} aria-hidden="true" /> },
@@ -18,6 +18,7 @@ const NAV: { key: AdminSection; href: string; label: string; icon: React.ReactNo
   { key: "votes", href: "/admin-votes", label: "Votes de films", icon: <Vote size={17} aria-hidden="true" /> },
   { key: "teams", href: "/admin-teams", label: "Teams", icon: <Shirt size={17} aria-hidden="true" /> },
   { key: "relations", href: "/admin-relations", label: "Liens", icon: <HeartHandshake size={17} aria-hidden="true" /> },
+  { key: "awards", href: "/admin-awards", label: "Awards", icon: <Award size={17} aria-hidden="true" /> },
   { key: "atelier", href: "/admin-atelier", label: "Futilités", icon: <ImageIcon size={17} aria-hidden="true" /> },
   { key: "actus", href: "/admin-actus", label: "Actualités", icon: <Newspaper size={17} aria-hidden="true" /> },
   { key: "bons-plans", href: "/admin-bons-plans", label: "Bons plans", icon: <Gift size={17} aria-hidden="true" /> },
