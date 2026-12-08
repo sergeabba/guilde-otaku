@@ -4,7 +4,10 @@ import { GENERATIONS, studioMembers, isoWeek, coverStar, nextBirthdays, FR_MONTH
 import { cutoutFor } from "../../../lib/cutout";
 import { rankLogos } from "../../config/ranks";
 import { getAnimeSong, todayIndex } from "../../../lib/anime-song";
-import { GRADE_SLUG, isPrestige, materialOf, roman } from "../../../lib/guilde-materials";
+import { GRADE_SLUG, isPrestige, materialOf, roman, tierOf } from "../../../lib/guilde-materials";
+import type { PowerScenes } from "../../../lib/member-extras";
+import { RANK_POINTS } from "../../components/guilde/CercleMagique";
+import { logoTone, type LogoTone } from "./logo-tone";
 
 /** Membres du prototype : les six demandés par le brief, puis un par grade restant
  *  (Ordre Céleste, Vieux Briscard, Futurs Espoirs, Fantôme), avec et sans détourage. */
@@ -30,6 +33,14 @@ export interface ASMember {
   domaine: { nom: string; sens: string; effet: string } | null;
   generation: string; world: string; material: string; prestige: boolean; roman: string;
   awardsFull: { title: string; year?: number; description?: string }[];
+  /** Ajouts D.2 : scènes de pouvoir réglées dans l'admin, titres de musique, tonalité des
+   *  logos (clair = posé sur une plaque d'encre), finition de carte, branches de la rosace. */
+  powerScenes: PowerScenes | null;
+  tracks: { title: string; artist: string | null; provider: string }[];
+  seriesTone: LogoTone; rankTone: LogoTone;
+  finish: "standard" | "premium" | "prestige";
+  points: number;
+  mat: { fr1: string; fr2: string; paper: string; liner: string | null; tex: string };
 }
 
 export interface ASEntry { id: string; label: string; href: string; host: number; why: string }
@@ -43,13 +54,20 @@ export interface ASData {
   total: number;
 }
 
-function toAS(m: StudioMember, no: number): ASMember {
+/** Finition de la carte, tirée des familles de tenue existantes (tierOf) : or = prestige,
+ *  astre = premium, brume et mage = standard. Aucun grade nouveau. */
+const FINISH: Record<string, ASMember["finish"]> = { or: "prestige", astre: "premium" };
+
+async function toAS(m: StudioMember, no: number): Promise<ASMember> {
   const c = cutoutFor(m.anime);
+  const rankLogo = rankLogos[m.rank as keyof typeof rankLogos] ?? null;
+  const mat = materialOf(m.rank);
+  const [seriesTone, rankTone] = await Promise.all([logoTone(m.series?.logo ?? null), logoTone(rankLogo)]);
   return {
     id: m.id, name: m.name, first: m.first, rank: m.rank, romaji: m.romaji, accent: m.accent, no,
     anime: m.anime, animePos: m.animePos, real: m.real, realPos: m.realPos,
     cut: c ? { src: c.src, w: c.w, h: c.h, box: c.box } : null,
-    rankLogo: rankLogos[m.rank as keyof typeof rankLogos] ?? null,
+    rankLogo,
     lede: m.lede, bio: m.bio, country: m.country, birthday: m.birthday,
     stats: m.stats, bankai: m.bankai, special: m.special,
     awards: m.awards.map((a) => ({ title: a.title, year: a.year })),
@@ -58,6 +76,12 @@ function toAS(m: StudioMember, no: number): ASMember {
     alias: m.alias, domaine: m.domaine, generation: GENERATIONS.find((g) => g.id === m.generation)?.label ?? "",
     world: GRADE_SLUG[m.rank] ?? "mage", material: materialOf(m.rank).label, prestige: isPrestige(m.rank), roman: roman(m.id),
     awardsFull: m.awards.map((a) => ({ title: a.title, year: a.year, description: a.description })),
+    powerScenes: m.powerScenes ?? null,
+    tracks: m.music.map((t) => ({ title: t.title ?? "Titre sans nom", artist: t.artist ?? null, provider: t.provider })),
+    seriesTone, rankTone,
+    finish: FINISH[tierOf(m.rank)] ?? "standard",
+    points: RANK_POINTS[m.rank] ?? 6,
+    mat: { fr1: mat.fr1, fr2: mat.fr2, paper: mat.paper, liner: mat.liner ?? null, tex: mat.tex },
   };
 }
 
@@ -75,6 +99,9 @@ export async function allStarsData(): Promise<ASData> {
   const titre = best((m) => m.awards.length), lecteur = best((m) => m.works.length);
   const vif = best((m) => m.stats?.vitesse ?? 0), tech = best((m) => m.stats?.technique ?? 0), fort = best((m) => m.stats?.force ?? 0);
   const bday = nextBirthdays(cast, new Date(), 6).find((b) => !used.has(b.m.id)) ?? nextBirthdays(cast, new Date(), 1)[0];
+  if (bday) used.add(bday.m.id);
+  const cine = best((m) => m.works.filter((w) => w.kind === "Anime").length);
+  const films = cine.works.filter((w) => w.kind === "Anime").length;
   const starM = cast.find((m) => m.id === star)!;
   const entries: ASEntry[] = [
     { id: "annuaire", label: "Annuaire", href: "/#annuaire", host: star, why: `${starM.first} est le membre de la semaine` },
@@ -84,11 +111,11 @@ export async function allStarsData(): Promise<ASData> {
     { id: "fighters", label: "Fighters", href: "/fighters", host: fort.id, why: `Force ${fort.stats?.force ?? "?"}` },
     { id: "bibliotheque", label: "Bibliothèque", href: "/bibliotheque", host: lecteur.id, why: `${lecteur.works.length} séries favorites` },
     { id: "birthdays", label: "Anniversaires", href: "/birthdays", host: bday?.m.id ?? star, why: bday ? (bday.days === 0 ? "C'est son anniversaire" : `Anniversaire dans ${bday.days} jours`) : "Prochain anniversaire" },
-    { id: "cinema", label: "Cinéma", href: "/cinema", host: star, why: "La salle de la Guilde" },
+    { id: "cinema", label: "Cinéma", href: "/cinema", host: cine.id, why: films ? `${films} anime${films > 1 ? "s" : ""} parmi ses favoris` : "La salle de la Guilde" },
   ];
   const s = await getAnimeSong(todayIndex()).catch(() => null);
   return {
-    cast: cast.map((m) => toAS(m, m.id)),
+    cast: await Promise.all(cast.map((m) => toAS(m, m.id))),
     star, week, year,
     dateLabel: `${monday.getDate()} ${FR_MONTHS[monday.getMonth()]} ${monday.getFullYear()}`,
     entries,

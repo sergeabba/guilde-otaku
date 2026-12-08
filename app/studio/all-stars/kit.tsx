@@ -21,7 +21,7 @@ export function Shot({ m, kind, className = "", style, eager = false }: { m: ASM
   const src = kind === "real" ? m.real : m.anime;
   if (!src || broken) {
     return (
-      <span className={`as-shot as-shot--none ${className}`} style={{ ...style, ["--acc" as string]: m.accent }} role="img" aria-label={`${m.name}, image indisponible`}>
+      <span className={`as-shot as-shot--none ${className}`} data-missing={src ? "1" : undefined} style={{ ...style, ["--acc" as string]: m.accent }} role="img" aria-label={`${m.name}, image indisponible`}>
         <RankGlyph rank={m.rank} />
       </span>
     );
