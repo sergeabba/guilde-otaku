@@ -18,6 +18,8 @@ export interface ASMember {
   /** Numéro officiel du membre : son identifiant, comme partout sur le site (N°003). */
   no: number;
   anime: string | null; animePos: string; real: string | null; realPos: string;
+  /** Zoom du recadrage réglé dans l'admin (1 = aucun), appliqué autour du point focal. */
+  animeZoom: number; realZoom: number;
   cut: { src: string; w: number; h: number; box: [number, number, number, number] } | null;
   rankLogo: string | null;
   lede: string; bio: string; country: string | null; birthday: string | null;
@@ -66,6 +68,7 @@ async function toAS(m: StudioMember, no: number): Promise<ASMember> {
   return {
     id: m.id, name: m.name, first: m.first, rank: m.rank, romaji: m.romaji, accent: m.accent, no,
     anime: m.anime, animePos: m.animePos, real: m.real, realPos: m.realPos,
+    animeZoom: m.animeZoom ?? 1, realZoom: m.realZoom ?? 1,
     cut: c ? { src: c.src, w: c.w, h: c.h, box: c.box } : null,
     rankLogo,
     lede: m.lede, bio: m.bio, country: m.country, birthday: m.birthday,
@@ -85,9 +88,14 @@ async function toAS(m: StudioMember, no: number): Promise<ASMember> {
   };
 }
 
-export async function allStarsData(): Promise<ASData> {
+/** `allGrades` : complète la distribution avec le premier membre de chaque grade absent
+ *  (Ex Monarque, Revenant...), pour vérifier toutes les finitions. */
+export async function allStarsData(opts: { allGrades?: boolean } = {}): Promise<ASData> {
   const all = await studioMembers();
   const cast = CAST_IDS.map((id) => all.find((m) => m.id === id)).filter((m): m is StudioMember => !!m);
+  if (opts.allGrades) {
+    for (const m of [...all].sort((a, b) => a.id - b.id)) if (!cast.some((c) => c.rank === m.rank)) cast.push(m);
+  }
   const { week, year, monday } = isoWeek();
   const star = coverStar(cast, week, year)?.id ?? cast[0]?.id ?? 0;
   // Hôtes distincts : chaque rubrique est confiée au meilleur membre pas encore pris.
