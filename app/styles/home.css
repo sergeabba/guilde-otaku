@@ -183,6 +183,8 @@
 .mc-media { position: absolute; inset: 0; }
 .mc-media img { object-fit: cover; object-position: top; transition: transform 500ms var(--gk-ease); }
 .mc-media.is-swap { animation: gk-wipe 420ms var(--gk-ease) both; }
+.mc-media.is-wait { clip-path: inset(0 100% 0 0); }
+.mc-media.is-under { pointer-events: none; }
 .mc-tone { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--gk-med); mix-blend-mode: multiply;
   background-image: radial-gradient(rgba(0,0,0,0.5) 1.3px, transparent 1.5px); background-size: 6px 6px;
   -webkit-mask-image: linear-gradient(200deg, #000, transparent 55%); mask-image: linear-gradient(200deg, #000, transparent 55%); }

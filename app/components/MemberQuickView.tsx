@@ -2,7 +2,7 @@
 
 import { portraitSeries, seriesLogoSrc } from "../../lib/series-logo";
 import { optimizedSrc } from "../../lib/img";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import { createPortal } from "react-dom";
 import Image from "./GImage";
@@ -62,6 +62,22 @@ export default function MemberQuickView({ member, onClose, viewMode }: { member:
   // La fiche complète est préchargée dès l'ouverture : le passage est instantané.
   useEffect(() => { if (member) router.prefetch(`/membres/${member.id}`); }, [member, router]);
 
+  // Fermeture animée (la fiche se replie, ou glisse vers le bas au doigt) puis retrait.
+  const [closing, setClosing] = useState(false);
+  const [openFor, setOpenFor] = useState(member?.id ?? null);
+  if ((member?.id ?? null) !== openFor) { setOpenFor(member?.id ?? null); setClosing(false); }
+  const [pull, setPull] = useState(0);
+  const drag = useRef<{ y: number; id: number } | null>(null);
+  const dismiss = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
+    setClosing(true);
+  }, [onClose]);
+  useEffect(() => {
+    if (!closing) return;
+    const t = window.setTimeout(onClose, 420);
+    return () => window.clearTimeout(t);
+  }, [closing, onClose]);
+
   useBackClose(!!member, onClose);
   useEffect(() => {
     if (!member) return;
@@ -69,7 +85,7 @@ export default function MemberQuickView({ member, onClose, viewMode }: { member:
     const unlock = lockOverlay({ fixed: true });
     ref.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".sh-back")) onClose();
+      if (e.key === "Escape" && !document.querySelector(".sh-back")) dismiss();
       if (e.key === "Tab" && ref.current) {
         const items = [...ref.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), iframe")];
         if (!items.length) return;
@@ -80,7 +96,7 @@ export default function MemberQuickView({ member, onClose, viewMode }: { member:
     };
     window.addEventListener("keydown", onKey);
     return () => { unlock(); window.removeEventListener("keydown", onKey); previous?.focus?.({ preventScroll: true }); };
-  }, [member, onClose]);
+  }, [member, dismiss]);
 
   if (!member || typeof document === "undefined") return null;
 
@@ -101,14 +117,22 @@ export default function MemberQuickView({ member, onClose, viewMode }: { member:
   const music = extras.music ?? [];
 
   return createPortal(
-    <div className="qv-back tone-dark" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="qv-back tone-dark" data-closing={closing ? "" : undefined} onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}>
       <div ref={ref} tabIndex={-1} className="qv-sheet gk-page" role="dialog" aria-modal="true" aria-labelledby="qv-name"
-        style={{ "--gk-accent": accent, "--pf-on": onColor(accent) } as React.CSSProperties}>
-        <div className="qv-top">
+        data-closing={closing ? "" : undefined} data-pull={pull > 0 ? "" : undefined}
+        onAnimationEnd={(e) => { if (closing && e.target === e.currentTarget) onClose(); }}
+        style={{ "--gk-accent": accent, "--pf-on": onColor(accent), "--pull": `${pull}px` } as React.CSSProperties}>
+        {/* Poignée : au doigt, tirer la fiche vers le bas la ferme. */}
+        <div className="qv-top"
+          onPointerDown={(e) => { if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button, a")) return; drag.current = { y: e.clientY, id: e.pointerId }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={(e) => { const d = drag.current; if (d && d.id === e.pointerId) setPull(Math.max(0, e.clientY - d.y)); }}
+          onPointerUp={(e) => { const d = drag.current; drag.current = null; if (!d || d.id !== e.pointerId) return; if (e.clientY - d.y > 90) dismiss(); else setPull(0); }}
+          onPointerCancel={() => { drag.current = null; setPull(0); }}>
+          <span className="qv-grip" aria-hidden="true" />
           <p className="gk-chapter"><b>#{String(member.id).padStart(3, "0")}</b><span>DOSSIER</span></p>
           <div className="qv-top-actions">
             <button type="button" className="gk-icon-btn" onClick={() => setShareOpen(true)} aria-label={`Partager la fiche de ${member.name}`}><Share2 size={19} aria-hidden="true" /></button>
-            <button type="button" className="gk-icon-btn" onClick={onClose} aria-label="Fermer la fiche"><X size={21} aria-hidden="true" /></button>
+            <button type="button" className="gk-icon-btn" onClick={dismiss} aria-label="Fermer la fiche"><X size={21} aria-hidden="true" /></button>
           </div>
         </div>
 

@@ -57,3 +57,23 @@
   to { clip-path: polygon(-24px -24px, calc(100% + 24px) -24px, calc(100% + 24px) calc(100% + 24px), -24px calc(100% + 24px)); }
 }
 .qv-id .pf-rank img.pf-series-logo { max-width: 160px; }
+
+/* Fermeture : la fiche se replie vers le haut (ordinateur) ou glisse vers le bas (téléphone). */
+.qv-grip { display: none; }
+@media (max-width: 759px) {
+  .qv-top { position: relative; touch-action: none; }
+  .qv-grip { display: block; position: absolute; top: 4px; left: 50%; width: 44px; height: 4px; margin-left: -22px; background: var(--gk-border); opacity: .5; }
+  .qv-sheet[data-pull] { transform: translateY(var(--pull)); transition: none; }
+  .qv-sheet { transition: transform 220ms var(--gk-ease); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qv-back[data-closing] { animation: gk-qv-undim 260ms ease-in forwards; }
+  .qv-sheet[data-closing] { animation: gk-qv-out 240ms cubic-bezier(.5, 0, .9, .4) forwards; }
+  @media (max-width: 759px) { .qv-sheet[data-closing] { animation: gk-qv-drop 260ms cubic-bezier(.5, 0, .9, .4) forwards; } }
+}
+@keyframes gk-qv-undim { to { background-color: transparent; } }
+@keyframes gk-qv-out {
+  from { clip-path: polygon(-24px -24px, calc(100% + 24px) -24px, calc(100% + 24px) calc(100% + 24px), -24px calc(100% + 24px)); }
+  to { clip-path: polygon(-24px -24px, calc(100% + 24px) -24px, calc(100% + 24px) -24px, -24px 0); }
+}
+@keyframes gk-qv-drop { from { transform: translateY(var(--pull, 0)); } to { transform: translateY(100%); } }
