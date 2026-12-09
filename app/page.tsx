@@ -4,6 +4,7 @@ import HomePageClient, { type FeaturedFilm } from "./components/HomePageClient";
 import { supabase } from "../lib/supabase";
 import { getAtelierTiles } from "../lib/atelier-server";
 import { getAnimeSong, SONG_COUNT, todayIndex } from "../lib/anime-song";
+import { homeFeature } from "../lib/home/feature";
 
 // Film élu de la semaine la plus récente, s'il y en a un. Aucun contenu
 // n'est affiché si la table est vide ou injoignable.
@@ -41,5 +42,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const [members, featuredFilm, atelierTiles, song] = await Promise.all([
     getPublicMembers(), fetchFeaturedFilm(), getAtelierTiles().catch(() => []), getAnimeSong(songIndex).catch(() => null),
   ]);
-  return <HomePageClient initialMembers={members} featuredFilm={featuredFilm} atelierTiles={atelierTiles} song={song} songIsToday={songIndex === todayIndex()} />;
+  // Une de l'accueil : événement en cours (Awards en décembre) et Otaku mis à l'honneur.
+  const feature = await homeFeature(members).catch(() => null);
+  return <HomePageClient feature={feature} initialMembers={members} featuredFilm={featuredFilm} atelierTiles={atelierTiles} song={song} songIsToday={songIndex === todayIndex()} />;
 }

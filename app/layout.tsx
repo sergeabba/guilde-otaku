@@ -7,6 +7,7 @@ import "./styles/shonen.css";
 import "./styles/motion.css";
 import "./styles/music.css";
 import "./styles/works-public.css";
+import "./styles/event-nav.css";
 
 import BirthdayBanner from "./components/BirthdayBanner";
 import Footer from "./components/Footer";
@@ -25,6 +26,8 @@ import ImageFallback from "./components/ImageFallback";
 import "./styles/ambiance.css";
 import { ThemeProvider } from "./context/ThemeContext";
 import { MusicDockProvider } from "./components/MusicDock";
+import { NavEventProvider } from "./components/NavEvent";
+import { navEvent } from "../lib/home/store";
 
 // Android : barre du navigateur aux couleurs du site, clavier qui redimensionne la page
 // (les champs restent visibles).
@@ -78,6 +81,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // « Revoir l'intro » (pied de page) la redemande explicitement, téléphone compris.
   const forceSplash = !isBot && cookieStore.get("guilde-splash-force")?.value === "1";
   const hasSeenSplash = !forceSplash && (isBot || isMobileVisitor || cookieStore.get("guilde-splash-seen")?.value === "1");
+  // Événement à la une (Awards en décembre…) : lien mis en avant dans l'en-tête et le dock.
+  const navEv = await navEvent().catch(() => null);
 
   return (
     <html lang="fr" data-scroll-behavior="smooth">
@@ -91,6 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeProvider>
           <MotionSettings>
           <MusicDockProvider>
+          <NavEventProvider value={navEv}>
           <BirthdayBanner />
           <SplashWrapper hasSeenSplash={hasSeenSplash}>
             <div id="contenu" tabIndex={-1}>{children}</div>
@@ -106,6 +112,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <OffscreenPause />
           <IntentPrefetch />
           <ImageFallback />
+          </NavEventProvider>
           </MusicDockProvider>
           </MotionSettings>
         </ThemeProvider>

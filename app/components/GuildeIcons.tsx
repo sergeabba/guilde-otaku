@@ -30,6 +30,14 @@ export const IconTeams = (p: P) => (
     <path className="gi-accent" d="M10.4 11.6h3.2l-2.2 5.2" />
   </Base>
 );
+/** Awards : sceau à rayons, cœur plein de la couleur de l'événement. */
+export const IconAwards = (p: P) => (
+  <Base {...p}>
+    <path d="M12 2.2l1.5 3 3.2-1-.9 3.3 3.3.9-2.6 2.3 2.6 2.3-3.3.9.9 3.3-3.2-1-1.5 3-1.5-3-3.2 1 .9-3.3-3.3-.9 2.6-2.3-2.6-2.3 3.3-.9-.9-3.3 3.2 1Z" />
+    <circle className="gi-fill" cx="12" cy="11.7" r="3.1" fill="currentColor" stroke="none" />
+    <path d="M9.2 18.6 8 22l4-1.6 4 1.6-1.2-3.4" />
+  </Base>
+);
 /** Fighters : sabres croisés et éclat d'impact. */
 export const IconFighters = (p: P) => (
   <Base {...p}>

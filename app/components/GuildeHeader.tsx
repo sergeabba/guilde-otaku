@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import { createPortal } from "react-dom";
 import { ChevronDown, Menu, Moon, Search, Sun, X } from "lucide-react";
-import { IconBiblio, IconFighters, IconGuilde, IconSommaire, IconTeams } from "./GuildeIcons";
+import { IconAwards, IconBiblio, IconFighters, IconGuilde, IconSommaire, IconTeams } from "./GuildeIcons";
+import { useNavEvent, type NavEventData } from "./NavEvent";
 import { useTheme } from "../context/ThemeContext";
 import { NAV_GROUPS, RUBRIC_INK, groupOf, navEntry, type PageId } from "../config/nav";
 import { lockOverlay } from "../../lib/overlay-lock";
@@ -44,6 +45,11 @@ export default function GuildeHeader({
   const accentColor = accentProp ?? RUBRIC_INK[activePage] ?? "#c9a84c";
   const { isDark, toggle } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Pendant un événement à la une, il prend la place de Fighters dans le dock mobile.
+  const navEvent = useNavEvent();
+  const dockLinks = navEvent
+    ? [QUICK_LINKS[0], { id: "awards" as const, label: navEvent.kind === "awards" ? "Awards" : "À la une", href: navEvent.href, Icon: IconAwards }, QUICK_LINKS[1], QUICK_LINKS[3]]
+    : QUICK_LINKS;
   // Rubrique courante sur <html> : le trait de pinceau sous le titre change selon la page.
   useEffect(() => { document.documentElement.dataset.page = activePage; }, [activePage]);
   const burgerRef = useRef<HTMLButtonElement>(null);
@@ -140,11 +146,11 @@ export default function GuildeHeader({
         </div>
       </div>
 
-      <GroupedNav activePage={activePage} />
+      <GroupedNav activePage={activePage} navEvent={navEvent} />
 
       {activePage !== "fighters" && <nav className="gk-mobile-dock" aria-label="Navigation rapide">
-        {QUICK_LINKS.map(({ id, label, href, Icon }) => (
-          <Link key={id} href={href} aria-current={activePage === id ? "page" : undefined}>
+        {dockLinks.map(({ id, label, href, Icon }) => (
+          <Link key={id} href={href} aria-current={activePage === id ? "page" : undefined} className={navEvent && id === "awards" && href === navEvent.href ? "gk-dock-event" : undefined} style={navEvent && id === "awards" ? { "--gk-event": navEvent.accent } as React.CSSProperties : undefined}>
             <Icon aria-hidden="true" />
             <span>{label}</span>
           </Link>
@@ -184,6 +190,12 @@ export default function GuildeHeader({
               <X size={20} aria-hidden="true" />
             </button>
           </div>
+          {navEvent && (
+            <Link href={navEvent.href} className="gk-menu-event" style={{ "--gk-event": navEvent.accent } as React.CSSProperties} onClick={() => setMenuOpen(false)}>
+              <IconAwards aria-hidden="true" />
+              <span><small>À la une</small>{navEvent.kind === "awards" ? `Guilde Otaku ${navEvent.title}` : navEvent.title}</span>
+            </Link>
+          )}
           <div className="gk-menu-groups">
             {NAV_GROUPS.map((g, gi) => (
               <section key={g.id} className="gk-menu-group" style={{ "--i": gi } as React.CSSProperties} aria-label={g.label}>
@@ -225,7 +237,7 @@ export default function GuildeHeader({
  * Navigation ordinateur : trois familles ; chacune ouvre un panneau avec ses rubriques
  * (survol, clic ou clavier). La famille de la page en cours est mise en avant.
  */
-function GroupedNav({ activePage }: { activePage: PageId }) {
+function GroupedNav({ activePage, navEvent }: { activePage: PageId; navEvent: NavEventData | null }) {
   const [open, setOpen] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -256,6 +268,11 @@ function GroupedNav({ activePage }: { activePage: PageId }) {
           </div>
         </div>
       ))}
+      {navEvent && (
+        <Link href={navEvent.href} className="gk-nav-event" aria-current={activePage === "awards" && navEvent.kind === "awards" ? "page" : undefined} style={{ "--gk-event": navEvent.accent } as React.CSSProperties}>
+          <i aria-hidden="true" /> {navEvent.title}
+        </Link>
+      )}
       {/* Raccourci direct vers la rubrique en cours, pour savoir où l'on est. */}
       <span className="gk-nav-here" aria-hidden="true">{navEntry(activePage)?.label}</span>
     </nav>

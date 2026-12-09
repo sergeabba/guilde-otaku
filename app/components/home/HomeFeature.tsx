@@ -1,0 +1,197 @@
+"use client";
+/* eslint-disable @next/next/no-img-element */
+// La une de l'accueil : l'événement en cours (Awards en décembre, ou un événement choisi dans
+// l'administration) puis l'Otaku mis à l'honneur. Sans événement, seule la mise à l'honneur
+// reste, sous la couverture habituelle.
+import Link from "next/link";
+import { useEffect, useState, type CSSProperties } from "react";
+import { ArrowRight, CalendarDays, Crown, LibraryBig, Vote } from "lucide-react";
+import type { Member } from "../../../data/members";
+import type { AwardsTeaser, TeaserFace } from "../../../lib/home/feature";
+import type { HomeEvent, Spotlight } from "../../../lib/home/events";
+import { nextMilestone, phaseNotice } from "../../../lib/awards/timeline";
+import { objectPosition } from "../../../lib/member-extras";
+import { AwardsLogo, AwardsSeal } from "../../awards/identity";
+import { useFace } from "../../awards/face";
+import { rankAccents, rankRomaji } from "../../config/ranks";
+import "../../styles/home-event.css";
+
+const fmtDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const fmtDayTime = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+const day = (iso: string | null | undefined) => (iso ? fmtDay.format(new Date(iso)) : null);
+
+function useNow(): number | null {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { const tick = () => setNow(Date.now()); const first = setTimeout(tick, 0); const t = setInterval(tick, 1000); return () => { clearTimeout(first); clearInterval(t); }; }, []);
+  return now;
+}
+
+function Countdown({ at, label }: { at: string; label: string }) {
+  const now = useNow();
+  const ms = now == null ? null : Date.parse(at) - now;
+  if (ms != null && ms <= 0) return null;
+  const parts = ms == null ? null : [Math.floor(ms / 86_400_000), Math.floor(ms / 3_600_000) % 24, Math.floor(ms / 60_000) % 60, Math.floor(ms / 1000) % 60];
+  return (
+    <div className="he-count" role="timer" aria-label={`${label} : ${fmtDayTime.format(new Date(at))}`}>
+      <p>{label}</p>
+      <div aria-hidden="true">
+        {["jours", "heures", "min", "s"].map((u, i) => <span key={u}><b>{parts ? String(parts[i]).padStart(2, "0") : "--"}</b><i>{u}</i></span>)}
+      </div>
+    </div>
+  );
+}
+
+function Face({ m, className = "" }: { m: TeaserFace; className?: string }) {
+  const face = useFace();
+  const src = face === "real" ? m.real ?? m.anime : m.anime ?? m.real;
+  const pos = src === m.real ? m.realPos : m.animePos;
+  return (
+    <span className={`he-face ${className}`} style={{ "--acc": m.accent } as CSSProperties}>
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pos }} /> : <b aria-hidden="true">{m.name.slice(0, 1)}</b>}
+    </span>
+  );
+}
+
+const btnClass = (i: number) => (i === 0 ? "he-btn he-btn--acc" : "he-btn");
+
+// ── Awards ───────────────────────────────────────────────────────────────────
+function AwardsTakeover({ event, t }: { event: HomeEvent; t: AwardsTeaser }) {
+  const e = t.edition;
+  const next = nextMilestone(e);
+  const notice = phaseNotice(e, t.anyOpen) ?? "Les votes ouvriront prochainement.";
+  const vote = t.anyOpen ? { v: "Ouverts", d: e?.voteClosesAt ? `jusqu'au ${day(e.voteClosesAt)}` : null }
+    : e?.phase === "closed" || e?.phase === "results" || e?.phase === "archived" ? { v: "Clos", d: null }
+    : e?.phase === "paused" ? { v: "Suspendus", d: null }
+    : { v: "Fermés", d: e?.voteOpensAt ? `ouverture le ${day(e.voteOpensAt)}` : "date à venir" };
+  const noms = t.nomineesShown ? { v: "Annoncées", d: null } : { v: "À venir", d: e?.nominationsAt ? `le ${day(e.nominationsAt)}` : "date à venir" };
+  const buttons = t.anyOpen ? [{ label: "Voter", href: "/awards#voter" }, ...event.buttons].slice(0, 3) : event.buttons;
+  const holderNames = t.holder?.faces.map((f) => f.name.split(/\s+/)[0]).join(" et ");
+  return (
+    <section className="he he-awards tone-dark" aria-labelledby="he-title" style={{ "--he-acc": t.accent } as CSSProperties}>
+      <div className="he-slab" aria-hidden="true" />
+      <div className="gk-wrap he-top">
+        <div className="he-copy">
+          <p className="he-kicker"><span>Hyōshō</span>{event.kicker || "À la une"}</p>
+          <AwardsLogo year={t.year} as="h2" id="he-title" />
+          {event.body && <p className="he-body">{event.body}</p>}
+          <p className="he-status" role="status"><i aria-hidden="true" />{notice}</p>
+          {buttons.length > 0 && (
+            <div className="he-cta">
+              {buttons.map((b, i) => <Link key={b.href + i} href={b.href} className={btnClass(i)}>{b.label}{i === 0 && <ArrowRight size={17} aria-hidden="true" />}</Link>)}
+            </div>
+          )}
+          {next && <Countdown at={next.at} label={next.label} />}
+        </div>
+        <figure className="he-art">
+          {t.posterUrl
+            ? <img className="he-poster" src={t.posterUrl} alt={`Affiche des Awards ${t.year}`} />
+            : <AwardsSeal accent={t.accent} year={t.year} spin className="he-seal" title={`Sceau des Guilde Otaku Awards ${t.year}`} />}
+          {t.holder && t.holder.faces.length > 0 && (
+            <Link href={t.holder.href} className="he-holder">
+              <span className="he-holder-faces">{t.holder.faces.slice(0, 2).map((f) => <Face key={f.id} m={f} />)}</span>
+              <span className="he-holder-text">
+                <em>Tenant du titre</em>
+                <b>{holderNames}</b>
+                <span>Ballon d&apos;Or {t.holder.year}</span>
+              </span>
+              <AwardsSeal accent="#c9a84c" metal="gold" ring={false} className="he-holder-seal" />
+            </Link>
+          )}
+        </figure>
+      </div>
+
+      <div className="gk-wrap">
+        <ul className="he-facts">
+          <li><Crown aria-hidden="true" /><span><small>Catégories</small><b>{t.categories.length || "Bientôt"}</b>{t.categories.length > 0 && <em>annoncées</em>}</span></li>
+          <li><CalendarDays aria-hidden="true" /><span><small>Nominations</small><b>{noms.v}</b>{noms.d && <em>{noms.d}</em>}</span></li>
+          <li data-on={t.anyOpen ? "" : undefined}><Vote aria-hidden="true" /><span><small>Votes</small><b>{vote.v}</b>{vote.d && <em>{vote.d}</em>}</span></li>
+          <li>
+            <Link href="/awards#hall">
+              <LibraryBig aria-hidden="true" />
+              <span><small>Hall of Fame</small><b>{t.hall.count} distinctions</b><em>{t.hall.since ? `depuis ${t.hall.since}` : "les volumes de la Guilde"}</em></span>
+            </Link>
+          </li>
+        </ul>
+      </div>
+
+      {t.categories.length > 0 && (
+        <div className="gk-wrap he-cats">
+          <div className="he-cats-head">
+            <h3>Les catégories {t.year}</h3>
+            <Link href="/awards#categories">Toutes les catégories <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+          <ol className="he-cat-list">
+            {t.categories.map((c, i) => (
+              <li key={c.slug} style={{ "--i": i } as CSSProperties}>
+                <Link href={`/awards#cat-${c.slug}`}><i aria-hidden="true">{String(i + 1).padStart(2, "0")}</i><span>{c.title}</span></Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ── Événement libre ──────────────────────────────────────────────────────────
+function CustomEvent({ event }: { event: HomeEvent }) {
+  return (
+    <section className="he he-custom tone-dark" aria-labelledby="he-title" style={{ "--he-acc": event.accent } as CSSProperties}>
+      <div className="he-slab" aria-hidden="true" />
+      <div className="gk-wrap he-top">
+        <div className="he-copy">
+          <p className="he-kicker"><span>À la une</span>{event.kicker}</p>
+          <h2 id="he-title" className="he-title">{event.title}</h2>
+          {event.body && <p className="he-body">{event.body}</p>}
+          {event.buttons.length > 0 && (
+            <div className="he-cta">
+              {event.buttons.map((b, i) => <Link key={b.href + i} href={b.href} className={btnClass(i)}>{b.label}{i === 0 && <ArrowRight size={17} aria-hidden="true" />}</Link>)}
+            </div>
+          )}
+          <Countdown at={event.endsAt} label="Fin de l'événement dans" />
+        </div>
+        {event.imageUrl && <figure className="he-art"><img className="he-poster" src={event.imageUrl} alt="" /></figure>}
+      </div>
+    </section>
+  );
+}
+
+export function EventHero({ event, awards }: { event: HomeEvent; awards: AwardsTeaser | null }) {
+  return event.kind === "awards" && awards ? <AwardsTakeover event={event} t={awards} /> : <CustomEvent event={event} />;
+}
+
+// ── Otaku mis à l'honneur ────────────────────────────────────────────────────
+const REASON: Record<Spotlight["reason"], string> = { programme: "Mis à l'honneur", anniversaire: "Édition anniversaire", tirage: "Otaku de la semaine" };
+
+export function SpotlightBlock({ s, member, onOpen, archiveLink = true }: { s: Spotlight; member: Member; onOpen?: (el: HTMLElement) => void; archiveLink?: boolean }) {
+  const face = useFace();
+  const x = member.extras ?? {};
+  const real = face === "real" ? !!member.photo : !member.animeChar;
+  const src = real ? member.photo : member.animeChar;
+  const pos = real ? objectPosition(x.photoFocus, "50% 22%") : objectPosition(x.animeFocus, "50% 18%");
+  const accent = x.card?.color ?? rankAccents[member.rank] ?? "#c9a84c";
+  const quote = member.bio.length > 220 ? `${member.bio.slice(0, 217).replace(/\s+\S*$/, "")}…` : member.bio;
+  const sub = s.reason === "anniversaire" && s.birthday ? `Anniversaire le ${day(`${s.birthday}T12:00:00Z`)}` : `Semaine ${s.week} · du ${day(`${s.startsOn}T12:00:00Z`)} au ${day(`${s.endsOn}T12:00:00Z`)}`;
+  return (
+    <section className="gk-wrap hs" aria-labelledby="hs-title" style={{ "--hs-acc": accent } as CSSProperties} data-gk-motion="reveal">
+      <div className="hs-frame">
+        <button type="button" className="hs-portrait" onClick={(ev) => onOpen?.(ev.currentTarget)} aria-label={`Ouvrir la fiche rapide de ${member.name}`}>
+          {src && <img src={src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pos }} />}
+          <span className="hs-rank" aria-hidden="true">{member.rank}</span>
+        </button>
+        <span className="hs-stamp" aria-hidden="true">{s.reason === "anniversaire" ? "Tanjōbi" : "Hōmare"}</span>
+      </div>
+      <div className="hs-copy">
+        <p className="hs-kicker"><b>{REASON[s.reason]}</b><span>{sub}</span></p>
+        <h2 id="hs-title" className="hs-name">{s.headline || member.name}</h2>
+        {s.headline && <p className="hs-who">{member.name}</p>}
+        <p className="hs-rankline">{member.rank}{rankRomaji[member.rank] ? <i> · {rankRomaji[member.rank]}</i> : null}{member.badge ? <span className="hs-badge">{member.badge}</span> : null}</p>
+        <blockquote className="hs-quote">{s.note || quote}</blockquote>
+        <div className="hs-cta">
+          <Link href={`/membres/${member.id}`} className="he-btn he-btn--ink">Ouvrir sa fiche <ArrowRight size={17} aria-hidden="true" /></Link>
+          {archiveLink && <Link href="/a-l-honneur" className="he-btn he-btn--ghost">Les archives</Link>}
+        </div>
+      </div>
+    </section>
+  );
+}

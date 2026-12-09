@@ -17,6 +17,7 @@ import { AwardsLogo, AwardsSeal } from "./identity";
 import HallLibrary from "./HallLibrary";
 import VoteDesk from "./VoteDesk";
 import { joinNames } from "../../lib/awards/engine";
+import { nextMilestone, phaseNotice } from "../../lib/awards/timeline";
 import "./awards.css";
 
 export type HallFace = FaceData & { rank: string };
@@ -82,19 +83,9 @@ export default function AwardsClient({ data, hall, faces: hallFaces }: { data: P
   const holder = useMemo(() => titleHolder("Ballon d'Or", hall, year ?? undefined), [hall, year]);
   const [openCat, setOpenCat] = useState<number | null>(null);
 
-  const next = !e ? null
-    : e.phase === "soon" ? (e.nominationsAt ? { at: e.nominationsAt, label: "Annonce des nominations dans" } : e.voteOpensAt ? { at: e.voteOpensAt, label: "Ouverture des votes dans" } : null)
-    : e.phase === "nominations" ? (e.voteOpensAt ? { at: e.voteOpensAt, label: "Ouverture des votes dans" } : null)
-    : e.phase === "voting" ? (e.voteClosesAt ? { at: e.voteClosesAt, label: "Clôture des votes dans" } : null)
-    : e.phase === "closed" || e.phase === "paused" ? (e.ceremonyAt ? { at: e.ceremonyAt, label: "Cérémonie dans" } : null)
-    : null;
+  const next = nextMilestone(e);
   const step = e ? STEP_OF[e.phase] ?? 0 : -1;
-  const notice = !e ? null
-    : anyOpen ? "Les votes sont ouverts."
-    : e.phase === "paused" ? "Les votes sont suspendus."
-    : e.phase === "closed" ? "Les votes sont clos. Les lauréats seront révélés pendant la cérémonie."
-    : e.phase === "results" || e.phase === "archived" ? "Les lauréats sont révélés."
-    : "Les votes ouvriront prochainement.";
+  const notice = phaseNotice(e, anyOpen);
   const dates = e ? [
     { label: "Nominations", at: e.nominationsAt }, { label: "Ouverture des votes", at: e.voteOpensAt },
     { label: "Clôture", at: e.voteClosesAt }, { label: "Cérémonie", at: e.ceremonyAt },

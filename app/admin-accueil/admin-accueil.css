@@ -1,0 +1,25 @@
+/* Accueil et événements (admin) */
+.aa-now { margin-bottom: 18px; }
+.aa-now h2, .aa-block-head h2 { margin: 0 0 12px; font: 800 1.05rem var(--am-font); letter-spacing: .04em; text-transform: uppercase; }
+.aa-now-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.aa-now-grid > div { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--am-line); border-radius: 12px; }
+.aa-now-grid small { font: 800 .72rem var(--am-font); letter-spacing: .12em; text-transform: uppercase; color: var(--am-dim); }
+.aa-now-grid b { font-size: 1.15rem; }
+.aa-now-grid span { color: var(--am-dim); font-size: .9rem; }
+.aa-block { margin-top: 22px; }
+.aa-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.aa-row { display: flex; align-items: center; gap: 12px; }
+.aa-swatch { width: 14px; align-self: stretch; min-height: 40px; flex: none; border-radius: 4px; }
+.aa-thumb { width: 44px; height: 54px; flex: none; object-fit: cover; border-radius: 8px; }
+.aa-st-live { background: #2f9e5b !important; color: #fff !important; }
+.aa-st-scheduled { background: #3a6fd8 !important; color: #fff !important; }
+.aa-form { display: grid; gap: 14px; }
+.aa-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.aa-buttons legend { padding: 0 6px; font: 800 .8rem var(--am-font); letter-spacing: .06em; text-transform: uppercase; color: var(--am-dim); }
+.aa-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+.aa-check input { width: 22px; height: 22px; accent-color: var(--am-gold); }
+.aa-preview { display: grid; gap: 8px; }
+.aa-preview-frame { overflow: hidden; border: 1px solid var(--am-line); border-radius: 12px; pointer-events: none; max-height: 640px; }
+.aa-preview-frame .he { padding-block: 20px; }
+.aa-preview-frame .he-count { display: none; }
+input[type="color"].am-color { width: 64px; height: 44px; padding: 2px; border: 1px solid var(--am-line); border-radius: 10px; background: transparent; }

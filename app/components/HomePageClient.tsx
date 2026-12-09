@@ -26,6 +26,8 @@ import { getDaysUntil, type ViewMode } from "../types";
 import { normalize } from "../utils/text";
 import { onColor } from "../utils/color";
 import "../styles/home.css";
+import { EventHero, SpotlightBlock } from "./home/HomeFeature";
+import type { HomeFeature } from "../../lib/home/feature";
 import { viewTransition } from "../../lib/view-transition";
 
 export interface FeaturedFilm {
@@ -54,7 +56,8 @@ function pickTrio<T>(list: T[], slot: number): T[] {
   return idx.slice(0, 3).map((i) => list[i]);
 }
 
-export default function HomePageClient({ initialMembers, featuredFilm, atelierTiles = [], song = null, songIsToday = true }: {
+export default function HomePageClient({ feature = null, initialMembers, featuredFilm, atelierTiles = [], song = null, songIsToday = true }: {
+  feature?: HomeFeature | null;
   initialMembers: Member[];
   featuredFilm?: FeaturedFilm | null;
   atelierTiles?: AtelierTile[];
@@ -191,6 +194,11 @@ export default function HomePageClient({ initialMembers, featuredFilm, atelierTi
     directoryRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
 
+  const spotMember = feature?.spotlight ? initialMembers.find((m) => m.id === feature.spotlight!.memberId) : undefined;
+  const spotlight = feature?.spotlight && spotMember
+    ? <SpotlightBlock s={feature.spotlight} member={spotMember} onOpen={(el) => openMember(spotMember, el)} />
+    : null;
+
   const visibleRanks = activeRank === "Tous" ? RANK_FILTER_ORDER : [activeRank];
   let cardIndex = 0;
 
@@ -203,6 +211,10 @@ export default function HomePageClient({ initialMembers, featuredFilm, atelierTi
         <GuildeHeader activePage="membres" accentColor={accent} tone={isDark ? "dark" : "light"} />
 
         <main>
+          {/* ── À LA UNE : événement en cours, puis l'Otaku mis à l'honneur ── */}
+          {feature?.event && <EventHero event={feature.event} awards={feature.awards} />}
+          {feature?.event && spotlight}
+
           {/* ── COUVERTURE ─────────────────────────────────────────────── */}
           <section className="gk-wrap hm-cover" aria-labelledby="hm-title">
             <div className="gk-speed hm-cover-speed" aria-hidden="true" />
@@ -259,6 +271,8 @@ export default function HomePageClient({ initialMembers, featuredFilm, atelierTi
               </div>
             )}
           </section>
+
+          {!feature?.event && spotlight}
 
           <div className="gk-motion-ticker" aria-hidden="true">
             <div className="gk-motion-ticker-track">

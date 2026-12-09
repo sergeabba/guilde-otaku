@@ -3,15 +3,16 @@
 // Coque commune des pages d'administration : connexion, navigation entre les
 // rubriques (visible sur téléphone comme sur ordinateur), déconnexion.
 import Link from "next/link";
-import { Award, BookOpen, Clapperboard, Gift, Image as ImageIcon, LayoutGrid, Lock, LogOut, Newspaper, Shirt, Smile, Users, Vote } from "lucide-react";
+import { Award, BookOpen, Clapperboard, Gift, Image as ImageIcon, LayoutGrid, Lock, LogOut, Newspaper, Shirt, Smile, Users, Vote, Megaphone } from "lucide-react";
 import { useAdminAuth } from "../hooks/useAdminAuth";
 import "../admin-membres/admin-membres.css";
 import "./admin-ui.css";
 
-export type AdminSection = "tableau" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "awards";
+export type AdminSection = "tableau" | "accueil" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "awards";
 
 const NAV: { key: AdminSection; href: string; label: string; icon: React.ReactNode }[] = [
   { key: "tableau", href: "/admin", label: "Tableau", icon: <LayoutGrid size={17} aria-hidden="true" /> },
+  { key: "accueil", href: "/admin-accueil", label: "Accueil et événements", icon: <Megaphone size={17} aria-hidden="true" /> },
   { key: "membres", href: "/admin-membres", label: "Membres", icon: <Users size={17} aria-hidden="true" /> },
   { key: "bibliotheque", href: "/admin-biblio", label: "Bibliothèque", icon: <BookOpen size={17} aria-hidden="true" /> },
   { key: "film", href: "/admin-film-semaine", label: "Film de la semaine", icon: <Clapperboard size={17} aria-hidden="true" /> },
