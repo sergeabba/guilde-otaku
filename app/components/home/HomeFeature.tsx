@@ -12,7 +12,7 @@ import type { HomeEvent, Spotlight } from "../../../lib/home/events";
 import { nextMilestone, phaseNotice } from "../../../lib/awards/timeline";
 import { objectPosition } from "../../../lib/member-extras";
 import { AwardsLogo, AwardsSeal } from "../../awards/identity";
-import { useFace } from "../../awards/face";
+import { insetFace, mainFace, useFace } from "../../../lib/face";
 import { rankAccents, rankRomaji } from "../../config/ranks";
 import "../../styles/home-event.css";
 
@@ -43,11 +43,14 @@ function Countdown({ at, label }: { at: string; label: string }) {
 
 function Face({ m, className = "" }: { m: TeaserFace; className?: string }) {
   const face = useFace();
-  const src = face === "real" ? m.real ?? m.anime : m.anime ?? m.real;
-  const pos = src === m.real ? m.realPos : m.animePos;
+  const anime = m.anime ? { src: m.anime, pos: m.animePos } : null;
+  const real = m.real ? { src: m.real, pos: m.realPos } : null;
+  const { pic, isReal } = mainFace(face, anime, real);
+  const inset = insetFace(face, isReal, real);
   return (
-    <span className={`he-face ${className}`} style={{ "--acc": m.accent } as CSSProperties}>
-      {src ? <img src={src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pos }} /> : <b aria-hidden="true">{m.name.slice(0, 1)}</b>}
+    <span className={`he-face ${className}${inset ? " gk-face-host" : ""}`} style={{ "--acc": m.accent } as CSSProperties}>
+      {pic ? <img src={pic.src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pic.pos }} /> : <b aria-hidden="true">{m.name.slice(0, 1)}</b>}
+      {inset && <span className="gk-face-inset" aria-hidden="true"><img src={inset.src} alt="" loading="lazy" decoding="async" style={{ objectPosition: inset.pos }} /></span>}
     </span>
   );
 }
@@ -175,8 +178,9 @@ export function SpotlightBlock({ s, member, onOpen, archiveLink = true }: { s: S
   return (
     <section className="gk-wrap hs" aria-labelledby="hs-title" style={{ "--hs-acc": accent } as CSSProperties} data-gk-motion="reveal">
       <div className="hs-frame">
-        <button type="button" className="hs-portrait" onClick={(ev) => onOpen?.(ev.currentTarget)} aria-label={`Ouvrir la fiche rapide de ${member.name}`}>
+        <button type="button" className="hs-portrait gk-face-host" onClick={(ev) => onOpen?.(ev.currentTarget)} aria-label={`Ouvrir la fiche rapide de ${member.name}`}>
           {src && <img src={src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pos }} />}
+          {face === "both" && !real && member.photo && <span className="gk-face-inset" aria-hidden="true"><img src={member.photo} alt="" loading="lazy" decoding="async" style={{ objectPosition: objectPosition(x.photoFocus, "50% 22%") }} /></span>}
           <span className="hs-rank" aria-hidden="true">{member.rank}</span>
         </button>
         <span className="hs-stamp" aria-hidden="true">{s.reason === "anniversaire" ? "Tanjōbi" : "Hōmare"}</span>

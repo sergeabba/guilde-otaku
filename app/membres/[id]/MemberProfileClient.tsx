@@ -9,6 +9,7 @@ import { useBackClose } from "../../hooks/useBackClose";
 import { createPortal, flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { viewTransition, waitFor } from "../../../lib/view-transition";
+import { setFace, useFacePref } from "../../../lib/face";
 import Image from "../../components/GImage";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Cake, ChevronLeft, ChevronRight, Download, ExternalLink, Flame, IdCard, Maximize2, Play, Share2, Trophy, X, Zap } from "lucide-react";
@@ -65,7 +66,9 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   /** Favori (clé) vers slug de chronique de la Bibliothèque */
   chroniques: Record<string, string>;
 }) {
-  const [view, setView] = useState<View>("duo");
+  // Préférence commune au site (lib/face.ts) ; sans choix, la fiche montre les deux portraits.
+  const facePref = useFacePref();
+  const view: View = facePref === "real" ? "real" : facePref === "anime" ? "anime" : "duo";
   const [mode, setMode] = useState(initialMode);
   // Fiche ou planche : gardé dans l'adresse (lien partageable), sans recharger la page.
   const changeMode = (m: "fiche" | "planche") => {
@@ -98,7 +101,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   const panelNames = (): [Element | null, string][] => (["real", "anime"] as const).map((k) => [document.querySelector(`.pf-diptych [data-panel="${k}"]`), `pf-panel-${k}`]);
   const changeView = (v: View) => {
     if (v === view) return;
-    viewTransition({ kind: "swap", from: panelNames(), update: () => flushSync(() => setView(v)), to: panelNames });
+    viewTransition({ kind: "swap", from: panelNames(), update: () => flushSync(() => setFace(v === "duo" ? "both" : v)), to: panelNames });
   };
   const [downloading, setDownloading] = useState(false);
   // Studio : format de l'image téléchargée (publication 4:5, story 9:16, paysage 16:9).

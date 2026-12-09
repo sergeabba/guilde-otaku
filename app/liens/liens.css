@@ -86,3 +86,4 @@ li[style] > .lk-group { --k: inherit; }
 .lk-member-sub small { font: 700 12px/1 var(--gk-font-ui); letter-spacing: .12em; color: var(--gk-dim); font-style: normal; }
 .lk-member-more { justify-self: start; }
 .lk-filter select { padding: 0 12px; }
+.lk-face-toggle { margin-top: 14px; }

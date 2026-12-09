@@ -3,7 +3,9 @@
 // Page Teams : filtre basket / foot, puis chaque équipe publiée.
 import { useMemo, useState } from "react";
 import GuildeHeader from "../components/GuildeHeader";
-import TeamBoard, { type Face, type TeamMember } from "./TeamBoard";
+import TeamBoard, { type TeamMember } from "./TeamBoard";
+import FaceToggle from "../components/FaceToggle";
+import { useFace } from "../../lib/face";
 import type { GuildTeam, Sport } from "../../lib/teams-logic";
 import "./teams.css";
 
@@ -11,7 +13,7 @@ type Filter = "tout" | Sport;
 
 export default function TeamsClient({ teams, members, available }: { teams: GuildTeam[]; members: TeamMember[]; available: boolean }) {
   const [filter, setFilter] = useState<Filter>("tout");
-  const [faceMode, setFaceMode] = useState<Face>("anime");
+  const faceMode = useFace();
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const sports = new Set(teams.map((t) => t.sport));
   const shown = teams.filter((t) => filter === "tout" || t.sport === filter);
@@ -32,10 +34,7 @@ export default function TeamsClient({ teams, members, available }: { teams: Guil
                 ))}
               </div>
             )}
-            <div className="gk-switch" role="group" aria-label="Portraits">
-              <button type="button" aria-pressed={faceMode === "anime"} onClick={() => setFaceMode("anime")}>Anime</button>
-              <button type="button" aria-pressed={faceMode === "real"} onClick={() => setFaceMode("real")}>Réel</button>
-            </div>
+            <FaceToggle />
           </div>
         </header>
         <div className="gk-wrap tm-list">

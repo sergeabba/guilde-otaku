@@ -7,7 +7,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import GuildeHeader from "../components/GuildeHeader";
-import { setFace, useFace } from "./face";
+import { useFace } from "./face";
+import FaceToggle from "../components/FaceToggle";
 import type { HallEntry } from "../../lib/awards/hall";
 import { lineageOf, titleHolder } from "../../lib/awards/lineage";
 import { editionInk } from "../../lib/awards/seal";
@@ -175,7 +176,7 @@ export default function AwardsClient({ data, hall, faces: hallFaces }: { data: P
                 <h2 id="aw-cats" className="aw-h2">Les catégories</h2>
                 {cats.length > 0 && <p className="aw-small">{cats.length} distinction{cats.length > 1 ? "s" : ""}. Touche une catégorie pour lire ce qu&apos;elle récompense, voir ses précédents lauréats et, le moment venu, ses nommés.</p>}
               </div>
-              {cats.some((c) => c.nominees?.some((n) => n.memberIds.length)) && <FaceSwitch face={face} />}
+              {cats.some((c) => c.nominees?.some((n) => n.memberIds.length)) && <FaceSwitch />}
             </div>
             {cats.length === 0 ? (
               <div className="aw-waiting">
@@ -228,13 +229,8 @@ export default function AwardsClient({ data, hall, faces: hallFaces }: { data: P
   );
 }
 
-function FaceSwitch({ face }: { face: FaceMode }) {
-  return (
-    <div className="gk-switch aw-switch" role="group" aria-label="Portraits">
-      <button type="button" aria-pressed={face === "anime"} onClick={() => setFace("anime")}>Anime</button>
-      <button type="button" aria-pressed={face === "real"} onClick={() => setFace("real")}>Réel</button>
-    </div>
-  );
+function FaceSwitch() {
+  return <FaceToggle className="aw-switch" />;
 }
 
 /**
@@ -341,7 +337,7 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
               : <p className="aw-callout">Nominations à venir.</p>
           ) : (
             <>
-              {c.nominees.some((n) => n.memberIds.length) && <FaceSwitch face={face} />}
+              {c.nominees.some((n) => n.memberIds.length) && <FaceSwitch />}
               <ul className={`aw-noms${c.nominees.length > 6 ? " is-many" : ""}`}>
                 {c.nominees.map((n, k) => {
                   const won = c.winner?.nomineeIds.includes(n.id);

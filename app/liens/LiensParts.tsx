@@ -3,7 +3,7 @@
 // Pièces partagées des liens de la Guilde : page /liens, bloc des fiches et aperçu de l'admin.
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { useFace } from "../awards/face";
+import { insetFace, mainFace, useFace } from "../../lib/face";
 import RomajiLabel from "../components/RomajiLabel";
 import type { LinkMember } from "../../lib/liens-view";
 import { KIND_INFO, kindLabel, roleOf, type MemberRelation } from "../../lib/relations-logic";
@@ -11,10 +11,12 @@ import { KIND_INFO, kindLabel, roleOf, type MemberRelation } from "../../lib/rel
 export function LinkFaceImg({ m, size = "md" }: { m: LinkMember | undefined; size?: "sm" | "md" | "lg" }) {
   const face = useFace();
   if (!m) return <span className={`lk-face lk-face--${size} is-empty`} aria-hidden="true" />;
-  const pic = face === "real" ? m.real ?? m.anime : m.anime ?? m.real;
+  const { pic, isReal } = mainFace(face, m.anime, m.real);
+  const inset = size === "lg" ? insetFace(face, isReal, m.real) : null;
   return (
-    <span className={`lk-face lk-face--${size}`} style={{ "--acc": m.accent } as CSSProperties}>
+    <span className={`lk-face lk-face--${size}${inset ? " gk-face-host" : ""}`} style={{ "--acc": m.accent } as CSSProperties}>
       {pic ? <img src={pic.src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pic.pos }} /> : <b aria-hidden="true">{m.name.slice(0, 1)}</b>}
+      {inset && <span className="gk-face-inset" aria-hidden="true"><img src={inset.src} alt="" loading="lazy" decoding="async" style={{ objectPosition: inset.pos }} /></span>}
     </span>
   );
 }

@@ -2,7 +2,7 @@
 // Pièces visuelles des Awards, partagées par la page publique, le studio et le mode cérémonie.
 // Aucune image propriétaire. Le symbole des Awards (sceau à rayons) est dans identity.tsx.
 import type { CSSProperties } from "react";
-import type { Face } from "./face";
+import { insetFace, mainFace, type Face } from "../../lib/face";
 import type { NomineeKind } from "../../lib/awards/types";
 
 export interface FaceData { id: number; name: string; accent: string; anime: string | null; real: string | null; animePos: string; realPos: string; animeZoom: number; realZoom: number }
@@ -13,14 +13,15 @@ export const NOMINEE_KIND_LABEL: Record<NomineeKind, string> = {
 };
 
 export function FaceImg({ m, face, className = "" }: { m: FaceData | undefined; face: Face; className?: string }) {
-  const src = m ? (face === "real" ? m.real ?? m.anime : m.anime ?? m.real) : null;
-  const real = !!m && src === m.real;
+  const { pic: src, isReal: real } = m ? mainFace(face, m.anime, m.real) : { pic: null, isReal: false };
   const pos = m ? (real ? m.realPos : m.animePos) : "50% 20%";
   const z = m ? (real ? m.realZoom : m.animeZoom) : 1;
   const style: CSSProperties = { objectPosition: pos, ...(z > 1 ? { transform: `scale(${z})`, transformOrigin: pos } : {}) };
+  const inset = m ? insetFace(face, real, m.real) : null;
   return (
-    <span className={`aw-face ${className}`} style={{ "--acc": m?.accent ?? "#c9a84c" } as CSSProperties}>
+    <span className={`aw-face gk-face-host ${className}`} style={{ "--acc": m?.accent ?? "#c9a84c" } as CSSProperties}>
       {src ? <img src={src} alt="" loading="lazy" decoding="async" style={style} /> : <b aria-hidden="true">{m?.name.slice(0, 1) ?? "?"}</b>}
+      {inset && m && <span className="gk-face-inset" aria-hidden="true"><img src={inset} alt="" loading="lazy" decoding="async" style={{ objectPosition: m.realPos }} /></span>}
     </span>
   );
 }

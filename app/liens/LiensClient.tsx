@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
 import GuildeHeader from "../components/GuildeHeader";
 import RomajiLabel from "../components/RomajiLabel";
+import FaceToggle from "../components/FaceToggle";
 import { SPORT_LABEL, type Sport } from "../../lib/teams-logic";
 import type { LiensData, LinkMember } from "../../lib/liens-view";
 import { AffinityRow, BondCard, LinkFaceImg } from "./LiensParts";
@@ -37,6 +38,7 @@ export default function LiensClient({ data }: { data: LiensData }) {
             <a href="#kyomei"><RomajiLabel romaji="Kyōmei" fr="Affinités culturelles" /></a>
             <a href="#nakama"><RomajiLabel romaji="Nakama" fr="Vie de communauté" /></a>
           </nav>
+          <FaceToggle className="lk-face-toggle" />
         </header>
 
         <section id="kizuna" className="gk-wrap lk-sec" aria-labelledby="lk-kizuna-title">

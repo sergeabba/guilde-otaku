@@ -19,7 +19,8 @@ export interface TeamMember {
   stats: { force?: number; vitesse?: number; technique?: number } | null;
   special: string | null; bankai: string | null;
 }
-export type Face = "anime" | "real";
+export type { Face } from "../../lib/face";
+import { insetFace, type Face } from "../../lib/face";
 type Player = { def: SlotDef; slot: TeamSlot; m: TeamMember };
 
 const DEFAULT_COLOR = { basket: "#f97316", foot: "#2563eb" } as const;
@@ -33,7 +34,14 @@ export function face(m: TeamMember, f: Face): { src: string | null; pos: string 
 
 function Portrait({ m, f, sizes, priority }: { m: TeamMember; f: Face; sizes: string; priority?: boolean }) {
   const p = face(m, f);
-  return p.src ? <Image src={p.src} alt="" fill sizes={sizes} priority={priority} style={{ objectFit: "cover", objectPosition: p.pos }} /> : <span className="tm-noimg" aria-hidden="true">{initials(m.name)}</span>;
+  const inset = insetFace(f, p.src === m.real, m.real);
+  if (!p.src) return <span className="tm-noimg" aria-hidden="true">{initials(m.name)}</span>;
+  return (
+    <>
+      <Image src={p.src} alt="" fill sizes={sizes} priority={priority} style={{ objectFit: "cover", objectPosition: p.pos }} />
+      {inset && <span className="gk-face-inset" aria-hidden="true"><Image src={inset} alt="" fill sizes="80px" style={{ objectFit: "cover", objectPosition: m.realPos }} /></span>}
+    </>
+  );
 }
 
 export default function TeamBoard({ team, members, faceMode = "anime", preview = false }: { team: GuildTeam; members: Map<number, TeamMember>; faceMode?: Face; preview?: boolean }) {
@@ -82,7 +90,7 @@ export default function TeamBoard({ team, members, faceMode = "anime", preview =
                     <li key={p.def.id} style={{ "--i": i } as React.CSSProperties}>
                       <button type="button" className="tm-card" aria-pressed={current?.m.id === p.m.id} onClick={() => setPicked(p.m.id)} aria-label={label(p)}>
                         <span className="tm-card-no" aria-hidden="true">{p.slot.number ?? ""}</span>
-                        <span className="tm-card-img"><Portrait m={p.m} f={faceMode} sizes="220px" /></span>
+                        <span className="tm-card-img gk-face-host"><Portrait m={p.m} f={faceMode} sizes="220px" /></span>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {p.m.logo && <img className="tm-card-logo" src={p.m.logo} alt="" loading="lazy" />}
                         <span className="tm-card-pos">{p.def.id}</span>

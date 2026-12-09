@@ -8,6 +8,7 @@ import "./styles/motion.css";
 import "./styles/music.css";
 import "./styles/works-public.css";
 import "./styles/event-nav.css";
+import "./styles/face.css";
 
 import BirthdayBanner from "./components/BirthdayBanner";
 import Footer from "./components/Footer";
