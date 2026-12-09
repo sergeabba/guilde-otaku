@@ -1,26 +1,45 @@
 // Son de la cérémonie : effets synthétisés dans le navigateur (aucun fichier tiers, aucun
-// service externe) et musique facultative (fichier fourni par l'organisation : chemin du site ou
-// adresse https). Tout se coupe en un geste ; rien ne joue avant une première action.
+// service externe) et musiques facultatives par phase (fichiers fournis par l'organisation :
+// chemin du site ou adresse https). Tout se coupe en un geste ; rien ne joue avant une première action.
 
-export interface SoundSettings { effects: boolean; music: boolean; musicUrl: string; effectsVolume: number; musicVolume: number }
-export const DEFAULT_SOUND: SoundSettings = { effects: true, music: false, musicUrl: "", effectsVolume: 0.7, musicVolume: 0.35 };
+/** Phases musicales de la cérémonie, dans l'ordre du déroulé. */
+export const PHASES = ["intro", "nominations", "suspense", "victoire", "cloture"] as const;
+export type Phase = (typeof PHASES)[number];
+export const PHASE_LABEL: Record<Phase, string> = { intro: "Introduction", nominations: "Nominations", suspense: "Suspense", victoire: "Victoire", cloture: "Clôture" };
+export const PHASE_HINT: Record<Phase, string> = {
+  intro: "Ouverture de la cérémonie, en boucle.",
+  nominations: "Présentation des catégories et des nommés, en boucle.",
+  suspense: "Avant la révélation, en boucle ; sans fichier, la musique en cours baisse.",
+  victoire: "Jouée une fois à la révélation (fanfare courte conseillée).",
+  cloture: "Palmarès final, en boucle.",
+};
+const EMPTY_TRACKS: Record<Phase, string> = { intro: "", nominations: "", suspense: "", victoire: "", cloture: "" };
+
+export interface SoundSettings { effects: boolean; music: boolean; tracks: Record<Phase, string>; effectsVolume: number; musicVolume: number }
+export const DEFAULT_SOUND: SoundSettings = { effects: true, music: false, tracks: EMPTY_TRACKS, effectsVolume: 0.7, musicVolume: 0.35 };
 const KEY = "guilde-cer-sound";
 
 export function loadSound(): SoundSettings {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<SoundSettings> | null;
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as (Partial<SoundSettings> & { musicUrl?: unknown }) | null;
     if (!raw || typeof raw !== "object") return DEFAULT_SOUND;
     const vol = (v: unknown, d: number) => (typeof v === "number" && v >= 0 && v <= 1 ? v : d);
+    const tracks = { ...EMPTY_TRACKS };
+    const src = (raw.tracks && typeof raw.tracks === "object" ? raw.tracks : {}) as Record<string, unknown>;
+    for (const ph of PHASES) { const u = src[ph]; if (typeof u === "string" && safeMusicUrl(u)) tracks[ph] = u; }
+    // Ancien réglage (une seule musique) : devient la musique d'introduction.
+    if (!tracks.intro && typeof raw.musicUrl === "string" && safeMusicUrl(raw.musicUrl)) tracks.intro = raw.musicUrl;
     return {
       effects: typeof raw.effects === "boolean" ? raw.effects : DEFAULT_SOUND.effects,
       music: typeof raw.music === "boolean" ? raw.music : DEFAULT_SOUND.music,
-      musicUrl: typeof raw.musicUrl === "string" && safeMusicUrl(raw.musicUrl) ? raw.musicUrl : "",
+      tracks,
       effectsVolume: vol(raw.effectsVolume, DEFAULT_SOUND.effectsVolume),
       musicVolume: vol(raw.musicVolume, DEFAULT_SOUND.musicVolume),
     };
   } catch { return DEFAULT_SOUND; }
 }
 export function saveSound(s: SoundSettings) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* stockage indisponible */ } }
+export const hasTracks = (s: SoundSettings) => PHASES.some((p) => safeMusicUrl(s.tracks[p]));
 
 /** Musique : chemin du site (/...) ou adresse https, fichier audio seulement. */
 export function safeMusicUrl(u: string): boolean {
@@ -31,7 +50,6 @@ export class CeremonySound {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private roll: { src: AudioBufferSourceNode; gain: GainNode; lfo: OscillatorNode } | null = null;
-  private audio: HTMLAudioElement | null = null;
   settings: SoundSettings = DEFAULT_SOUND;
 
   private ensure(): AudioContext | null {
@@ -124,23 +142,81 @@ export class CeremonySound {
     n.connect(hp).connect(ng).connect(this.out!); n.start(t); n.stop(t + 2.4);
   }
 
-  private syncMusic() {
+  // Musique par phase : un lecteur par fichier (préchargé), fondu enchaîné entre phases. Une phase
+  // sans fichier garde la musique en cours ; le suspense sans fichier la baisse.
+  private decks = new Map<string, HTMLAudioElement>();
+  private playing: HTMLAudioElement | null = null;
+  private phase: Phase | null = null;
+  private ducked = false;
+  private fades = new Map<HTMLAudioElement, number>();
+
+  private deck(url: string): HTMLAudioElement {
+    let a = this.decks.get(url);
+    if (!a) { a = new Audio(url); a.preload = "auto"; this.decks.set(url, a); }
+    return a;
+  }
+  private target() { return this.settings.musicVolume * (this.ducked ? 0.3 : 1); }
+  private fade(a: HTMLAudioElement, to: number, ms: number, then?: () => void) {
+    const old = this.fades.get(a); if (old) clearInterval(old);
+    const from = a.volume, steps = Math.max(1, Math.round(ms / 40)); let k = 0;
+    if (ms <= 0) { a.volume = Math.max(0, Math.min(1, to)); then?.(); return; }
+    const id = window.setInterval(() => {
+      k++; a.volume = Math.max(0, Math.min(1, from + (to - from) * (k / steps)));
+      if (k >= steps) { clearInterval(id); this.fades.delete(a); then?.(); }
+    }, 40);
+    this.fades.set(a, id);
+  }
+  private stopDeck(a: HTMLAudioElement, ms: number) { this.fade(a, 0, ms, () => { a.pause(); a.currentTime = 0; }); }
+
+  private syncMusic(fresh = false) {
     const s = this.settings;
-    if (!s.music || !s.musicUrl || !safeMusicUrl(s.musicUrl)) { this.audio?.pause(); return; }
-    if (!this.audio || this.audio.dataset.src !== s.musicUrl) {
-      this.audio?.pause();
-      this.audio = new Audio(s.musicUrl);
-      this.audio.dataset.src = s.musicUrl;
-      this.audio.loop = true;
-      this.audio.preload = "auto";
+    if (!s.music || typeof window === "undefined") { if (this.playing) this.stopDeck(this.playing, 300); this.playing = null; return; }
+    for (const ph of PHASES) if (safeMusicUrl(s.tracks[ph])) this.deck(s.tracks[ph]);
+    const url = this.phase ? s.tracks[this.phase] : "";
+    if (!url || !safeMusicUrl(url)) {
+      // Rien de propre à cette phase : la musique en cours continue (baissée pendant le suspense).
+      this.ducked = this.phase === "suspense";
+      if (this.playing) { if (this.playing.paused && !this.playing.ended) void this.playing.play().catch(() => undefined); this.fade(this.playing, this.target(), 500); }
+      return;
     }
-    this.audio.volume = s.musicVolume;
-    if (this.audio.paused) void this.audio.play().catch(() => undefined);
+    this.ducked = false;
+    const next = this.deck(url);
+    const victory = this.phase === "victoire";
+    next.loop = !victory;
+    if (next === this.playing && !fresh) { if (next.paused && !next.ended) void next.play().catch(() => undefined); this.fade(next, this.target(), 400); return; }
+    if (this.playing && this.playing !== next) this.stopDeck(this.playing, victory ? 120 : 900);
+    if (next !== this.playing || fresh) { next.currentTime = 0; next.volume = victory ? this.target() : 0; }
+    this.playing = next;
+    void next.play().catch(() => undefined);
+    if (!victory) this.fade(next, this.target(), 900);
+  }
+  /** Change de phase musicale (fondu enchaîné si la phase a son propre fichier). */
+  setPhase(p: Phase) {
+    if (p === this.phase && p !== "victoire") return;
+    const fresh = p === "victoire";
+    this.phase = p;
+    this.syncMusic(fresh);
   }
   /** À appeler après une action de l'utilisateur (les navigateurs bloquent le son avant). */
-  wake() { this.ensure(); this.syncMusic(); }
-  /** Musique baissée pendant le roulement, rétablie à la révélation. */
-  duck(on: boolean) { if (this.audio) this.audio.volume = on ? this.settings.musicVolume * 0.35 : this.settings.musicVolume; }
+  wake() { this.ensure(); }
+  /** Lecture d'essai d'une phase depuis le panneau de réglages. */
+  preview(p: Phase) { this.ensure(); this.phase = null; this.setPhase(p); }
 
-  dispose() { this.stopRoll(); this.audio?.pause(); this.audio = null; void this.ctx?.close(); this.ctx = null; }
+  /** Battement discret du projecteur pendant le suspense. */
+  tick(intensity = 0) {
+    if (!this.settings.effects) return;
+    const ctx = this.ensure(); if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(900 + intensity * 700, t);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 + intensity * 0.06, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g).connect(this.out!); o.start(t); o.stop(t + 0.1);
+  }
+
+  dispose() {
+    this.stopRoll();
+    for (const id of this.fades.values()) clearInterval(id);
+    for (const a of this.decks.values()) a.pause();
+    this.decks.clear(); this.playing = null;
+    void this.ctx?.close(); this.ctx = null;
+  }
 }

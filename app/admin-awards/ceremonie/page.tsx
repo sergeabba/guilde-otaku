@@ -16,7 +16,7 @@ import { AwardsLogo, AwardsSeal } from "../../awards/identity";
 import { joinNames } from "../../../lib/awards/engine";
 import { editionInk } from "../../../lib/awards/seal";
 import { api, ApiError } from "../api";
-import { CeremonySound, DEFAULT_SOUND, loadSound, safeMusicUrl, saveSound, type SoundSettings } from "./sound";
+import { CeremonySound, DEFAULT_SOUND, hasTracks, loadSound, PHASE_HINT, PHASE_LABEL, PHASES, safeMusicUrl, saveSound, type Phase, type SoundSettings } from "./sound";
 import "../../awards/awards.css";
 import "./ceremonie.css";
 
@@ -45,6 +45,15 @@ function slidesOf(d: CerData): Slide[] {
   });
   out.push({ t: "close" });
   return out;
+}
+
+/** Musique de chaque écran. */
+function phaseOf(s: Slide): Phase {
+  if (s.t === "open") return "intro";
+  if (s.t === "suspense") return "suspense";
+  if (s.t === "reveal") return "victoire";
+  if (s.t === "close") return "cloture";
+  return "nominations";
 }
 
 const winnerIds = (c: CerCategory) => {
@@ -89,19 +98,23 @@ function Ceremony() {
   const cue = useCallback((next: Slide | undefined) => {
     const x = sfx.current; if (!x || !next) return;
     x.wake();
-    if (next.t === "noms") x.chime(next.shown - 1);
-    else if (next.t === "suspense") { x.duck(true); x.startRoll(); }
-    else if (next.t === "reveal") { x.hit(); x.duck(false); }
-    else { x.stopRoll(); x.duck(false); x.whoosh(); }
+    x.setPhase(phaseOf(next));
+    if (next.t === "noms") { x.stopRoll(); x.chime(next.shown - 1); }
+    else if (next.t === "suspense") x.startRoll();
+    else if (next.t === "reveal") x.hit();
+    else { x.stopRoll(); x.whoosh(); }
   }, []);
+  // Index courant hors de l'updater de setState (sinon le son joue deux fois en mode strict).
+  const at = useRef(0);
   const go = useCallback((d: number) => {
-    setI((x) => {
-      const n = Math.max(0, Math.min(slides.length - 1, x + d));
-      if (n !== x) cue(slides[n]);
-      return n;
-    });
+    const x = at.current;
+    const n = Math.max(0, Math.min(slides.length - 1, x + d));
+    if (n === x) return;
+    at.current = n; setI(n); cue(slides[n]);
   }, [slides, cue]);
-  const jump = useCallback((n: number) => { setI(n); cue(slides[n]); }, [slides, cue]);
+  const jump = useCallback((n: number) => { at.current = n; setI(n); cue(slides[n]); }, [slides, cue]);
+  const [started, setStarted] = useState(false);
+  const startIntro = useCallback(() => { const x = sfx.current; if (!x) return; x.wake(); x.setPhase("intro"); setStarted(true); }, []);
   const full = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void root.current?.requestFullscreen?.().catch(() => undefined);
@@ -153,6 +166,7 @@ function Ceremony() {
       ref={root}
       className="tone-dark aw-page cer"
       data-slide={s.t}
+      data-gold={s.t === "reveal" && /ballon/i.test(s.c.title) ? "" : undefined}
       style={{ "--aw-acc": accent } as CSSProperties}
       onPointerDown={(ev) => { touch.current = { x: ev.clientX, y: ev.clientY }; }}
       onPointerUp={(ev) => {
@@ -163,7 +177,7 @@ function Ceremony() {
         else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) go(ev.clientX > window.innerWidth / 3 ? 1 : -1);
       }}
     >
-      <div className="cer-bg" aria-hidden="true"><i className="cer-bg-slash" /><i className="cer-bg-tone" /></div>
+      <div className="cer-bg" aria-hidden="true"><i className="cer-bg-slash" /><i className="cer-bg-tone" />{s.t === "reveal" && <i className="cer-rays" key={i} />}</div>
       <main className="cer-stage" key={stageKey} aria-live="polite">
         {s.t === "open" && (
           <section className="cer-open">
@@ -172,6 +186,7 @@ function Ceremony() {
             <AwardsLogo year={e.year} />
             {e.tagline && <p className="cer-tag">{e.tagline}</p>}
             <p className="cer-hint">{total} catégorie{total > 1 ? "s" : ""} · que la cérémonie commence</p>
+            {sound.music && !!sound.tracks.intro && !started && <button type="button" className="cer-btn cer-btn-main cer-start" onClick={startIntro}>Lancer la musique d&apos;ouverture</button>}
           </section>
         )}
 
@@ -190,10 +205,16 @@ function Ceremony() {
 
         {s.t === "noms" && (
           <section className="cer-noms">
-            <header><p className="aw-kicker">Les nommés · {s.shown} sur {s.c.nominees.length}</p><h2>{s.c.title}</h2></header>
+            <header>
+              <p className="aw-kicker">Les nommés</p>
+              <h2>{s.c.title}</h2>
+              <span className="cer-tally" aria-label={`${s.shown} nommés sur ${s.c.nominees.length}`}>
+                {s.c.nominees.map((n, k) => <i key={n.id} data-on={k < s.shown ? "" : undefined} />)}
+              </span>
+            </header>
             <ul className="cer-grid" data-n={Math.min(s.c.nominees.length, 8)}>
               {s.c.nominees.map((n, k) => (
-                <li key={n.id} data-on={k < s.shown ? "" : undefined} data-new={k === s.shown - 1 ? "" : undefined}>
+                <li key={n.id} data-on={k < s.shown ? "" : undefined} data-new={k === s.shown - 1 ? "" : undefined} data-past={k < s.shown - 1 ? "" : undefined}>
                   <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />
                   <b>{k < s.shown ? n.title : "?"}</b>
                   {k < s.shown && n.subtitle && <small>{n.subtitle}</small>}
@@ -203,18 +224,7 @@ function Ceremony() {
           </section>
         )}
 
-        {s.t === "suspense" && (
-          <section className="cer-suspense">
-            <p className="aw-kicker">{s.c.title}</p>
-            <ul className="cer-dim" aria-hidden="true">
-              {s.c.nominees.slice(0, 8).map((n, k) => (
-                <li key={n.id} style={{ "--k": k } as CSSProperties}><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></li>
-              ))}
-            </ul>
-            <p className="cer-env">Et le lauréat est…</p>
-            <span className="cer-dots" aria-hidden="true"><i /><i /><i /></span>
-          </section>
-        )}
+        {s.t === "suspense" && <Suspenseful c={s.c} faces={faces} face={face} onTick={(k) => sfx.current?.tick(k)} />}
 
         {s.t === "reveal" && s.c.winner && <Reveal c={s.c} w={s.c.winner} faces={faces} face={face} accent={accent} year={e.year} edition={e.slug} />}
 
@@ -260,13 +270,24 @@ function Ceremony() {
           <h2>Son de la cérémonie</h2>
           <label className="cer-check"><input type="checkbox" checked={sound.effects} onChange={(ev) => setSound({ ...sound, effects: ev.target.checked })} /> Effets (passage, nommés, roulement, révélation)</label>
           <label className="cer-range">Volume des effets <input type="range" min={0} max={1} step={0.05} value={sound.effectsVolume} onChange={(ev) => setSound({ ...sound, effectsVolume: Number(ev.target.value) })} /></label>
-          <label className="cer-check"><input type="checkbox" checked={sound.music} disabled={!safeMusicUrl(sound.musicUrl)} onChange={(ev) => setSound({ ...sound, music: ev.target.checked })} /> Musique de fond</label>
-          <label className="cer-field">Fichier audio (chemin du site, par exemple /awards/musique.mp3, ou adresse https)
-            <input type="text" value={sound.musicUrl} placeholder="/awards/musique.mp3" onChange={(ev) => setSound({ ...sound, musicUrl: ev.target.value.trim(), music: sound.music && safeMusicUrl(ev.target.value) })} />
-          </label>
-          {sound.musicUrl && !safeMusicUrl(sound.musicUrl) && <small className="cer-warn">Adresse non reconnue : fichier .mp3, .ogg, .m4a, .aac, .wav ou .webm.</small>}
-          <label className="cer-range">Volume de la musique <input type="range" min={0} max={1} step={0.05} value={sound.musicVolume} onChange={(ev) => setSound({ ...sound, musicVolume: Number(ev.target.value) })} /></label>
-          <small>Utilise seulement une musique dont tu as les droits de diffusion. Réglages gardés sur cet appareil.</small>
+          <label className="cer-check"><input type="checkbox" checked={sound.music} disabled={!hasTracks(sound)} onChange={(ev) => setSound({ ...sound, music: ev.target.checked })} /> Musiques par phase</label>
+          <div className="cer-tracks">
+            {PHASES.map((ph) => {
+              const u = sound.tracks[ph];
+              const bad = !!u && !safeMusicUrl(u);
+              return (
+                <div key={ph} className="cer-track">
+                  <label className="cer-field">{PHASE_LABEL[ph]} <small>{PHASE_HINT[ph]}</small>
+                    <input type="text" value={u} placeholder={`/awards/${ph}.mp3`} aria-invalid={bad || undefined}
+                      onChange={(ev) => { const tracks = { ...sound.tracks, [ph]: ev.target.value.trim() }; setSound({ ...sound, tracks, music: sound.music && hasTracks({ ...sound, tracks }) }); }} />
+                  </label>
+                  <button type="button" className="cer-btn" disabled={!sound.music || !safeMusicUrl(u)} onClick={() => sfx.current?.preview(ph)} aria-label={`Écouter la musique ${PHASE_LABEL[ph]}`}>Écouter</button>
+                  {bad && <small className="cer-warn">Fichier .mp3, .ogg, .m4a, .aac, .wav ou .webm attendu.</small>}
+                </div>
+              );
+            })}
+          </div>
+          <small>Fondu enchaîné entre les phases ; une phase sans fichier garde la musique en cours. Utilise seulement des musiques dont tu as les droits de diffusion. Réglages gardés sur cet appareil.</small>
           <button type="button" className="cer-btn" onClick={() => setPanel(false)}>Fermer</button>
         </div>
       )}
@@ -283,6 +304,42 @@ function Ceremony() {
         {help && <p className="cer-keys">Flèches, espace ou Entrée pour avancer et reculer ; chaque nommé apparaît à l&apos;appui suivant. F plein écran ; R anime ou réel ; S réglages du son ; M coupe le son ; H masque cette aide. Au doigt : toucher à droite pour avancer, à gauche pour revenir, ou balayer.</p>}
       </footer>
     </div>
+  );
+}
+
+/**
+ * Tension : un projecteur passe d'un nommé à l'autre, de plus en plus vite, la salle s'assombrit,
+ * le roulement monte ; il s'arrête sur une case vide (le lauréat ne se devine pas ici).
+ */
+function Suspenseful({ c, faces, face, onTick }: { c: CerCategory; faces: Map<number, FaceData>; face: Face; onTick: (k: number) => void }) {
+  const list = c.nominees.slice(0, 8);
+  const [hot, setHot] = useState(-1);
+  const tickRef = useRef(onTick);
+  useEffect(() => { tickRef.current = onTick; }, [onTick]);
+  useEffect(() => {
+    if (list.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t0 = performance.now(); let timer = 0; let k = 0;
+    const step = () => {
+      const el = (performance.now() - t0) / 6000;
+      if (el >= 1) { setHot(-1); return; }
+      k = (k + 1) % list.length; setHot(k); tickRef.current(Math.min(1, el));
+      timer = window.setTimeout(step, 520 - 420 * Math.min(1, el));
+    };
+    timer = window.setTimeout(step, 700);
+    return () => clearTimeout(timer);
+  }, [list.length]);
+  return (
+    <section className="cer-suspense">
+      <div className="cer-vignette" aria-hidden="true" />
+      <p className="aw-kicker">{c.title}</p>
+      <ul className="cer-dim" aria-hidden="true">
+        {list.map((n, k) => (
+          <li key={n.id} style={{ "--k": k } as CSSProperties} data-hot={k === hot ? "" : undefined}><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></li>
+        ))}
+      </ul>
+      <p className="cer-env">Et le lauréat est…</p>
+      <span className="cer-dots" aria-hidden="true"><i /><i /><i /></span>
+    </section>
   );
 }
 
@@ -303,7 +360,11 @@ function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; 
       </div>
       <div className="cer-reveal-text">
         <p className="aw-kicker">{w.exAequo ? "Lauréats ex aequo" : "Lauréat"} · {year}</p>
-        <h2 className="cer-name">{name}</h2>
+        <h2 className="cer-name" aria-label={name}>
+          {name.split(/(\s+)/).map((w, k) => (/^\s+$/.test(w) ? w : (
+            <span key={k} className="cer-word" aria-hidden="true">{[...w].map((ch, j) => <span key={j} style={{ "--l": j + k * 3 } as CSSProperties}>{ch}</span>)}</span>
+          )))}
+        </h2>
         <p className="cer-award"><span>{c.title}</span><b>{w.title || `${c.title} ${year}`}</b></p>
         {w.mention && <p className="cer-mention">{w.mention}</p>}
         {w.message && <blockquote className="cer-message">{w.message}</blockquote>}
