@@ -1,0 +1,35 @@
+/* NAKAMA CROSSOVER : socle commun des prototypes (barre de prototype, portraits). Chaque
+   direction a sa feuille (a.css, b.css, c.css, d.css) et son propre préfixe. */
+.nc-root { min-height: 100dvh; overflow-x: clip; }
+.nc-root *, .nc-root *::before, .nc-root *::after { box-sizing: border-box; }
+.nc-root img { max-width: 100%; }
+.nc-root a { color: inherit; }
+.nc-root button { font: inherit; color: inherit; }
+
+.nc-proto { position: relative; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px max(12px, env(safe-area-inset-left)) 8px max(12px, env(safe-area-inset-right)); background: #f1f2f4; color: #202124; border-bottom: 1px solid #d5d7db; font: 500 12px/1.2 system-ui, sans-serif; }
+.nc-proto__k { font-weight: 700; color: #6b6f76; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; }
+.nc-proto__row { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.nc-proto a { flex: none; white-space: nowrap; text-decoration: none; padding: 6px 9px; border-radius: 6px; min-height: 30px; display: inline-flex; align-items: center; gap: 4px; }
+.nc-proto a[aria-current] { background: #202124; color: #fff; }
+
+.nc-pic { position: relative; display: block; overflow: hidden; background: color-mix(in srgb, var(--g, #888) 25%, #e9ebf0); }
+.nc-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.nc-pic.is-none { display: grid; place-items: center; align-content: center; gap: 6px; background: var(--g, #888); color: rgba(255,255,255,.9); text-align: center; }
+.nc-pic.is-none .as-glyph { width: min(40%, 80px); height: auto; }
+.nc-pic.is-none small { font: 600 11px/1.2 system-ui, sans-serif; opacity: .85; padding: 0 6px; }
+.nc-cut { display: block; height: 100%; width: auto; object-fit: contain; object-position: bottom center; }
+.as-glyph { width: 1em; height: 1em; flex: none; }
+.nc-face { display: inline-flex; border-radius: 999px; padding: 3px; gap: 2px; }
+.nc-face a { min-height: 36px; min-width: 64px; padding: 0 14px; display: inline-grid; place-items: center; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 14px; }
+.nc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .nc-root *, .nc-root *::before, .nc-root *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; } }
+body:has(.nc-root) .gk-footer { display: none; }
+/* Colonnes explicites sur mobile : une colonne implicite (auto) s'élargit au contenu le plus
+   long et pousse la page hors de l'écran à 320 px. */
+@media (max-width: 899px) {
+  .na-home, .na-perso, .na-roster__body, .na-aw, .na-hall, .na-hero, .na-perso__stage,
+  .nb-home, .nb-perso, .nb-aw, .nb-hall, .nb-stage, .nb-perso__hero, .nb-perso__body,
+  .nf-home, .nf-perso, .nf-roster__body, .nf-aw, .nf-hall, .nf-lead, .nf-perso__grid,
+  .nd-home, .nd-roster, .nd-perso, .nd-aw, .nd-hall, .nd-feat, .nd-perso__data { grid-template-columns: minmax(0, 1fr); }
+}
+.nc-root main * { min-width: 0; }
