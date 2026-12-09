@@ -12,7 +12,7 @@ import PortraitPanel from "./PortraitPanel";
 import WorkSearch from "../components/works/WorkSearch";
 import { portraitSeries } from "../../lib/series-logo";
 import UniverseEditor from "./UniverseEditor";
-import AwardsEditor, { awardsIssue } from "./AwardsEditor";
+import AwardsEditor, { awardsIssue, type AwardPeer } from "./AwardsEditor";
 import { useConfirm } from "../admin-ui/ui";
 
 type Tab = "identite" | "portraits" | "combat" | "univers";
@@ -46,8 +46,9 @@ function identityErrors(v: Identity): Partial<Record<keyof Identity, string>> {
   return e;
 }
 
-export default function MemberEditor({ member, extrasSupported, onClose, onSaved, onDeleted }: {
+export default function MemberEditor({ member, extrasSupported, onClose, onSaved, onDeleted, peers = [] }: {
   member: SupabaseMemberRow | null;
+  peers?: AwardPeer[];
   extrasSupported: boolean;
   onClose: () => void;
   onSaved: (row: SupabaseMemberRow, message: string) => void;
@@ -284,7 +285,7 @@ export default function MemberEditor({ member, extrasSupported, onClose, onSaved
               </label>
 
               {extrasSupported ? (
-                <AwardsEditor awards={extras.awards ?? []} onChange={(awards) => patchExtras({ awards })} />
+                <AwardsEditor awards={extras.awards ?? []} onChange={(awards) => patchExtras({ awards })} peers={peers} selfId={member?.id} />
               ) : (
                 <p className="am-alert am-alert--info">Le <b>palmarès à plusieurs distinctions</b> s&apos;active après la migration « extras ». En attendant, la distinction unique ci-dessus reste utilisée.</p>
               )}
