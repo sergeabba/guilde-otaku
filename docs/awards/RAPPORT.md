@@ -188,15 +188,14 @@ ouverte ; une catégorie ouverte ou clôturée ne peut plus revenir en arrière 
 
 ## 13. Roys : Ballon d'Or 2025
 
-Le code corrige l'affichage (couche `lib/historical-corrections.ts`, appliquée à la lecture, sans effet
-une fois la base corrigée). Pour corriger la base de production, après ton accord seulement :
+Vérifié en production : la fiche de Roys porte déjà « BALLON D'OR 2025 ». Aucune requête n'est
+nécessaire. La couche `lib/historical-corrections.ts` reste sans effet sur cette valeur. La mention
+« Ballon d'Or 2006 » de sa biographie n'est pas modifiée en attendant ta confirmation.
 
-```sql
-update public.fighters set badge = 'BALLON D''OR 2025' where id = 5 and badge = 'BALLON D''OR 2026';
-update public.fighters set bio = replace(bio, 'Ballon d''Or 2006 et 2026', 'Ballon d''Or 2006 et 2025') where id = 5;
-```
+## 13 bis. Mise en production et TMDB
 
-Ou à la main dans l'admin des membres (badge et biographie de Roys).
+Procédure complète (sauvegarde, ordre des scripts, vérifications, variables Vercel, annulation,
+conditions TMDB) : `docs/awards/PRODUCTION.md`.
 
 ## 14. Illustration à produire (facultative)
 
