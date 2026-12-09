@@ -25,7 +25,6 @@ export async function v3Data() {
   const laureat = take(cast, (m) => m.awards.length);
   const entries: V3Entry[] = [
     { id: "membres", label: "Les nakama", href: "/#annuaire", rubric: "membres", host: star.id, why: "En couverture cette semaine" },
-    { id: "qg", label: "Le QG", href: "/qg", rubric: "qg", host: (cast.find((m) => m.rank === "Fondateur") ?? star).id, why: "Il garde la tour de la Guilde" },
     { id: "fighters", label: "Fighters", href: "/fighters", rubric: "fighters", host: fort.id, why: `La plus grande force · ${fort.stats?.force ?? "?"}` },
     { id: "wanted", label: "Wanted", href: "/wanted", rubric: "wanted", host: titre.id, why: `Le plus titré · ${titre.awards.length} distinctions` },
     { id: "awards", label: "Awards", href: "/awards", rubric: "awards", host: laureat.id, why: `Au palmarès · ${laureat.awards.length} distinction${laureat.awards.length > 1 ? "s" : ""}` },

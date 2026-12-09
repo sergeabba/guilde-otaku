@@ -41,7 +41,6 @@ export const RANK_GLYPHS: Record<string, ReactNode> = {
 
 /** Rubriques : emblèmes de navigation. */
 export const RUBRIC_GLYPHS: Record<string, ReactNode> = {
-  qg: <><path d="M34 80 V34 L50 20 L66 34 V80 Z" /><rect x="42" y="40" width="6" height="7" fill="var(--sc-bg)" /><rect x="52" y="40" width="6" height="7" fill="var(--sc-bg)" /><rect x="42" y="54" width="6" height="7" fill="var(--sc-bg)" /><rect x="52" y="54" width="6" height="7" fill="var(--sc-bg)" /><rect x="45" y="68" width="10" height="12" fill="var(--sc-bg)" /><circle cx="68" cy="24" r="7" /></>,
   accueil: <><path d={flame} /><polygon points={starPoints(4, 7, 2.5, 50, 56)} fill="var(--sc-bg)" /></>,
   membres: <>{[[34, 42], [66, 42], [50, 36]].map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r={i === 2 ? 8 : 6.5} /><path d={`M${x - (i === 2 ? 13 : 10)} ${y + 26} A${i === 2 ? 13 : 10} ${i === 2 ? 13 : 10} 0 0 1 ${x + (i === 2 ? 13 : 10)} ${y + 26} Z`} /></g>)}</>,
   liens: <><circle cx="38" cy="50" r="19" fill="none" stroke="currentColor" strokeWidth="9" /><circle cx="62" cy="50" r="19" fill="none" stroke="currentColor" strokeWidth="9" /><path d="M50 36 A19 19 0 0 1 57 32" fill="none" stroke="var(--sc-bg)" strokeWidth="5" /></>,

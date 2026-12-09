@@ -72,6 +72,13 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
+  // Le Quartier général est retiré : les anciens liens reviennent à l'accueil.
+  async redirects() {
+    return [
+      { source: "/qg", destination: "/", permanent: true },
+      { source: "/qg/:path*", destination: "/", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
