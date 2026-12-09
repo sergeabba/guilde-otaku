@@ -52,10 +52,22 @@ export default function GuildeHeader({
   const resolvedTone: "dark" | "light" =
     tone ?? (textColor ? (textColor === "#111" ? "light" : "dark") : isDark ? "dark" : "light");
 
-  const closeMenu = useCallback(() => {
-    setMenuOpen(false);
+  // Fermeture animée du sommaire (la planche se replie), puis retrait ; au doigt, balayer vers la gauche.
+  const [menuClosing, setMenuClosing] = useState(false);
+  const menuSwipe = useRef<{ x: number; y: number } | null>(null);
+  const finishClose = useCallback(() => {
+    setMenuOpen(false); setMenuClosing(false);
     burgerRef.current?.focus();
   }, []);
+  const closeMenu = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { finishClose(); return; }
+    setMenuClosing(true);
+  }, [finishClose]);
+  useEffect(() => {
+    if (!menuClosing) return;
+    const t = window.setTimeout(finishClose, 400);
+    return () => window.clearTimeout(t);
+  }, [menuClosing, finishClose]);
 
   useBackClose(menuOpen, () => setMenuOpen(false));
 
@@ -157,6 +169,13 @@ export default function GuildeHeader({
           role="dialog"
           aria-modal="true"
           aria-label="Sommaire"
+          data-closing={menuClosing ? "" : undefined}
+          onAnimationEnd={(e) => { if (menuClosing && e.target === e.currentTarget) finishClose(); }}
+          onTouchStart={(e) => { const t = e.touches[0]; menuSwipe.current = { x: t.clientX, y: t.clientY }; }}
+          onTouchEnd={(e) => {
+            const s0 = menuSwipe.current; menuSwipe.current = null; const t = e.changedTouches[0];
+            if (s0 && t && s0.x - t.clientX > 80 && Math.abs(t.clientY - s0.y) < 60) closeMenu();
+          }}
           style={{ "--gk-accent": accentColor } as React.CSSProperties}
         >
           <div className="gk-menu-head">

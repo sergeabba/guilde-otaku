@@ -494,3 +494,9 @@ html .gk-switch button[aria-pressed="true"] { background: linear-gradient(var(--
 @media (prefers-reduced-motion: reduce) {
   .gk-switch button, .gk-icon-btn { transition: none; }
 }
+
+/* Sommaire mobile : se replie vers la gauche à la fermeture (bouton, Échap ou balayage). */
+@media (prefers-reduced-motion: no-preference) {
+  .gk-menu[data-closing] { animation: gk-menu-out 260ms cubic-bezier(.5, 0, .9, .4) forwards; pointer-events: none; }
+}
+@keyframes gk-menu-out { from { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } to { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } }
