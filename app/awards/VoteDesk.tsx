@@ -1,0 +1,299 @@
+"use client";
+// Parcours de vote : code personnel, puis catégorie par catégorie (choisir), relecture,
+// confirmation. Le serveur revalide tout ; cette interface ne fait que guider.
+// Le code peut arriver par le lien d'invitation (#code=...) : un fragment d'adresse n'est
+// jamais envoyé au serveur, il ne finit donc dans aucun journal. On l'efface aussitôt lu.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Face } from "./face";
+import type { PublicCategory } from "../../lib/awards/public";
+import { NomineeArt, type FaceData } from "./parts";
+
+type Draft = Record<number, unknown>;
+interface Me { label: string; edition: string; voterMemberId: number | null; answers: Draft; voting: boolean }
+
+const KIND_HINT: Record<string, (c: PublicCategory) => string> = {
+  single: () => "Un seul choix.",
+  multi: (c) => (c.rules.min === c.rules.max ? `Choisis ${c.rules.max} nommés.` : `Choisis de ${c.rules.min} à ${c.rules.max} nommés.`),
+  ranked: (c) => `Classe ${c.rules.min === c.rules.max ? c.rules.max : `de ${c.rules.min} à ${c.rules.max}`} nommés, du premier au dernier. Barème : ${c.rules.points.join(", ")} points.`,
+  pair: (c) => (c.rules.min === c.rules.max ? `Compose un ${c.rules.max === 2 ? "duo" : `groupe de ${c.rules.max}`}.` : `Compose un groupe de ${c.rules.min} à ${c.rules.max} membres.`),
+  yesno: () => "Oui ou non.",
+  choices: (c) => (c.rules.max > 1 ? `De ${c.rules.min} à ${c.rules.max} options.` : "Une option."),
+  free: (c) => `Réponse libre, ${c.rules.maxLength} caractères au plus. Elle ne sera jamais publiée.`,
+};
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** Résumé lisible d'une réponse, pour la relecture. */
+function summary(c: PublicCategory, a: unknown): string {
+  if (a == null) return "Pas de réponse";
+  const o = a as Record<string, unknown>;
+  const name = (id: unknown) => c.nominees?.find((n) => n.id === id)?.title ?? "?";
+  if (o.abstain) return "Abstention";
+  if ("nominee" in o) return name(o.nominee);
+  if ("nominees" in o) return (o.nominees as number[]).map(name).join(", ");
+  if ("ranking" in o) return (o.ranking as number[]).map((id, i) => `${i + 1}. ${name(id)}`).join("  ");
+  if ("members" in o) return (o.members as number[]).map(name).join(" et ");
+  if ("value" in o) return o.value === "yes" ? "Oui" : "Non";
+  if ("choices" in o) return (o.choices as string[]).map((id) => c.rules.choices.find((x) => x.id === id)?.label ?? id).join(", ");
+  if ("text" in o) return `« ${o.text as string} »`;
+  return "?";
+}
+
+/** Une réponse est-elle complète au regard des règles (le serveur refait le contrôle) ? */
+function complete(c: PublicCategory, a: unknown): boolean {
+  if (a == null) return false;
+  const o = a as Record<string, unknown>;
+  if (o.abstain) return true;
+  const n = (k: string) => (o[k] as unknown[] | undefined)?.length ?? 0;
+  switch (c.kind) {
+    case "single": return typeof o.nominee === "number";
+    case "multi": return n("nominees") >= c.rules.min && n("nominees") <= c.rules.max;
+    case "ranked": return n("ranking") >= c.rules.min && n("ranking") <= c.rules.max;
+    case "pair": return n("members") >= c.rules.min && n("members") <= c.rules.max;
+    case "yesno": return o.value === "yes" || o.value === "no";
+    case "choices": return n("choices") >= c.rules.min && n("choices") <= c.rules.max;
+    case "free": return typeof o.text === "string" && o.text.trim().length > 0;
+  }
+}
+
+export default function VoteDesk({ edition, categories, faces, face }: { edition: string; categories: PublicCategory[]; faces: Map<number, FaceData>; face: Face }) {
+  const open = useMemo(() => categories.filter((c) => c.open && c.nominees), [categories]);
+  const [me, setMe] = useState<Me | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [code, setCode] = useState("");
+  const [draft, setDraft] = useState<Draft>({});
+  const [step, setStep] = useState(0); // 0..open.length-1 : catégories ; open.length : relecture
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+  const [done, setDone] = useState(false);
+
+  const load = useCallback(async () => {
+    const r = await fetch("/api/awards/vote", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+    const v: Me | null = r?.voter && r.voter.edition === edition ? r.voter : null;
+    setMe(v);
+    if (v) setDraft({ ...v.answers });
+    setLoading(false);
+  }, [edition]);
+
+  useEffect(() => {
+    const m = /(?:^|[#&])code=([A-Za-z0-9-]{12,20})/.exec(location.hash);
+    if (m) { const c = m[1].toUpperCase(); history.replaceState(null, "", location.pathname + location.search + "#voter"); queueMicrotask(() => setCode(c)); }
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  async function login(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    const r = await fetch("/api/awards/vote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, edition }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { setError(j.error ?? "Connexion impossible."); return; }
+    setCode("");
+    await load();
+  }
+
+  async function logout() {
+    await fetch("/api/awards/vote", { method: "DELETE" });
+    setMe(null); setDraft({}); setStep(0); setDone(false);
+  }
+
+  const saved = me?.answers ?? {};
+  const locked = (c: PublicCategory) => !c.rules.allowChange && saved[c.id] != null;
+  const changed = open.filter((c) => !locked(c) && !same(draft[c.id], saved[c.id]) && (draft[c.id] == null || complete(c, draft[c.id])));
+  const answeredCount = open.filter((c) => complete(c, draft[c.id])).length;
+  const missingRequired = open.filter((c) => c.rules.required && !complete(c, draft[c.id]));
+
+  async function submit() {
+    setBusy(true); setError(null); setFieldErr({});
+    const answers = Object.fromEntries(changed.map((c) => [c.id, draft[c.id] ?? null]));
+    const r = await fetch("/api/awards/vote", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { setError(j.error ?? "Envoi impossible."); setFieldErr(j.fields ?? {}); return; }
+    setMe((m) => (m ? { ...m, answers: j.answers } : m));
+    setDraft({ ...j.answers });
+    setDone(true);
+  }
+
+  if (loading) return <div className="aw-desk aw-desk-wait" aria-busy="true">Chargement du bureau de vote…</div>;
+
+  if (!me) {
+    return (
+      <form className="aw-desk aw-login" onSubmit={login}>
+        <p className="aw-kicker">Bureau de vote</p>
+        <h3>Ton code personnel</h3>
+        <p className="aw-small">Chaque membre autorisé reçoit un code unique de l&apos;organisation. Il ouvre un seul bulletin.</p>
+        <label className="aw-field">
+          <span>Code</span>
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="GO-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" maxLength={24} required />
+        </label>
+        {error && <p className="aw-error" role="alert">{error}</p>}
+        <button className="aw-btn" disabled={busy || code.replace(/[^A-Z0-9]/gi, "").length < 12}>{busy ? "Vérification…" : "Ouvrir mon bulletin"}</button>
+      </form>
+    );
+  }
+
+  if (!me.voting || !open.length) {
+    return (
+      <div className="aw-desk">
+        <p className="aw-kicker">Bureau de vote</p>
+        <h3>{me.label}</h3>
+        <p className="aw-small">Le scrutin n&apos;est pas ouvert en ce moment. {Object.keys(saved).length ? `Ton bulletin compte ${Object.keys(saved).length} réponse${Object.keys(saved).length > 1 ? "s" : ""} enregistrée${Object.keys(saved).length > 1 ? "s" : ""}.` : ""}</p>
+        <button className="aw-btn aw-btn-ghost" onClick={logout}>Se déconnecter</button>
+      </div>
+    );
+  }
+
+  const review = step >= open.length;
+  const c = open[Math.min(step, open.length - 1)];
+
+  return (
+    <div className="aw-desk aw-ballot">
+      <header className="aw-ballot-head">
+        <div>
+          <p className="aw-kicker">Bulletin de {me.label}</p>
+          <p className="aw-small">{answeredCount} / {open.length} catégories remplies</p>
+        </div>
+        <button className="aw-link" onClick={logout}>Se déconnecter</button>
+      </header>
+      <ol className="aw-steps" aria-label="Catégories">
+        {open.map((x, i) => (
+          <li key={x.id}>
+            <button aria-current={step === i ? "step" : undefined} data-ok={complete(x, draft[x.id]) || undefined} onClick={() => { setStep(i); setDone(false); }} title={x.title}>{i + 1}</button>
+          </li>
+        ))}
+        <li><button aria-current={review ? "step" : undefined} onClick={() => setStep(open.length)}>Relire</button></li>
+      </ol>
+
+      {!review ? (
+        <section className="aw-q" aria-labelledby={`q-${c.id}`}>
+          <p className="aw-kicker">Catégorie {step + 1} sur {open.length}{c.rules.required ? " · obligatoire" : ""}</p>
+          <h3 id={`q-${c.id}`}>{c.title}</h3>
+          <p className="aw-q-text">{c.question}</p>
+          <p className="aw-small">{KIND_HINT[c.kind](c)}{!c.rules.allowChange ? " Une fois envoyée, cette réponse ne pourra plus être modifiée." : ""}</p>
+          {locked(c) ? (
+            <p className="aw-locked">Réponse enregistrée : {summary(c, saved[c.id])}. Elle ne peut plus être modifiée.</p>
+          ) : (
+            <Answer c={c} value={draft[c.id]} onChange={(v) => setDraft((d) => ({ ...d, [c.id]: v }))} faces={faces} face={face} voterMemberId={me.voterMemberId} />
+          )}
+          {fieldErr[c.id] && <p className="aw-error" role="alert">{fieldErr[c.id]}</p>}
+          <div className="aw-q-nav">
+            <button className="aw-btn aw-btn-ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Précédente</button>
+            {c.rules.allowAbstain && !locked(c) && (
+              <button className="aw-link" aria-pressed={!!(draft[c.id] as { abstain?: boolean })?.abstain} onClick={() => setDraft((d) => ({ ...d, [c.id]: { abstain: true } }))}>M&apos;abstenir</button>
+            )}
+            <button className="aw-btn" onClick={() => setStep((s) => s + 1)}>{step === open.length - 1 ? "Relire mon bulletin" : "Suivante"}</button>
+          </div>
+        </section>
+      ) : (
+        <section className="aw-review" aria-label="Relecture">
+          <h3>Relecture</h3>
+          <ul>
+            {open.map((x, i) => (
+              <li key={x.id} data-state={fieldErr[x.id] ? "error" : complete(x, draft[x.id]) ? "ok" : "empty"}>
+                <button className="aw-link" onClick={() => setStep(i)}>{x.title}</button>
+                <span>{summary(x, draft[x.id])}{same(draft[x.id], saved[x.id]) && saved[x.id] != null ? " · enregistrée" : ""}</span>
+                {fieldErr[x.id] && <em>{fieldErr[x.id]}</em>}
+              </li>
+            ))}
+          </ul>
+          {missingRequired.length > 0 && <p className="aw-error">Catégories obligatoires sans réponse : {missingRequired.map((x) => x.title).join(", ")}.</p>}
+          {error && <p className="aw-error" role="alert">{error}</p>}
+          {done && !changed.length ? (
+            <p className="aw-ok" role="status">Bulletin enregistré. Merci ! Tu peux revenir le modifier tant que le scrutin et les règles de chaque catégorie le permettent.</p>
+          ) : (
+            <button className="aw-btn aw-btn-gold" onClick={submit} disabled={busy || !changed.length || missingRequired.length > 0}>
+              {busy ? "Envoi…" : changed.length ? `Confirmer ${changed.length} réponse${changed.length > 1 ? "s" : ""}` : "Rien de nouveau à envoyer"}
+            </button>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Answer({ c, value, onChange, faces, face, voterMemberId }: { c: PublicCategory; value: unknown; onChange: (v: unknown) => void; faces: Map<number, FaceData>; face: Face; voterMemberId: number | null }) {
+  const o = (value ?? {}) as Record<string, unknown>;
+  const ns = c.nominees ?? [];
+  const self = (memberIds: number[]) => !c.rules.allowSelfVote && voterMemberId != null && memberIds.includes(voterMemberId);
+
+  if (c.kind === "yesno") {
+    return (
+      <div className="aw-opts aw-opts-row" role="radiogroup" aria-label={c.question}>
+        {(["yes", "no"] as const).map((v) => <button key={v} role="radio" aria-checked={o.value === v} className="aw-opt-text" onClick={() => onChange({ value: v })}>{v === "yes" ? "Oui" : "Non"}</button>)}
+      </div>
+    );
+  }
+  if (c.kind === "choices") {
+    const sel = (o.choices as string[] | undefined) ?? [];
+    const multi = c.rules.max > 1;
+    return (
+      <div className="aw-opts aw-opts-row" role={multi ? "group" : "radiogroup"} aria-label={c.question}>
+        {c.rules.choices.map((x) => {
+          const on = sel.includes(x.id);
+          return <button key={x.id} role={multi ? "checkbox" : "radio"} aria-checked={on} className="aw-opt-text" onClick={() => onChange({ choices: multi ? (on ? sel.filter((y) => y !== x.id) : sel.length < c.rules.max ? [...sel, x.id] : sel) : [x.id] })}>{x.label}</button>;
+        })}
+      </div>
+    );
+  }
+  if (c.kind === "free") {
+    const t = typeof o.text === "string" ? o.text : "";
+    return (
+      <label className="aw-field">
+        <span>Ta réponse</span>
+        <textarea value={t} maxLength={c.rules.maxLength} rows={4} onChange={(e) => onChange(e.target.value ? { text: e.target.value } : null)} />
+        <small>{t.length} / {c.rules.maxLength}</small>
+      </label>
+    );
+  }
+
+  const key = c.kind === "single" ? "nominee" : c.kind === "multi" ? "nominees" : c.kind === "ranked" ? "ranking" : "members";
+  const list: number[] = c.kind === "single" ? (typeof o.nominee === "number" ? [o.nominee] : []) : ((o[key] as number[] | undefined) ?? []);
+  const pool = c.kind === "pair" ? ns.filter((n) => n.memberIds.length === 1) : ns;
+  const toggle = (id: number) => {
+    if (c.kind === "single") return onChange({ nominee: id });
+    const on = list.includes(id);
+    const next = on ? list.filter((x) => x !== id) : list.length < c.rules.max ? [...list, id] : list;
+    onChange(next.length ? { [key]: next } : null);
+  };
+  const move = (id: number, d: -1 | 1) => {
+    const i = list.indexOf(id), j = i + d;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    const next = [...list]; [next[i], next[j]] = [next[j], next[i]];
+    onChange({ ranking: next });
+  };
+  const multi = c.kind !== "single";
+  return (
+    <>
+      <div className="aw-opts" role={multi ? "group" : "radiogroup"} aria-label={c.question}>
+        {pool.map((n) => {
+          const on = list.includes(n.id);
+          const blocked = self(n.memberIds);
+          const full = !on && multi && list.length >= c.rules.max;
+          return (
+            <button key={n.id} role={multi ? "checkbox" : "radio"} aria-checked={on} className="aw-opt" disabled={blocked || full} onClick={() => toggle(n.id)}>
+              <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />
+              <span className="aw-opt-name">{n.title}</span>
+              {n.subtitle && <span className="aw-opt-sub">{n.subtitle}</span>}
+              {c.kind === "ranked" && on && <i className="aw-opt-rank">{list.indexOf(n.id) + 1}</i>}
+              {blocked && <span className="aw-opt-sub">Vote pour soi non autorisé</span>}
+            </button>
+          );
+        })}
+      </div>
+      {c.kind === "ranked" && list.length > 0 && (
+        <ol className="aw-rank">
+          {list.map((id, i) => (
+            <li key={id}>
+              <b>{i + 1}</b><span>{ns.find((n) => n.id === id)?.title}</span><small>{c.rules.points[i] ?? 0} pt</small>
+              <button className="aw-link" onClick={() => move(id, -1)} disabled={i === 0} aria-label="Monter">Monter</button>
+              <button className="aw-link" onClick={() => move(id, 1)} disabled={i === list.length - 1} aria-label="Descendre">Descendre</button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}

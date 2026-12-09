@@ -48,6 +48,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Affiches des Awards : polices et portraits lus sur le disque par la fonction serveur.
+  outputFileTracingIncludes: {
+    "/api/awards/poster": ["./assets/fonts/*.ttf", "./public/photos/**", "./public/anime/**"],
+  },
   // Compression activée
   compress: true,
   // Optimisation du bundle
