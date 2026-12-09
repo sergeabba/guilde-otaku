@@ -169,3 +169,103 @@ Recommandation : garder l'option 1. Si la distribution des codes pose problème,
 
 Il est aussi possible de mélanger les directions, par exemple la navigation de A avec l'annuaire de D
 et les Awards de C.
+
+## 8. Direction E : NAKAMA CROSSOVER, ANIME UNLIMITED
+
+Prototype isolé : `/studio/nakama/e` (`?s=home|perso|awards|hall`). Il est fermé en production publique,
+comme les autres studios, et marqué `noindex`. Quatre écrans seulement, rien n'est généralisé.
+
+### Recherche réellement consultée
+
+Le détail est dans `design/references/nakama/MOODBOARD-E.md`. Les images sont hors git.
+- **Vu** :
+  - jaquettes de Sparking! ZERO et DBFZ (petit format) ;
+  - 7 écrans de DBFZ et 6 de Smash Ultimate, dont l'écran des esprits ;
+  - la jaquette de Kingdom Hearts III et une capture d'invocation ;
+  - 4 cartes One Piece et 3 visuels produits ;
+  - 41 photos d'artbooks VIZ : Color Walk 1 à 3, Rumiko Colors, Art of Manga, Tokyo Ghoul Illustrations,
+    et les artbooks de Ponyo et du Vent se lève.
+- **Non vu** :
+  - **Jump Force** ;
+  - les menus de Sparking! ZERO ;
+  - les sites officiels Bandai, Square Enix, Steam, Pokémon, Weiss Schwarz, Yu-Gi-Oh et DBS : bloqués
+    par le réseau de l'environnement, sans aucun contournement. La liste exacte des domaines est dans le
+    moodboard.
+
+### Choix
+
+- **Typographie** :
+  - Bricolage Grotesque 800 en largeur normale pour les noms et les titres ;
+  - Fraunces, un serif expressif avec un italique marqué, pour les Awards, le Hall et les livres ;
+  - Dela Gothic One pour les chiffres seulement ;
+  - Manrope pour le texte courant.
+  - Aucune police ultra-condensée ni ultra-large.
+- **Couleurs** : une encre par rubrique, sans dominante or, violet ou bleu.
+  - Annuaire : bleu outremer.
+  - Awards : rouge rideau et vert théâtre.
+  - Fighters : orange.
+  - Wanted : chamois.
+  - Anniversaires : rose.
+  - Bibliothèque : vert.
+  - Hall : prune sur papier.
+  - Les volumes du Hall ont chacun leur couleur.
+- **Illustrations originales en SVG** :
+  - lignes de concentration manga ;
+  - éclaboussure d'encre ;
+  - rideau de scène plissé ;
+  - rosette dont les plis reprennent les vraies couleurs des grades ;
+  - planche d'étagère.
+- **Personnages dans la composition** :
+  - les détourages existants (31 utilisables) sortent des cadres ;
+  - le titre « Nakama » passe devant la vedette ;
+  - sur la fiche, la carte cache le bord droit coupé du détourage quand il existe.
+  - Si aucun détourage n'existe, on garde le portrait, sans en inventer.
+- **Carte** : la carte Gravure D.3 est reprise telle quelle, mise à l'échelle et non simplifiée.
+
+### Les quatre écrans
+
+1. **Accueil** (`captures/E1-home.jpg`) : une couverture de magazine avec la vedette de la semaine
+   détourée et une bande diagonale des membres. Puis une mosaïque de six chapitres, chacun dans sa
+   couleur, présenté par son vrai hôte du moment avec son vrai motif. Sur un écran tactile, il faut deux
+   appuis : le premier choisit, le second ouvre.
+2. **Personnage** (`E2-perso.jpg`) :
+   - le personnage en grand, avec un N° géant ;
+   - la carte Gravure à l'avant ;
+   - les statistiques réelles, avec une note S à D calculée à partir d'elles ;
+   - le coup spécial, les logos des œuvres et le palmarès avec les années ;
+   - une bande de sélection de la distribution.
+3. **Awards** (`E3-awards.jpg`) :
+   - une scène de théâtre avec rideau, projecteurs et lauréats 2025 sur les planches ;
+   - un billet d'entrée qui affiche l'état réel : aucune édition ouverte, donc rien d'annoncé ;
+   - un programme « La distribution 2025 » qui reprend les distinctions inscrites dans les fiches.
+   - **Aucune catégorie 2026 n'a été créée.**
+4. **Hall of Fame** (`E4-hall.jpg`, `E5-hall-ouvert.jpg`) :
+   - une étagère de volumes annuels plus un hors-série ;
+   - pour chaque volume, une couverture avec l'année ajourée et un collage des lauréats ;
+   - le volume s'ouvre sur une page de titre avec un calque et un sommaire ;
+   - chaque double page a, à gauche, une illustration dans la couleur du volume avec le lauréat ;
+   - à droite, la distinction, les autres distinctions historiques du lauréat et la photo « En vrai »
+     si elle existe.
+   - Les pages se tournent aux flèches du clavier et l'adresse suit la page (`v=2025&p=2`).
+   - Sur téléphone, la barre de pages reste collée en bas de l'écran. C'est pour cela qu'elle apparaît
+     au milieu de la capture pleine page.
+
+### Audit anti-générique et vérifications
+
+- **Corrections issues de l'audit** :
+  - la biographie répétait l'accroche ;
+  - la pastille de note chevauchait les chiffres ;
+  - les hôtes cachaient les titres des chapitres sur mobile ;
+  - les légendes des logos n'avaient pas le même style que le reste ;
+  - le texte des dos de volumes était coupé.
+- **Code** : TypeScript sans erreur, 392 tests passés, ESLint sans erreur, `romaji:lint` propre, build
+  de production réussi.
+- **Mise en page** : aucun débordement horizontal à 320, 375 et 430 px sur les quatre écrans.
+- **Interactions vérifiées** : ouverture du volume, pages au clavier, adresse synchronisée, bouton
+  Refermer, et les deux appuis sur l'accueil.
+- **Console** : aucune erreur.
+- **Limites** :
+  - Safari iOS non testé ;
+  - Jump Force non consulté ;
+  - le mouvement reste minimal ;
+  - la carte Gravure en mode Réel n'a pas été revue dans cette composition.
