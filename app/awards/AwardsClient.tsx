@@ -246,6 +246,15 @@ function FaceSwitch({ face }: { face: FaceMode }) {
   );
 }
 
+/**
+ * Taille du titre d'une carte selon son mot le plus long et sa longueur totale : jamais de mot
+ * coupé, les intitulés longs passent sur plus de lignes en corps plus petit (voir .aw-card-title).
+ */
+function titleFit(title: string): CSSProperties {
+  const longest = Math.max(4, ...title.split(/[\s\u00a0'’-]+/).map((w) => w.length));
+  return { "--lw": longest, "--len": Math.min(60, title.length) } as CSSProperties;
+}
+
 function CategoryCard({ c, i, hall, year, faces, face, onOpen }: { c: PublicCategory; i: number; hall: HallEntry[]; year: number | null; faces: Map<number, FaceData>; face: FaceMode; onOpen: () => void }) {
   const st = catState(c);
   const prev = lineageOf(c.title, hall, year ?? undefined)[0] ?? null;
@@ -259,7 +268,7 @@ function CategoryCard({ c, i, hall, year, faces, face, onOpen }: { c: PublicCate
           <span className="aw-card-emb"><Emblem name={c.emblem} /></span>
           <span className="aw-chip" id={`cat-${c.slug}-s`}>{st.label}</span>
         </span>
-        <b className="aw-card-title" id={`cat-${c.slug}-t`}>{c.title}</b>
+        <b className="aw-card-title" id={`cat-${c.slug}-t`} style={titleFit(c.title)}>{c.title}</b>
         {c.description && <span className="aw-card-desc">{c.description}</span>}
         {noms.length > 0 ? (
           <span className="aw-card-noms" aria-label={`${c.nominees!.length} nommés`}>
