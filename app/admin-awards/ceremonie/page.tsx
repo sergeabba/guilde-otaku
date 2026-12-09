@@ -1,38 +1,45 @@
 "use client";
-// Mode cérémonie : séquence plein écran pour une diffusion en direct ou un partage d'écran.
-// Réservé au propriétaire (le serveur exige la session admin ET la session propriétaire).
-// Les données ne portent aucun décompte ; un pourcentage n'apparaît que si le propriétaire
-// l'a explicitement autorisé pour la catégorie. Contrôle : flèches, espace, Entrée, Début/Fin,
-// F (plein écran), R (anime ou réel), H (aide) ; tactile : toucher à droite ou à gauche, balayer.
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+// Mode cérémonie : mise en scène plein écran pour une diffusion en direct, un partage d'écran ou
+// un grand écran. Réservé au propriétaire (le serveur exige la session admin ET la session
+// propriétaire). Aucun décompte ; un pourcentage n'apparaît que si le propriétaire l'a publié.
+// Déroulé, toujours manuel : ouverture, puis pour chaque catégorie présentation, nommés un à un,
+// tension (roulement), révélation ; enfin le palmarès récapitulatif et ses visuels.
+// Contrôle : flèches, espace, Entrée, Début/Fin ; F plein écran ; R anime ou réel ; S son ;
+// M coupe tout le son ; H aide. Au doigt : toucher à droite ou à gauche, balayer.
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Face } from "../../awards/face";
 import type { Nominee } from "../../../lib/awards/types";
 import type { PublicMember, PublicWinner } from "../../../lib/awards/public";
-import { Emblem, NomineeArt, Trophy, type FaceData } from "../../awards/parts";
+import { Emblem, FaceImg, NomineeArt, type FaceData } from "../../awards/parts";
+import { AwardsLogo, AwardsSeal } from "../../awards/identity";
 import { joinNames } from "../../../lib/awards/engine";
+import { editionInk } from "../../../lib/awards/seal";
 import { api, ApiError } from "../api";
+import { CeremonySound, DEFAULT_SOUND, loadSound, safeMusicUrl, saveSound, type SoundSettings } from "./sound";
 import "../../awards/awards.css";
 import "./ceremonie.css";
 
-interface CerCategory { id: number; title: string; question: string; description: string; emblem: string; kind: string; nominees: Nominee[]; winner: (PublicWinner & { published: boolean }) | null }
-interface CerData { edition: { title: string; year: number; accent: string; romaji: string; tagline: string }; categories: CerCategory[]; members: PublicMember[] }
+type CerWinner = PublicWinner & { published: boolean };
+interface CerCategory { id: number; slug: string; title: string; question: string; description: string; emblem: string; kind: string; nominees: Nominee[]; winner: CerWinner | null }
+interface CerData { edition: { slug: string; title: string; year: number; accent: string; romaji: string; tagline: string }; categories: CerCategory[]; members: PublicMember[] }
 
 type Slide =
   | { t: "open" }
   | { t: "cat"; c: CerCategory; n: number }
-  | { t: "noms"; c: CerCategory; n: number }
+  | { t: "noms"; c: CerCategory; n: number; shown: number }
   | { t: "suspense"; c: CerCategory; n: number }
   | { t: "reveal"; c: CerCategory; n: number }
   | { t: "pending"; c: CerCategory; n: number }
   | { t: "close" };
 
+/** Chaque nommé est une étape : il apparaît à l'appui suivant, jamais tout seul. */
 function slidesOf(d: CerData): Slide[] {
   const out: Slide[] = [{ t: "open" }];
   d.categories.forEach((c, i) => {
     const n = i + 1;
     out.push({ t: "cat", c, n });
-    if (c.nominees.length) out.push({ t: "noms", c, n });
+    for (let k = 1; k <= c.nominees.length; k++) out.push({ t: "noms", c, n, shown: k });
     if (c.winner) out.push({ t: "suspense", c, n }, { t: "reveal", c, n });
     else out.push({ t: "pending", c, n });
   });
@@ -40,6 +47,11 @@ function slidesOf(d: CerData): Slide[] {
   return out;
 }
 
+const winnerIds = (c: CerCategory) => {
+  const w = c.winner!;
+  const ns = c.nominees.filter((n) => w.nomineeIds.includes(n.id));
+  return { ns, ids: [...new Set([...ns.flatMap((n) => n.memberIds), ...w.memberIds])], name: ns.length ? joinNames(ns.map((n) => n.title)) : (w.label ?? "").trim() };
+};
 
 function Ceremony() {
   const sp = useSearchParams();
@@ -48,9 +60,19 @@ function Ceremony() {
   const [err, setErr] = useState<{ msg: string; status: number } | null>(null);
   const [i, setI] = useState(0);
   const [face, setFace] = useState<Face>("anime");
-  const [help, setHelp] = useState(true);
+  // Rendu seulement côté client (useSearchParams sous Suspense) : lecture directe sans écart d'hydratation.
+  const [help, setHelp] = useState(() => typeof window === "undefined" || !window.matchMedia("(max-width: 760px)").matches);
+  const [panel, setPanel] = useState(false);
+  const [sound, setSound] = useState<SoundSettings>(() => (typeof window === "undefined" ? DEFAULT_SOUND : loadSound()));
+  const sfx = useRef<CeremonySound | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    sfx.current = new CeremonySound();
+    return () => sfx.current?.dispose();
+  }, []);
+  useEffect(() => { sfx.current?.apply(sound); saveSound(sound); }, [sound]);
 
   useEffect(() => {
     if (!edition) return;
@@ -61,92 +83,120 @@ function Ceremony() {
 
   const slides = useMemo(() => (data ? slidesOf(data) : []), [data]);
   const faces = useMemo(() => new Map<number, FaceData>((data?.members ?? []).map((m) => [m.id, m])), [data]);
-  const go = useCallback((d: number) => setI((x) => Math.max(0, Math.min(slides.length - 1, x + d))), [slides.length]);
+  const s = slides[i];
+
+  // Son de chaque écran, joué à l'arrivée (jamais avant une action de l'utilisateur).
+  const cue = useCallback((next: Slide | undefined) => {
+    const x = sfx.current; if (!x || !next) return;
+    x.wake();
+    if (next.t === "noms") x.chime(next.shown - 1);
+    else if (next.t === "suspense") { x.duck(true); x.startRoll(); }
+    else if (next.t === "reveal") { x.hit(); x.duck(false); }
+    else { x.stopRoll(); x.duck(false); x.whoosh(); }
+  }, []);
+  const go = useCallback((d: number) => {
+    setI((x) => {
+      const n = Math.max(0, Math.min(slides.length - 1, x + d));
+      if (n !== x) cue(slides[n]);
+      return n;
+    });
+  }, [slides, cue]);
+  const jump = useCallback((n: number) => { setI(n); cue(slides[n]); }, [slides, cue]);
   const full = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void root.current?.requestFullscreen?.().catch(() => undefined);
   }, []);
+  const mute = useCallback(() => setSound((x) => (x.effects || x.music ? { ...x, effects: false, music: false } : { ...x, effects: true })), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select")) return;
       const k = e.key;
       if (k === "ArrowRight" || k === "ArrowDown" || k === " " || k === "Enter" || k === "PageDown") { e.preventDefault(); go(1); }
       else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp" || k === "Backspace") { e.preventDefault(); go(-1); }
-      else if (k === "Home") setI(0);
-      else if (k === "End") setI(slides.length - 1);
+      else if (k === "Home") jump(0);
+      else if (k === "End") jump(slides.length - 1);
       else if (k === "f" || k === "F") full();
       else if (k === "r" || k === "R") setFace((f) => (f === "anime" ? "real" : "anime"));
+      else if (k === "s" || k === "S") setPanel((p) => !p);
+      else if (k === "m" || k === "M") mute();
       else if (k === "h" || k === "H" || k === "?") setHelp((h) => !h);
+      else if (k === "Escape") setPanel(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, full, slides.length]);
+  }, [go, jump, full, mute, slides.length]);
 
   const error = err ?? (edition ? null : { msg: "Aucune édition choisie.", status: 400 });
   if (error) {
-    const err = error;
     return (
       <div className="tone-dark aw-page cer cer-msg">
-        <Trophy className="cer-msg-trophy" />
+        <AwardsSeal className="cer-msg-seal" ring={false} />
         <p className="aw-kicker">Mode cérémonie</p>
-        <h1>{err.status === 401 || err.status === 403 ? "Accès réservé au propriétaire" : "Cérémonie indisponible"}</h1>
-        <p>{err.status === 401 || err.status === 403 ? "Ouvre d'abord la session propriétaire dans l'onglet Résultats du studio, puis relance le mode cérémonie." : err.msg}</p>
+        <h1>{error.status === 401 || error.status === 403 ? "Accès réservé au propriétaire" : "Cérémonie indisponible"}</h1>
+        <p>{error.status === 401 || error.status === 403 ? "Ouvre d'abord la session propriétaire dans l'onglet Résultats du studio, puis relance le mode cérémonie." : error.msg}</p>
         <a className="cer-btn" href="/admin-awards">Retour au studio</a>
       </div>
     );
   }
-  if (!data) return <div className="tone-dark aw-page cer cer-msg" aria-busy="true"><Trophy className="cer-msg-trophy" /><p className="aw-kicker">Préparation de la scène</p></div>;
+  if (!data || !s) return <div className="tone-dark aw-page cer cer-msg" aria-busy="true"><AwardsSeal className="cer-msg-seal is-spin" ring={false} spin /><p className="aw-kicker">Préparation de la scène</p></div>;
 
-  const s = slides[i];
   const e = data.edition;
+  const accent = e.accent && e.accent !== "#d9b45a" ? e.accent : editionInk(e.year).color;
   const total = data.categories.length;
+  const revealed = data.categories.filter((c) => c.winner);
+  const stageKey = s.t === "noms" ? `noms-${s.c.id}` : String(i);
 
   return (
     <div
       ref={root}
       className="tone-dark aw-page cer"
-      style={{ "--aw-gold": e.accent || "#c9a84c" } as React.CSSProperties}
+      data-slide={s.t}
+      style={{ "--aw-acc": accent } as CSSProperties}
       onPointerDown={(ev) => { touch.current = { x: ev.clientX, y: ev.clientY }; }}
       onPointerUp={(ev) => {
         const t = touch.current; touch.current = null;
-        if (!t || (ev.target as HTMLElement).closest("button, a, .cer-bar")) return;
+        if (!t || (ev.target as HTMLElement).closest("button, a, input, select, .cer-bar, .cer-panel")) return;
         const dx = ev.clientX - t.x, dy = ev.clientY - t.y;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
         else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) go(ev.clientX > window.innerWidth / 3 ? 1 : -1);
       }}
     >
-      <div className="cer-light" aria-hidden="true" data-on={s.t === "reveal" || s.t === "open" || s.t === "close" ? "" : undefined} />
-      <main className="cer-stage" key={i} data-slide={s.t} aria-live="polite">
+      <div className="cer-bg" aria-hidden="true"><i className="cer-bg-slash" /><i className="cer-bg-tone" /></div>
+      <main className="cer-stage" key={stageKey} aria-live="polite">
         {s.t === "open" && (
           <section className="cer-open">
-            <Trophy className="cer-open-trophy" />
-            <p className="aw-kicker">{e.romaji || "Hyōshō"}</p>
-            <h1 className="cer-title">{e.title}</h1>
-            <p className="cer-year">{e.year}</p>
+            <AwardsSeal accent={accent} year={e.year} className="cer-open-seal" spin />
+            <p className="cer-romaji">{e.romaji || "Hyōshō"}</p>
+            <AwardsLogo year={e.year} />
             {e.tagline && <p className="cer-tag">{e.tagline}</p>}
-            <p className="cer-hint">{total} catégorie{total > 1 ? "s" : ""}</p>
+            <p className="cer-hint">{total} catégorie{total > 1 ? "s" : ""} · que la cérémonie commence</p>
           </section>
         )}
 
         {s.t === "cat" && (
           <section className="cer-cat">
-            <p className="cer-count">Catégorie {s.n} sur {total}</p>
-            <Emblem name={s.c.emblem} className="cer-emblem" />
-            <h2 className="cer-cat-title">{s.c.title}</h2>
-            {s.c.question && <p className="cer-q">{s.c.question}</p>}
+            <span className="cer-cat-no" aria-hidden="true">{String(s.n).padStart(2, "0")}</span>
+            <div className="cer-cat-body">
+              <p className="cer-count">Catégorie {s.n} sur {total}</p>
+              <span className="cer-cat-emb"><Emblem name={s.c.emblem} /></span>
+              <h2 className="cer-cat-title">{s.c.title}</h2>
+              {s.c.description && <p className="cer-q">{s.c.description}</p>}
+              {!s.c.description && s.c.question && <p className="cer-q">{s.c.question}</p>}
+            </div>
           </section>
         )}
 
         {s.t === "noms" && (
           <section className="cer-noms">
-            <header><p className="aw-kicker">Les nommés</p><h2>{s.c.title}</h2></header>
+            <header><p className="aw-kicker">Les nommés · {s.shown} sur {s.c.nominees.length}</p><h2>{s.c.title}</h2></header>
             <ul className="cer-grid" data-n={Math.min(s.c.nominees.length, 8)}>
               {s.c.nominees.map((n, k) => (
-                <li key={n.id} style={{ "--k": k } as React.CSSProperties}>
+                <li key={n.id} data-on={k < s.shown ? "" : undefined} data-new={k === s.shown - 1 ? "" : undefined}>
                   <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />
-                  <b>{n.title}</b>
-                  {n.subtitle && <small>{n.subtitle}</small>}
+                  <b>{k < s.shown ? n.title : "?"}</b>
+                  {k < s.shown && n.subtitle && <small>{n.subtitle}</small>}
                 </li>
               ))}
             </ul>
@@ -156,12 +206,17 @@ function Ceremony() {
         {s.t === "suspense" && (
           <section className="cer-suspense">
             <p className="aw-kicker">{s.c.title}</p>
-            <p className="cer-env">Et le trophée revient à</p>
+            <ul className="cer-dim" aria-hidden="true">
+              {s.c.nominees.slice(0, 8).map((n, k) => (
+                <li key={n.id} style={{ "--k": k } as CSSProperties}><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></li>
+              ))}
+            </ul>
+            <p className="cer-env">Et le lauréat est…</p>
             <span className="cer-dots" aria-hidden="true"><i /><i /><i /></span>
           </section>
         )}
 
-        {s.t === "reveal" && s.c.winner && <Reveal c={s.c} w={s.c.winner} faces={faces} face={face} />}
+        {s.t === "reveal" && s.c.winner && <Reveal c={s.c} w={s.c.winner} faces={faces} face={face} accent={accent} year={e.year} edition={e.slug} />}
 
         {s.t === "pending" && (
           <section className="cer-suspense">
@@ -172,49 +227,95 @@ function Ceremony() {
         )}
 
         {s.t === "close" && (
-          <section className="cer-open">
-            <Trophy className="cer-open-trophy" />
-            <p className="aw-kicker">Fin de la cérémonie</p>
-            <h1 className="cer-title">Merci à toute la Guilde</h1>
-            <p className="cer-tag">{e.title} {e.year}</p>
+          <section className="cer-close">
+            <p className="aw-kicker">Palmarès {e.year}</p>
+            <h1 className="cer-close-title">Merci à toute la Guilde</h1>
+            {revealed.length > 0 && (
+              <ul className="cer-recap">
+                {revealed.map((c, k) => {
+                  const { ids, name } = winnerIds(c);
+                  return (
+                    <li key={c.id} style={{ "--k": k } as CSSProperties}>
+                      <span className="cer-recap-art">{ids.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}</span>
+                      <span><small>{c.title}</small><b>{name}</b></span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {revealed.some((c) => c.winner?.published) ? (
+              <p className="cer-dl">
+                <span>Visuel final</span>
+                {(["post", "story", "wall"] as const).map((f) => (
+                  <a key={f} className="cer-btn" href={`/api/awards/poster?recap=1&edition=${encodeURIComponent(e.slug)}&format=${f}${face === "real" ? "&face=real" : ""}&download=1`} download>{f === "post" ? "Publication" : f === "story" ? "Story" : "Paysage"}</a>
+                ))}
+              </p>
+            ) : <p className="cer-note">Le visuel final se télécharge une fois les résultats publiés sur le site.</p>}
           </section>
         )}
       </main>
+
+      {panel && (
+        <div className="cer-panel" role="dialog" aria-label="Réglages du son">
+          <h2>Son de la cérémonie</h2>
+          <label className="cer-check"><input type="checkbox" checked={sound.effects} onChange={(ev) => setSound({ ...sound, effects: ev.target.checked })} /> Effets (passage, nommés, roulement, révélation)</label>
+          <label className="cer-range">Volume des effets <input type="range" min={0} max={1} step={0.05} value={sound.effectsVolume} onChange={(ev) => setSound({ ...sound, effectsVolume: Number(ev.target.value) })} /></label>
+          <label className="cer-check"><input type="checkbox" checked={sound.music} disabled={!safeMusicUrl(sound.musicUrl)} onChange={(ev) => setSound({ ...sound, music: ev.target.checked })} /> Musique de fond</label>
+          <label className="cer-field">Fichier audio (chemin du site, par exemple /awards/musique.mp3, ou adresse https)
+            <input type="text" value={sound.musicUrl} placeholder="/awards/musique.mp3" onChange={(ev) => setSound({ ...sound, musicUrl: ev.target.value.trim(), music: sound.music && safeMusicUrl(ev.target.value) })} />
+          </label>
+          {sound.musicUrl && !safeMusicUrl(sound.musicUrl) && <small className="cer-warn">Adresse non reconnue : fichier .mp3, .ogg, .m4a, .aac, .wav ou .webm.</small>}
+          <label className="cer-range">Volume de la musique <input type="range" min={0} max={1} step={0.05} value={sound.musicVolume} onChange={(ev) => setSound({ ...sound, musicVolume: Number(ev.target.value) })} /></label>
+          <small>Utilise seulement une musique dont tu as les droits de diffusion. Réglages gardés sur cet appareil.</small>
+          <button type="button" className="cer-btn" onClick={() => setPanel(false)}>Fermer</button>
+        </div>
+      )}
 
       <footer className="cer-bar" data-help={help ? "" : undefined}>
         <span className="cer-prog" aria-hidden="true"><i style={{ width: `${((i + 1) / slides.length) * 100}%` }} /></span>
         <span className="cer-pos">{i + 1} / {slides.length}</span>
         <button type="button" className="cer-btn" onClick={() => go(-1)} disabled={i === 0} aria-label="Écran précédent">Précédent</button>
-        <button type="button" className="cer-btn" onClick={() => go(1)} disabled={i === slides.length - 1} aria-label="Écran suivant">Suivant</button>
+        <button type="button" className="cer-btn cer-btn-main" onClick={() => go(1)} disabled={i === slides.length - 1} aria-label="Écran suivant">Suivant</button>
         <button type="button" className="cer-btn" onClick={() => setFace((f) => (f === "anime" ? "real" : "anime"))} aria-pressed={face === "real"}>{face === "anime" ? "Anime" : "Réel"}</button>
+        <button type="button" className="cer-btn" onClick={() => setPanel((p) => !p)} aria-expanded={panel}>Son{sound.effects || sound.music ? "" : " (coupé)"}</button>
         <button type="button" className="cer-btn" onClick={full}>Plein écran</button>
         <button type="button" className="cer-btn" onClick={() => setHelp((h) => !h)} aria-expanded={help}>Aide</button>
-        {help && <p className="cer-keys">Flèches, espace ou Entrée pour avancer et reculer ; F plein écran ; R anime ou réel ; H masque cette aide. Au doigt : toucher à droite pour avancer, à gauche pour revenir, ou balayer.</p>}
+        {help && <p className="cer-keys">Flèches, espace ou Entrée pour avancer et reculer ; chaque nommé apparaît à l&apos;appui suivant. F plein écran ; R anime ou réel ; S réglages du son ; M coupe le son ; H masque cette aide. Au doigt : toucher à droite pour avancer, à gauche pour revenir, ou balayer.</p>}
       </footer>
     </div>
   );
 }
 
-function Reveal({ c, w, faces, face }: { c: CerCategory; w: PublicWinner & { published: boolean }; faces: Map<number, FaceData>; face: Face }) {
-  const ns = c.nominees.filter((n) => w.nomineeIds.includes(n.id));
-  const memberIds = [...new Set([...ns.flatMap((n) => n.memberIds), ...w.memberIds])];
-  const name = ns.length ? joinNames(ns.map((n) => n.title)) : (w.label ?? "").trim();
+function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; w: CerWinner; faces: Map<number, FaceData>; face: Face; accent: string; year: number; edition: string }) {
+  const { ns, ids, name } = winnerIds(c);
   const first = ns[0];
+  const gold = /ballon/i.test(c.title);
   return (
-    <section className="cer-reveal">
+    <section className={`cer-reveal${gold ? " is-gold" : ""}`}>
+      <div className="cer-flash" aria-hidden="true" />
       <div className="cer-reveal-art">
-        {memberIds.length || first
-          ? <NomineeArt kind={first?.kind ?? (memberIds.length > 1 ? "group" : "member")} memberIds={memberIds} title={name} imageUrl={first?.imageUrl ?? null} faces={faces} face={face} />
-          : <Trophy className="cer-open-trophy" />}
+        <AwardsSeal accent={gold ? "#c9a84c" : accent} metal={gold ? "gold" : "ivory"} ring={false} className="cer-burst" />
+        <div className="cer-portrait">
+          {ids.length || first
+            ? <NomineeArt kind={first?.kind ?? (ids.length > 1 ? "group" : "member")} memberIds={ids} title={name} imageUrl={first?.imageUrl ?? null} faces={faces} face={face} />
+            : <span className="aw-art aw-art-type" aria-hidden="true"><i>{c.title}</i><b>{(name || "?").slice(0, 1)}</b></span>}
+        </div>
       </div>
       <div className="cer-reveal-text">
-        <p className="aw-kicker">{w.exAequo ? "Lauréats ex aequo" : "Lauréat"} · {c.title}</p>
+        <p className="aw-kicker">{w.exAequo ? "Lauréats ex aequo" : "Lauréat"} · {year}</p>
         <h2 className="cer-name">{name}</h2>
-        {w.title && <p className="cer-distinction"><Trophy className="cer-mini" /> {w.title}</p>}
+        <p className="cer-award"><span>{c.title}</span><b>{w.title || `${c.title} ${year}`}</b></p>
         {w.mention && <p className="cer-mention">{w.mention}</p>}
         {w.message && <blockquote className="cer-message">{w.message}</blockquote>}
         {w.pct != null && <p className="cer-pct">{w.pct.toLocaleString("fr-FR")} % des voix</p>}
-        {!w.published && <p className="cer-note">Résultat validé, pas encore publié sur le site.</p>}
+        {w.published ? (
+          <p className="cer-dl">
+            <span>Visuel</span>
+            {(["post", "story", "wall"] as const).map((f) => (
+              <a key={f} className="cer-btn" href={`/api/awards/poster?category=${c.id}&winner=1&edition=${encodeURIComponent(edition)}&format=${f}${face === "real" ? "&face=real" : ""}&download=1`} download>{f === "post" ? "Publication" : f === "story" ? "Story" : "Paysage"}</a>
+            ))}
+          </p>
+        ) : <p className="cer-note">Résultat validé, pas encore publié sur le site : visuels disponibles après publication.</p>}
       </div>
     </section>
   );

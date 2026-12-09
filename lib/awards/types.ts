@@ -5,7 +5,11 @@
 export const EDITION_STATUSES = ["draft", "announced", "nominations", "voting", "paused", "closed", "results", "archived"] as const;
 export type EditionStatus = (typeof EDITION_STATUSES)[number];
 
-export const CATEGORY_STATUSES = ["draft", "announced", "open", "closed"] as const;
+/** États d'une catégorie : en préparation (draft) et masquée (hidden) ne sont jamais publics ;
+ *  annoncée = intitulé et description publics, sans nommés ; nominations = nommés publics, vote
+ *  fermé ; open = ouverte au vote (si l'édition l'est aussi) ; closed = vote clos. Le lauréat
+ *  n'est révélé que par la publication de son résultat. */
+export const CATEGORY_STATUSES = ["draft", "hidden", "announced", "nominations", "open", "closed"] as const;
 export type CategoryStatus = (typeof CATEGORY_STATUSES)[number];
 
 /** Types de scrutin, réglés indépendamment pour chaque catégorie. */

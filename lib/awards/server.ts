@@ -12,6 +12,7 @@ import { tally, type Tally } from "./tally";
 import { codeHash, codeHint, ballotKey, digest, newCode, normalizeCode, votingConfigIssue, type VoterSession } from "./secrets";
 import { awardsStore, CastFailure, type AwardsStore, type ResultRow, type Voter } from "./store";
 import { withAward } from "./palmares";
+import { correctAwards, correctField } from "../historical-corrections";
 import { NOMINEE_KINDS, type Answer, type Category, type Edition, type Nominee, type NomineeKind } from "./types";
 import type { PublicAwards, PublicCategory, PublicMember, PublicNominee, PublicWinner } from "./public";
 
@@ -56,6 +57,12 @@ async function memberMap(): Promise<Map<number, StudioMember>> {
 // ── Public ───────────────────────────────────────────────────────────────────
 const NOMINATIONS_VISIBLE = new Set<Edition["status"]>(["nominations", "voting", "paused", "closed", "results", "archived"]);
 export const publicEditions = (all: Edition[]) => all.filter((e) => e.status !== "draft");
+/** Catégories jamais montrées au public : en préparation ou masquées. */
+export const PRIVATE_CAT = new Set<Category["status"]>(["draft", "hidden"]);
+/** Nommés publics : catégorie au moins en nominations, ou annoncée quand l'édition entière
+ *  a publié ses nominations. */
+export const nomineesVisible = (e: Pick<Edition, "status">, c: Pick<Category, "status">) =>
+  c.status === "nominations" || c.status === "open" || c.status === "closed" || (c.status === "announced" && NOMINATIONS_VISIBLE.has(e.status));
 
 export function winnerOf(r: ResultRow, c: Category, nominees: Nominee[]): PublicWinner {
   const nomineeIds: number[] = [], memberIds: number[] = [];
@@ -88,9 +95,9 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
   const e = (slug && all.find((x) => x.slug === slug)) || all.find((x) => x.status !== "archived") || all[0];
   if (!e) return { ...empty, available: true };
   const phase = publicPhase(e, now);
-  const cats = (await store.categories(e.id)).filter((c) => c.status !== "draft");
-  const showNominees = NOMINATIONS_VISIBLE.has(e.status);
-  const nominees = showNominees ? (await store.nominees(cats.map((c) => c.id))).filter((n) => !n.withdrawn) : [];
+  const cats = (await store.categories(e.id)).filter((c) => !PRIVATE_CAT.has(c.status));
+  const shown = cats.filter((c) => nomineesVisible(e, c)).map((c) => c.id);
+  const nominees = shown.length ? (await store.nominees(shown)).filter((n) => !n.withdrawn) : [];
   const results = (await store.results(cats.map((c) => c.id))).filter((r) => r.publishedAt);
   const categories: PublicCategory[] = cats.map((c) => {
     const ns = nominees.filter((n) => n.categoryId === c.id);
@@ -100,7 +107,7 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
       id: c.id, position: c.position, slug: c.slug, title: c.title, description: c.description, question: c.question, emblem: c.emblem,
       mediaUrl: c.mediaUrl, kind: c.kind, rules: { min, max, points, allowAbstain, required, allowSelfVote, allowChange, tieBreak, choices, maxLength },
       status: c.status, opensAt: c.opensAt, closesAt: c.closesAt, open: categoryOpen(e, c, now),
-      nominees: showNominees ? ns.map((n): PublicNominee => ({ id: n.id, kind: n.kind, memberIds: n.memberIds, title: n.title, subtitle: n.subtitle, description: n.description, imageUrl: n.imageUrl, linkUrl: n.linkUrl })) : null,
+      nominees: nomineesVisible(e, c) ? ns.map((n): PublicNominee => ({ id: n.id, kind: n.kind, memberIds: n.memberIds, title: n.title, subtitle: n.subtitle, description: n.description, imageUrl: n.imageUrl, linkUrl: n.linkUrl })) : null,
       winner: r ? winnerOf(r, c, ns) : null,
     };
   });
@@ -320,6 +327,8 @@ export async function adminSaveCategory(b: Record<string, unknown>, store: Award
   const patch = parseCategory(b, current);
   if (patch.slug && cats.some((c) => c.slug === patch.slug && c.id !== id)) throw new AwardsError("Une catégorie porte déjà cet identifiant.");
   if (!current && patch.position === undefined) patch.position = cats.reduce((m, c) => Math.max(m, c.position + 1), 0);
+  if (current && LOCKED_CAT.has(current.status) && patch.status && !LOCKED_CAT.has(patch.status))
+    throw new AwardsError("Cette catégorie a été ouverte au vote : elle ne peut plus qu'être ouverte ou close (ses bulletins sont conservés).", 409);
   if (patch.status === "open") {
     const merged = { ...(current ?? {}), ...patch } as Category;
     const issues = categoryIssues(merged, (await store.nominees(current ? [current.id] : [])).filter((n) => n.categoryId === current?.id));
@@ -472,7 +481,7 @@ async function computeCategory(store: AwardsStore, c: Category, nominees: Nomine
 export async function ownerResults(editionId: number, store: AwardsStore = awardsStore()) {
   const e = (await store.editions()).find((x) => x.id === editionId);
   if (!e) throw new AwardsError("Édition inconnue.", 404);
-  const cats = (await store.categories(e.id)).filter((c) => c.status !== "draft");
+  const cats = (await store.categories(e.id)).filter((c) => !PRIVATE_CAT.has(c.status));
   const nominees = await store.nominees(cats.map((c) => c.id));
   const results = await store.results(cats.map((c) => c.id));
   const voters = await store.voters(e.id);
@@ -585,7 +594,7 @@ export async function ownerSyncPalmares(b: Record<string, unknown>, store: Award
       if (error || !data) { report.push({ memberId: id, added: false, error: error?.message ?? "Fiche introuvable" }); continue; }
       const extras = data.extras && typeof data.extras === "object" && !Array.isArray(data.extras) ? (data.extras as Record<string, unknown>) : {};
       try {
-        const { awards, added } = withAward(Array.isArray(extras.awards) ? (extras.awards as never) : undefined, data.badge as string | null, award);
+        const { awards, added } = withAward(correctAwards(id, Array.isArray(extras.awards) ? (extras.awards as never) : undefined), correctField(id, "badge", data.badge as string | null), award);
         if (added) {
           const { error: upErr } = await db.from("fighters").update({ extras: { ...extras, awards } }).eq("id", id);
           if (upErr) { report.push({ memberId: id, added: false, error: upErr.message }); continue; }
@@ -605,17 +614,17 @@ export async function ownerSyncPalmares(b: Record<string, unknown>, store: Award
 export async function ownerCeremony(editionId: number, store: AwardsStore = awardsStore()) {
   const e = (await store.editions()).find((x) => x.id === editionId);
   if (!e) throw new AwardsError("Édition inconnue.", 404);
-  const cats = (await store.categories(e.id)).filter((c) => c.status !== "draft" && c.kind !== "free");
+  const cats = (await store.categories(e.id)).filter((c) => !PRIVATE_CAT.has(c.status) && c.kind !== "free");
   const ns = (await store.nominees(cats.map((c) => c.id))).filter((n) => !n.withdrawn);
   const rs = await store.results(cats.map((c) => c.id));
   const members = await memberMap();
   const ids = new Set(ns.flatMap((n) => n.memberIds));
   return {
-    edition: { title: e.title, year: e.year, accent: e.accent, romaji: e.romaji, tagline: e.tagline },
+    edition: { slug: e.slug, title: e.title, year: e.year, accent: e.accent, romaji: e.romaji, tagline: e.tagline },
     categories: cats.map((c) => {
       const mine = ns.filter((n) => n.categoryId === c.id);
       const r = rs.find((x) => x.categoryId === c.id);
-      return { id: c.id, title: c.title, question: c.question, description: c.description, emblem: c.emblem, kind: c.kind, nominees: mine, winner: r ? { ...winnerOf(r, c, mine), published: !!r.publishedAt } : null };
+      return { id: c.id, slug: c.slug, title: c.title, question: c.question, description: c.description, emblem: c.emblem, kind: c.kind, nominees: mine, winner: r ? { ...winnerOf(r, c, mine), published: !!r.publishedAt } : null };
     }),
     members: [...members.values()].filter((m) => ids.has(m.id)).map(toPublicMember),
   };

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 // Pièces visuelles des Awards, partagées par la page publique, le studio et le mode cérémonie.
-// Aucune image propriétaire : le trophée est un dessin original (géométrie à facettes).
+// Aucune image propriétaire. Le symbole des Awards (sceau à rayons) est dans identity.tsx.
 import type { CSSProperties } from "react";
 import type { Face } from "./face";
 import type { NomineeKind } from "../../lib/awards/types";
@@ -11,33 +11,6 @@ export const NOMINEE_KIND_LABEL: Record<NomineeKind, string> = {
   member: "Membre", duo: "Duo", group: "Groupe", team: "Équipe", anime: "Anime", manga: "Manga", game: "Jeu vidéo",
   music: "Musique", event: "Événement", creation: "Création", custom: "Nommé",
 };
-
-/** Trophée original : étoile à facettes sur une colonne effilée et un socle en gradins. */
-export function Trophy({ className = "", title }: { className?: string; title?: string }) {
-  return (
-    <svg className={`aw-trophy ${className}`} viewBox="0 0 120 200" role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
-      <g className="aw-trophy-star">
-        <polygon className="f1" points="60,6 70,34 60,40" />
-        <polygon className="f2" points="60,6 50,34 60,40" />
-        <polygon className="f2" points="88,26 70,34 60,40" />
-        <polygon className="f1" points="88,26 74,48 60,40" />
-        <polygon className="f2" points="32,26 50,34 60,40" />
-        <polygon className="f1" points="32,26 46,48 60,40" />
-        <polygon className="f1" points="78,74 74,48 60,40" />
-        <polygon className="f2" points="78,74 60,58 60,40" />
-        <polygon className="f2" points="42,74 46,48 60,40" />
-        <polygon className="f1" points="42,74 60,58 60,40" />
-      </g>
-      <polygon className="f2" points="54,62 66,62 64,150 56,150" />
-      <polygon className="f1" points="60,62 66,62 64,150 60,150" />
-      <polygon className="f2" points="40,150 80,150 84,164 36,164" />
-      <polygon className="f1" points="60,150 80,150 84,164 60,164" />
-      <polygon className="f2" points="28,166 92,166 98,192 22,192" />
-      <polygon className="f1" points="60,166 92,166 98,192 60,192" />
-      <rect className="f3" x="40" y="174" width="40" height="3" />
-    </svg>
-  );
-}
 
 export function FaceImg({ m, face, className = "" }: { m: FaceData | undefined; face: Face; className?: string }) {
   const src = m ? (face === "real" ? m.real ?? m.anime : m.anime ?? m.real) : null;

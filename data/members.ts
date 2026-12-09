@@ -77,7 +77,7 @@ export const members: Member[] = [
     special: { name: "Esquive Méta", effect: "Se déplace dans le Métavers pour esquiver la prochaine attaque." }
   },
   { 
-    id: 5, name: "Roys", rank: "Monarque", birthday: "29 janvier", bio: "Ballon d'Or 2006 et 2026, actuel MVP du groupe Otaku, le Sage de la Cuisse Fang, éternellement âgé de quinze ans depuis 2021.", photo: "/photos/roys.jpg", animeChar: "/anime/roys_anime.jpg", color: "#FFD700", badge: "BALLON D'OR 2026",
+    id: 5, name: "Roys", rank: "Monarque", birthday: "29 janvier", bio: "Ballon d'Or 2006 et 2025, actuel MVP du groupe Otaku, le Sage de la Cuisse Fang, éternellement âgé de quinze ans depuis 2021.", photo: "/photos/roys.jpg", animeChar: "/anime/roys_anime.jpg", color: "#FFD700", badge: "BALLON D'OR 2025",
     stats: { force: 92, vitesse: 96, technique: 90 },
     special: { name: "Frappe d'Or", effect: "Tir fulgurant qui brise la garde ennemie." }
   },

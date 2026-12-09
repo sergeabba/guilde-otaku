@@ -98,3 +98,8 @@
   body.aa-printing .am-panel { background: #fff; border-color: #999; break-inside: avoid; }
   body.aa-printing .aa-table th, body.aa-printing .aa-table td, body.aa-printing .am-help, body.aa-printing .aa-kpis span { color: #000; }
 }
+
+/* État rapide d'une catégorie, dans la liste */
+.aa-quick { display: inline-flex; }
+.aa-quick select { min-height: 40px; max-width: 220px; }
+.aa-help { display: block; color: var(--am-dim, inherit); opacity: 0.85; margin-top: 4px; }

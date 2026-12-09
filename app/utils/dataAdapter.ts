@@ -4,6 +4,7 @@ import { supabase } from "../../lib/supabase";
 import type { SupabaseMemberRow, FighterStats, SpecialAttack } from "../types";
 import { COUNTRIES } from "../config/countries";
 import { parseMemberExtras } from "../../lib/member-extras";
+import { correctAwards, correctField } from "../../lib/historical-corrections";
 
 const countryLabelToCode = new Map(COUNTRIES.map(c => [c.label.toLowerCase(), c.code]));
 
@@ -37,6 +38,10 @@ export function invalidateMembersCache(): void {
   membersCacheTime = 0;
 }
 
+function withCorrectedAwards(id: number, x: ReturnType<typeof parseMemberExtras>) {
+  return x?.awards ? { ...x, awards: correctAwards(id, x.awards) } : x;
+}
+
 // ─── MAPPER SUPABASE → MEMBER ─────────────────────────────────────────────────
 function mapRowToMember(row: SupabaseMemberRow): Member {
   const defaultStats: FighterStats = { force: 0, vitesse: 0, technique: 0 };
@@ -47,18 +52,18 @@ function mapRowToMember(row: SupabaseMemberRow): Member {
     name:      row.name,
     rank:      row.rank as Rank,
     birthday:  row.birthday,
-    bio:       row.bio ?? "",
+    bio:       correctField(row.id, "bio", row.bio) ?? "",
     photo:     row.photo ?? "",
     animeChar: row.animechar ?? "",
     color:     row.color ?? "#c9a84c",
-    badge:     row.badge ?? undefined,
+    badge:     correctField(row.id, "badge", row.badge) ?? undefined,
     rankJP:    row.rankjp ?? undefined,
     stats:      row.stats ?? defaultStats,
     special:    row.special ?? defaultSpecial,
     photoVideo: row.photovideo ?? undefined,
     animeVideo: row.animevideo ?? undefined,
     country:    normalizeCountryCode(row.country),
-    extras:     parseMemberExtras(row.extras),
+    extras:     withCorrectedAwards(row.id, parseMemberExtras(row.extras)),
   };
 }
 

@@ -31,7 +31,15 @@ const EDITION_STATUS: { key: EditionStatus; label: string; help: string }[] = [
   { key: "results", label: "Palmarès", help: "Les lauréats publiés par le propriétaire apparaissent." },
   { key: "archived", label: "Archivée", help: "Édition passée, consultable." },
 ];
-const CAT_STATUS: Record<Category["status"], string> = { draft: "Brouillon", announced: "Annoncée", open: "Ouverte au vote", closed: "Close" };
+const CAT_STATUS: Record<Category["status"], string> = { draft: "En préparation", hidden: "Masquée", announced: "Annoncée", nominations: "Nominations annoncées", open: "Votes ouverts", closed: "Votes clôturés" };
+const CAT_HELP: Record<Category["status"], string> = {
+  draft: "Invisible du public, en cours de rédaction.",
+  hidden: "Retirée temporairement de la page publique, rien n'est perdu.",
+  announced: "Intitulé et description publics. « Nominations à venir », pas de vote.",
+  nominations: "Les nommés sont publics. « Les votes ouvriront prochainement », pas de vote.",
+  open: "Votable seulement si l'édition est au statut « Vote ouvert ». Vérifié par le serveur.",
+  closed: "Plus aucun bulletin accepté. Le lauréat reste secret jusqu'à publication.",
+};
 
 export default function AdminAwardsPage() {
   const [state, setState] = useState<AdminState | null>(null);
@@ -202,7 +210,7 @@ function Categories({ e, state, members, run, confirm }: { e: Edition; state: Ad
   return (
     <section>
       <div className="am-row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
-        <p className="am-help">Aucune catégorie officielle n&apos;est créée d&apos;office : chacune est ajoutée et validée ici. Un brouillon reste invisible du public.</p>
+        <p className="am-help">Chaque catégorie a son propre état : en préparation et masquée restent invisibles ; annoncée et nominations sont publiques sans vote. Le vote n&apos;ouvre que si la catégorie est « Votes ouverts » et l&apos;édition « Vote ouvert ».</p>
         <button className="am-btn am-btn--gold" onClick={() => open()}><Plus size={16} aria-hidden="true" /> Nouvelle catégorie</button>
       </div>
       {!cats.length && <p className="am-empty">Aucune catégorie pour cette édition.</p>}
@@ -222,6 +230,12 @@ function Categories({ e, state, members, run, confirm }: { e: Edition; state: Ad
               <div className="aa-cat-act">
                 <button className="am-btn" aria-label="Monter" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp size={16} aria-hidden="true" /></button>
                 <button className="am-btn" aria-label="Descendre" onClick={() => move(i, 1)} disabled={i === cats.length - 1}><ArrowDown size={16} aria-hidden="true" /></button>
+                <label className="aa-quick">
+                  <span className="gk-sr">État de {c.title}</span>
+                  <select className="am-input" value={c.status} onChange={(ev) => { const s = ev.target.value as Category["status"]; void run(() => adminOp("category.save", { editionId: e.id, id: c.id, status: s }), `${c.title} : ${CAT_STATUS[s]}.`); }}>
+                    {(Object.keys(CAT_STATUS) as Category["status"][]).map((s) => <option key={s} value={s} disabled={(c.status === "open" || c.status === "closed") && s !== "open" && s !== "closed"}>{CAT_STATUS[s]}</option>)}
+                  </select>
+                </label>
                 <button className="am-btn" onClick={() => open(c)}><Pencil size={16} aria-hidden="true" /> Modifier</button>
                 <button className="am-btn" onClick={() => void run(() => adminOp("category.duplicate", { editionId: e.id, id: c.id }), "Catégorie dupliquée (brouillon).")}><Copy size={16} aria-hidden="true" /> Dupliquer</button>
                 <a className="am-btn" href={`/awards#cat-${c.slug}`} target="_blank" rel="noreferrer" aria-label="Aperçu public"><ExternalLink size={16} aria-hidden="true" /></a>
@@ -308,6 +322,7 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
         </div>
         <div className="am-field"><span>Statut</span>
           <div className="am-row">{(Object.keys(CAT_STATUS) as Category["status"][]).map((s) => <Chip key={s} active={d.status === s} onClick={() => set({ status: s })}>{CAT_STATUS[s]}</Chip>)}</div>
+          <small className="aa-help">{CAT_HELP[d.status]}</small>
           {d.status === "open" && issues.length > 0 && <small className="aa-issue">Ouverture impossible : {issues.join(" ")}</small>}
         </div>
 

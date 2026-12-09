@@ -56,7 +56,7 @@ create table if not exists public.awards_categories (
   media_url   text        null check (media_url is null or media_url ~ '^(https://|/)[^\s]{1,400}$'),
   kind        text        not null default 'single' check (kind in ('single', 'multi', 'ranked', 'pair', 'yesno', 'choices', 'free')),
   config      jsonb       not null default '{}'::jsonb check (jsonb_typeof(config) = 'object'),
-  status      text        not null default 'draft' check (status in ('draft', 'announced', 'open', 'closed')),
+  status      text        not null default 'draft' check (status in ('draft', 'hidden', 'announced', 'nominations', 'open', 'closed')),
   opens_at    timestamptz null,
   closes_at   timestamptz null,
   created_at  timestamptz not null default now(),
