@@ -237,3 +237,29 @@ html:has(.pf-page) { scroll-padding-top: calc(var(--pf-head, 0px) + 72px); }
 .pf-pouvoir-sens { position: relative; z-index: 1; margin-bottom: 10px; font: 600 italic 0.95rem var(--gk-font-ui); letter-spacing: 0.04em; color: var(--gk-dim); }
 .pf-domaine { background: radial-gradient(circle at 50% 130%, color-mix(in srgb, var(--gk-accent) 30%, var(--gk-surface)) 0, var(--gk-surface) 65%); }
 @media (max-width: 480px) { .pf-mode-long { display: none; } }
+
+/* Agrandir un portrait : bouton discret dans l'angle, toute la case reste cliquable. */
+.pf-zoom { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: flex-end; padding: 8px; background: none; border: 0; cursor: zoom-in; color: #fff; }
+.pf-zoom svg { padding: 6px; width: 30px; height: 30px; background: rgba(13, 12, 16, .72); border: 2px solid #000; opacity: 0; transform: translateY(-4px); transition: opacity var(--gk-fast), transform var(--gk-fast); }
+.pf-zoom:hover svg, .pf-zoom:focus-visible svg { opacity: 1; transform: none; }
+.pf-zoom:focus-visible { outline: 3px solid var(--gk-accent); outline-offset: -3px; }
+@media (hover: none) { .pf-zoom svg { opacity: .9; transform: none; } }
+
+/* Visionneuse plein écran */
+.pz { position: fixed; inset: 0; z-index: 13000; display: flex; flex-direction: column; background: #0b0a0e; color: var(--gk-text); outline: none; animation: pz-in 240ms var(--gk-ease) both; }
+.pz[data-closing] { animation: pz-out 220ms ease-in forwards; }
+@keyframes pz-in { from { opacity: 0; } }
+@keyframes pz-out { to { opacity: 0; } }
+.pz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px max(14px, env(safe-area-inset-left)) 10px 14px; border-bottom: var(--gk-stroke) solid var(--gk-border); }
+.pz-title { margin: 0 auto 0 0; font: 800 1rem/1.2 var(--gk-font-ui); text-transform: uppercase; letter-spacing: .04em; }
+.pz-title b { color: var(--gk-accent); }
+.pz-tools { display: flex; gap: 8px; }
+.pz-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: zoom-in; user-select: none; }
+.pz-stage[data-zoomed] { cursor: grab; }
+.pz-stage img { max-width: calc(100% - 32px); max-height: calc(100% - 32px); object-fit: contain; border: var(--gk-stroke) solid #000; box-shadow: 8px 8px 0 var(--gk-accent); transition: transform 260ms var(--gk-ease); animation: pz-img 320ms var(--gk-ease) both; will-change: transform; }
+.pz-stage[data-zoomed] img { box-shadow: none; }
+.pz-stage[data-drag] img { transition: none; }
+@keyframes pz-img { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }
+.pz-hint { margin: 0; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); text-align: center; font: 600 .9rem/1.3 var(--gk-font-body); color: var(--gk-dim); }
+@media (max-width: 640px) { .pz-switch { order: 3; flex: 1 1 100%; } .pz-switch button { flex: 1; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .pz, .pz-stage img { animation: none; transition: none; } }

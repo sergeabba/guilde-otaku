@@ -11,7 +11,8 @@ import { useRouter } from "next/navigation";
 import { viewTransition, waitFor } from "../../../lib/view-transition";
 import Image from "../../components/GImage";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Cake, ChevronLeft, ChevronRight, Download, ExternalLink, Flame, IdCard, Play, Share2, Trophy, X, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, Cake, ChevronLeft, ChevronRight, Download, ExternalLink, Flame, IdCard, Maximize2, Play, Share2, Trophy, X, Zap } from "lucide-react";
+import PortraitZoom from "../../components/PortraitZoom";
 import type { Member } from "../../../data/members";
 import GuildeHeader from "../../components/GuildeHeader";
 import RomajiLabel from "../../components/RomajiLabel";
@@ -98,6 +99,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   const [downloading, setDownloading] = useState(false);
   // Studio : format de l'image téléchargée (publication 4:5, story 9:16, paysage 16:9).
   const [fmt, setFmt] = useState<"post" | "story" | "wide">("post");
+  const [zoom, setZoom] = useState<number | null>(null);
   const { notify, Toast } = useShare();
 
   const accent = rankAccents[member.rank as Rank] ?? "#c9a84c";
@@ -253,9 +255,15 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
                     />
                   )}
                   <figcaption className={p.key === "anime" ? "is-accent" : ""}>{p.label}</figcaption>
+                  {!(animated && p.video) && (
+                    <button type="button" className="pf-zoom" onClick={() => setZoom(Math.max(0, panels.findIndex((x) => x.key === p.key)))} aria-label={`Agrandir le portrait ${p.label.toLowerCase()} de ${member.name}`}>
+                      <Maximize2 size={16} aria-hidden="true" />
+                    </button>
+                  )}
                 </figure>
               ))}
             </div>
+            {zoom !== null && <PortraitZoom items={panels.map((x) => ({ key: x.key, label: x.label, src: x.src }))} start={zoom} name={member.name} accent={accent} onClose={() => setZoom(null)} />}
             {hasVideo && (
               <button type="button" className="gk-chip pf-anim" aria-pressed={animated} onClick={() => setAnimated((v) => !v)}>
                 <Play size={14} aria-hidden="true" /> <span>{animated ? "Portraits fixes" : "Portraits animés"}</span>
