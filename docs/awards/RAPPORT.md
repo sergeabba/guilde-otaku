@@ -154,5 +154,58 @@ départage (ex aequo, premières places, décision du propriétaire).
 ## 10. Direction visuelle
 
 Celle de `main`, sans changement global : Dela Gothic One pour les titres, Barlow Condensed pour
-l'interface, Barlow pour le texte, or `--gk-gold`, traits de 2,5 px et ombres dures décalées. Le
+l'interface, Barlow pour le texte, traits de 2,5 px et ombres dures décalées. Depuis l'édition 2026,
+chaque édition a son encre (voir section 12) et l'or est réservé au Ballon d'Or. Le
 mode cérémonie force le thème sombre (`tone-dark`). Aucune image propriétaire n'est dans le site.
+
+## 11. Édition 2026 : catégories, états, verrou
+
+`scripts/migrations/2026-12-09_awards_2026_categories.sql` (données seulement, idempotent, non lancé) :
+crée l'édition `awards-2026` à l'état « annoncée » et quinze catégories tirées des distinctions réelles
+des fiches (Ballon d'Or, MVP, Homme et Femme de l'année, Admin, Recruteur, Recrue, Animatrice, Duo,
+Antagoniste, Surcoté, Sous-coté, Fantôme, Départ ; Jaïze d'Or en préparation, reconduction à décider).
+Aucun nommé, aucun résultat. Tout se modifie ensuite dans le studio. À lancer après
+`2026-12-08_awards.sql`, dans l'éditeur SQL Supabase, puis les requêtes VÉRIFICATION.
+
+États d'une catégorie : en préparation et masquée (jamais publiques), annoncée (titre et description
+visibles, « Nominations à venir. »), nominations annoncées, votes ouverts, votes clôturés. Publier une
+catégorie n'ouvre pas le vote : `awards_cast_ballot` exige l'édition en vote **et** la catégorie
+ouverte ; une catégorie ouverte ou clôturée ne peut plus revenir en arrière (refus 409).
+
+## 12. Identité, Hall of Fame, cérémonie
+
+- Sceau original à seize rayons (inspiré des décorations honorifiques japonaises), monogramme GO,
+  texte circulaire de l'édition. Remplace le trophée générique partout (page, affiches, cérémonie).
+- Encres par édition : 2024 Seiji-iro (céladon), 2025 Ai-iro (indigo), 2026 Shu-iro (vermillon),
+  hors-série Nibi-iro. L'accent saisi dans l'admin reste prioritaire.
+- Hall of Fame en volumes annuels : étagère, couverture, sommaire, une page par distinction, Ballon
+  d'Or en tête ; vues par membre et par distinction ; liens vers les fiches.
+- Tenant du titre affiché sur la page : « Roys · Ballon d'Or 2025 · Tenant du titre ».
+- Cérémonie : ouverture, présentation de catégorie, nommés un par un, tension (roulement), révélation
+  (éclair, sceau tournant, portrait, plaque de la distinction), palmarès final et visuel téléchargeable
+  (`/api/awards/poster?recap=1`, lauréats publiés seulement). Son synthétisé coupé par M, musique de
+  fond facultative (fichier dont tu as les droits), réglages gardés sur l'appareil. Contrôle manuel.
+
+## 13. Roys : Ballon d'Or 2025
+
+Le code corrige l'affichage (couche `lib/historical-corrections.ts`, appliquée à la lecture, sans effet
+une fois la base corrigée). Pour corriger la base de production, après ton accord seulement :
+
+```sql
+update public.fighters set badge = 'BALLON D''OR 2025' where id = 5 and badge = 'BALLON D''OR 2026';
+update public.fighters set bio = replace(bio, 'Ballon d''Or 2006 et 2026', 'Ballon d''Or 2006 et 2025') where id = 5;
+```
+
+Ou à la main dans l'admin des membres (badge et biographie de Roys).
+
+## 14. Illustration à produire (facultative)
+
+Visuel clé de l'édition 2026, à déposer dans le champ « Affiche » de l'édition (remplace le sceau du
+bandeau). Prompt proposé :
+
+> Key visual for a community anime award ceremony, original artwork, no text, no logos, no existing
+> characters. A sixteen-ray ceremonial medal in ivory and vermilion (#d7332b) floating above a dark
+> ink stage, bold manga brush strokes, halftone screentone, diagonal speed lines, hard offset
+> shadows, Japanese order-medal inspiration, dramatic spotlight from above, confetti shaped like
+> paper slips, cinematic composition with empty space on the left for a title, 16:9, high contrast,
+> limited palette: ink black #0d0c10, ivory #f4efe4, vermilion #d7332b, a single touch of gold.
