@@ -7,6 +7,7 @@
   --aw-ivory: var(--gk-text); --aw-dim: var(--gk-dim); --aw-faint: var(--gk-faint);
   --aw-acc: #d7332b;
   --aw-gold: var(--aw-acc);
+  --gk-accent: var(--aw-acc); /* bascules et pastilles à l'encre de l'édition */
   --aw-or: #c9a84c;
   --aw-rule: var(--gk-rule);
   --aw-line: var(--gk-border);
@@ -136,7 +137,7 @@
 [data-tone="noms"] .aw-chip { color: var(--aw-ivory); border-color: var(--aw-ivory); }
 [data-tone="open"] .aw-chip { background: var(--aw-acc); color: #fff; border-color: #000; }
 [data-tone="won"] .aw-chip { background: var(--aw-or); color: #111; border-color: #000; }
-.aw-card-title { margin-top: 4px; font: 400 clamp(23px, 2.6vw, 30px)/1.02 var(--aw-grav); letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.aw-card-title { margin-top: 4px; font: 400 clamp(21px, 2.2vw, 27px)/1.02 var(--aw-grav); letter-spacing: -.01em; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; text-wrap: balance; }
 .aw-card-desc { font: 500 15px/1.5 var(--aw-body); color: var(--aw-dim); }
 .aw-card-wait { font: 800 13px/1 var(--aw-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--aw-faint); }
 .aw-card-noms { display: flex; align-items: center; gap: 0; }

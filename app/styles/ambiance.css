@@ -81,9 +81,11 @@ body.fx-ingame::before { display: none; }
   -webkit-mask-image: linear-gradient(115deg, #000 45%, transparent 55%); mask-image: linear-gradient(115deg, #000 45%, transparent 55%);
   -webkit-mask-size: 260% 100%; mask-size: 260% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
 .gk-loading-burst { position: absolute; inset: 0; border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, var(--gk-text) 0 2deg, transparent 2deg 14deg);
+  background: repeating-conic-gradient(from 0deg, var(--ld-ink, var(--gk-text)) 0 2deg, transparent 2deg 14deg);
   -webkit-mask-image: radial-gradient(circle, transparent 52%, #000 54%, #000 68%, transparent 70%); mask-image: radial-gradient(circle, transparent 52%, #000 54%, #000 68%, transparent 70%); opacity: .25; }
+.gk-loading[style] .gk-loading-burst { opacity: .55; }
 .gk-loading-text { font: 900 italic 1rem var(--gk-font-ui); letter-spacing: .3em; text-transform: uppercase; color: var(--gk-dim); }
+.gk-loading[style] .gk-loading-text { color: var(--ld-ink); }
 @media (prefers-reduced-motion: no-preference) {
   .gk-loading-mark img { animation: gk-ink-draw 1.1s cubic-bezier(.65, 0, .25, 1) .15s both, gk-ink-breathe 1.6s ease-in-out 1.3s infinite; }
   .gk-loading-burst { animation: gk-burst-spin 8s linear infinite; }

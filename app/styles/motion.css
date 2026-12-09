@@ -475,3 +475,22 @@ html[data-vt="list"]::view-transition-old(root), html[data-vt="list"]::view-tran
 /* Boucles décoratives en pause hors écran (OffscreenPause.tsx). */
 [data-offscreen], [data-offscreen] *, [data-offscreen]::before, [data-offscreen]::after,
 [data-offscreen] *::before, [data-offscreen] *::after { animation-play-state: paused !important; }
+
+/* ═══ Finitions (polish DA) : retours tactiles courts, sans coût de rendu ═══════════════
+   Seulement transform, background-size et couleur ; rien au défilement. */
+.gk-icon-btn { transition: background var(--gk-fast), color var(--gk-fast), border-color var(--gk-fast), transform var(--gk-fast) var(--gk-ease); }
+.gk-icon-btn:active { transform: translate(2px, 2px); }
+/* Bascule (Anime / Réel, Liste / Calendrier) : l'encre remplit le choix de gauche à droite. */
+html .gk-switch button {
+  background-image: linear-gradient(var(--gk-accent), var(--gk-accent)); background-repeat: no-repeat;
+  background-position: left center; background-size: 0% 100%;
+  transition: background-size 240ms var(--gk-ease), color var(--gk-fast);
+}
+html .gk-switch button[aria-pressed="true"] { background: linear-gradient(var(--gk-accent), var(--gk-accent)) left center / 100% 100% no-repeat transparent; }
+.gk-switch button:active { transform: translateY(1px); }
+@media (hover: hover) { html .gk-switch button:not([aria-pressed="true"]):hover { color: var(--gk-text); background-size: 8% 100%; } }
+/* Focus clavier : même trait partout, à la couleur de la rubrique. */
+:where(.gk-btn, .gk-icon-btn, .gk-chip, .gk-switch button):focus-visible { outline: 3px solid var(--gk-accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .gk-switch button, .gk-icon-btn { transition: none; }
+}

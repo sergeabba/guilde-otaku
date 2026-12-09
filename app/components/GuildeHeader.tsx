@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { ChevronDown, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { IconBiblio, IconFighters, IconGuilde, IconSommaire, IconTeams } from "./GuildeIcons";
 import { useTheme } from "../context/ThemeContext";
-import { NAV_GROUPS, groupOf, navEntry, type PageId } from "../config/nav";
+import { NAV_GROUPS, RUBRIC_INK, groupOf, navEntry, type PageId } from "../config/nav";
 import { lockOverlay } from "../../lib/overlay-lock";
 
 interface GuildeHeaderProps {
@@ -35,12 +35,13 @@ export function openSearch() {
 
 export default function GuildeHeader({
   activePage,
-  accentColor = "#c9a84c",
+  accentColor: accentProp,
   bgColor,
   textColor,
   tone,
   rightSlot,
 }: GuildeHeaderProps) {
+  const accentColor = accentProp ?? RUBRIC_INK[activePage] ?? "#c9a84c";
   const { isDark, toggle } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   // Rubrique courante sur <html> : le trait de pinceau sous le titre change selon la page.

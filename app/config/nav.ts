@@ -41,6 +41,22 @@ export const NAV: NavEntry[] = [
   { id: "cinema",       label: "Cinéma",        href: "/cinema",       jp: "Gekijō", blurb: "Bandes-annonces et où regarder en France." },
 ];
 
+/**
+ * Encre propre à chaque rubrique (en-tête, menu, écran de chargement) quand la page ne fixe pas
+ * la sienne. Le doré n'est plus la couleur par défaut : il reste celui des distinctions.
+ */
+export const RUBRIC_INK: Partial<Record<PageId, string>> = {
+  bibliotheque: "#3a9a7e", // jade : les pages et les verdicts
+  calendrier: "#4d9be6",   // bleu de diffusion
+  cinema: "#e0483e",       // rouge de salle
+  "bons-plans": "#3fae6a", // vert des bonnes affaires
+  "film-semaine": "#f0a030",
+  teams: "#4d7dff",
+  jeux: "#e8412c",
+  wanted: "#e2b33c",
+  awards: "#d7332b",
+};
+
 export const chapterNo = (i: number) => String(i + 1).padStart(2, "0");
 
 /** Regroupement des rubriques (en-tête et sommaire) : trois familles au lieu de onze entrées. */
