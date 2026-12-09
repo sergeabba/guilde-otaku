@@ -271,11 +271,11 @@ function cutWords(s: string, max: number): string {
  * équilibrées (identité, distinctions, bio | jaquettes en grand et musique).
  * Couleur du membre tirée de son portrait anime (ou choisie dans l'admin). Aucun lien.
  */
-export async function renderMemberCard(m: Member, origin: string): Promise<ImageResponse> {
+export async function renderMemberCard(m: Member, origin: string, face: "anime" | "real" | "both" = "both"): Promise<ImageResponse> {
   const { awards, anime: favA, manga: favM, track, trackLine } = richContent(m);
   const favs = [...favA, ...favM].slice(0, 4);
   const { accent: rankColor, romaji, country } = rankInfo(m);
-  const [fonts, display, real, anime, logo, flag, trackCover, ...covers] = await Promise.all([
+  const [fonts, display, realPic, animePic, logo, flag, trackCover, ...covers] = await Promise.all([
     loadFonts(),
     loadDisplayFont(),
     portraitData(m.photo, origin, 1080),
@@ -295,7 +295,10 @@ export async function renderMemberCard(m: Member, origin: string): Promise<Image
     } catch { return 64; }
   })() : 0;
   const custom = m.extras?.card;
-  const picked = custom?.color ?? (anime ? await dominantVivid(Buffer.from(anime.split(",")[1], "base64")) : null);
+  const picked = custom?.color ?? (animePic ? await dominantVivid(Buffer.from(animePic.split(",")[1], "base64")) : null);
+  // Choix du visage (studio de téléchargement) : un seul portrait pleine largeur si demandé et disponible.
+  const real = face === "anime" && animePic ? null : realPic;
+  const anime = face === "real" && realPic ? null : animePic;
   const color = safeHex(picked ?? rankColor);
   const motif: CardMotif = custom?.motif ?? CARD_MOTIFS[m.id % CARD_MOTIFS.length];
   const on = onAccent(color);

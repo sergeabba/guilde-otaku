@@ -41,7 +41,7 @@ const BORDER = `5px solid ${INK}`;
 const LINES = `repeating-linear-gradient(115deg, ${hexA(WHITE, 0.1)} 0px, ${hexA(WHITE, 0.1)} 3px, transparent 3px, transparent 26px)`;
 const DOTS = `radial-gradient(circle, ${INK} 1.6px, transparent 2.2px)`;
 
-export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, origin: string): Promise<ImageResponse> {
+export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, origin: string, face: "anime" | "real" | "both" = "both"): Promise<ImageResponse> {
   const accent = safeHex(rankAccents[m.rank as Rank] ?? m.color);
   const on = onAccent(accent);
   const romaji = rankRomaji[m.rank as Rank];
@@ -50,10 +50,13 @@ export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, 
   const stats = m.stats && STATS.some(([k]) => (m.stats[k] ?? 0) > 0) ? m.stats : null;
   const special = m.special?.name && !["—", "Inconnu"].includes(m.special.name) ? m.special : null;
   const award = memberAwards(m)[0];
+  // Case principale : l'anime, sauf en mode « Réel » (ou sans portrait anime) ; la photo en
+  // deuxième case seulement en mode « Les deux ».
+  const mainIsAnime = !!m.animeChar && !(face === "real" && m.photo);
   const [fonts, display, anime, real] = await Promise.all([
     loadFonts(), loadDisplayFont(),
-    portraitData(m.animeChar || m.photo, origin, 828),
-    m.animeChar && m.photo ? portraitData(m.photo, origin, 640) : Promise.resolve(null),
+    portraitData(mainIsAnime ? m.animeChar : m.photo, origin, 828),
+    face === "both" && m.animeChar && m.photo ? portraitData(m.photo, origin, 640) : Promise.resolve(null),
   ]);
 
   const bio = cutWords((m.bio || "").replace(/\s+/g, " ").trim(), 230);
@@ -84,7 +87,7 @@ export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, 
           {/* Rangée 1 : portrait anime | bio en bulle */}
           <div style={{ ...flex, gap: 14, height: 540 }}>
             <div style={{ ...panel, width: 600, backgroundImage: DOTS, backgroundSize: "9px 9px" }}>
-              {anime && <img src={anime} width={600} height={540} alt="" style={{ width: 600, height: 540, objectFit: "cover", objectPosition: objectPosition(m.animeChar ? x.animeFocus : x.photoFocus, "50% 15%") }} />}
+              {anime && <img src={anime} width={600} height={540} alt="" style={{ width: 600, height: 540, objectFit: "cover", objectPosition: objectPosition(mainIsAnime ? x.animeFocus : x.photoFocus, "50% 15%") }} />}
               <div style={{ ...flex, position: "absolute", top: 0, left: 0, background: accent, color: on, padding: "6px 16px", borderRight: BORDER, borderBottom: BORDER, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 26, letterSpacing: 2 }}>
                 {`CHAPITRE ${String(m.id).padStart(2, "0")}`}
               </div>

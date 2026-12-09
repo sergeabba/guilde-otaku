@@ -5,13 +5,15 @@ import { renderMemberCard, SHARE_CACHE } from "../../../../lib/og/member-art";
 import { renderMemberPlanche } from "../../../../lib/og/planche-art";
 import { POUVOIRS } from "../../../../data/pouvoirs";
 import { rankAccents, type Rank } from "../../../config/ranks";
+import { exportFileName, normalizeExport } from "../../../../lib/export-options";
+import { toPdf } from "../../../../lib/pdf";
 
 /**
  * Formats Story (1080 × 1920) et Paysage (1920 × 1080) : la carte (ou la planche) posée sur un
  * fond dans la DA du site (encre, trame, lame oblique à la couleur du grade, ombre dure).
  * Aucun texte ajouté : seul ce qui est sur la carte est montré.
  */
-async function framed(card: Buffer, format: "story" | "wide", accent: string): Promise<Buffer> {
+async function framed(card: Buffer, format: "story" | "wall", accent: string): Promise<Buffer> {
   const [W, H] = format === "story" ? [1080, 1920] : [1920, 1080];
   const ch = format === "story" ? 1250 : 900;
   const cw = Math.round(ch * 0.8);
@@ -29,13 +31,29 @@ async function framed(card: Buffer, format: "story" | "wide", accent: string): P
     <rect x="${x - 3}" y="${y - 3}" width="${cw + 6}" height="${ch + 6}" fill="#000"/>
   </svg>`;
   const art = await sharp(card).resize(cw, ch, { kernel: "lanczos3", fit: "fill" }).toBuffer();
-  return sharp(Buffer.from(bg)).composite([{ input: art, left: x, top: y }]).jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
+  return sharp(Buffer.from(bg)).composite([{ input: art, left: x, top: y }]).png().toBuffer();
 }
+
+/** A4 portrait à 300 ppp (2480 × 3508) : la carte centrée sur papier, ombre dure, pour l'impression. */
+async function a4Page(card: Buffer): Promise<Buffer> {
+  const W = 2480, H = 3508, cw = 1960, ch = Math.round(cw * 1.25);
+  const x = Math.round((W - cw) / 2) - 16, y = Math.round((H - ch) / 2) - 16;
+  const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <rect width="100%" height="100%" fill="#f4efe4"/>
+    <rect x="${x + 32}" y="${y + 32}" width="${cw}" height="${ch}" fill="#0d0c10"/>
+  </svg>`;
+  const art = await sharp(card).resize(cw, ch, { kernel: "lanczos3", fit: "fill" }).sharpen({ sigma: 0.6 }).toBuffer();
+  return sharp(Buffer.from(bg)).composite([{ input: art, left: x, top: y }]).png().toBuffer();
+}
+
+const jpeg = (img: Buffer) => sharp(img).flatten({ background: "#ffffff" }).jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
 
 // Carte Otaku téléchargeable : /api/card/member?id=14&v=<version>[&style=planche][&hd=1][&download=1]
 // style=planche : la fiche en planche de manga (cases, bulle, bankai, territoire).
-// hd=1 : version 2K (2160 × 2700, JPEG haute qualité : léger, donc rapide à enregistrer sur iPhone).
-// format=story|wide : 1080 × 1920 ou 1920 × 1080 (voir framed()).
+// hd=1 : version 2K (2160 × 2700) de la publication.
+// format=story|wall|a4 : 1080 × 1920, 1920 × 1080 (« wide » accepté) ou A4 300 ppp.
+// face=anime|real : un seul portrait (par défaut : les deux quand ils existent).
+// type=png|pdf : PNG, ou PDF (A4 seulement) ; JPEG par défaut.
 export async function GET(req: NextRequest) {
   const { searchParams, origin } = new URL(req.url);
   const id = parseMemberId(searchParams.get("id"));
@@ -44,27 +62,32 @@ export async function GET(req: NextRequest) {
   try {
     const found = await getPublicMember(id);
     if (!found) return new Response("Membre introuvable", { status: 404 });
-    const planche = searchParams.get("style") === "planche";
-    let img: Response = planche
-      ? await renderMemberPlanche(found.member, POUVOIRS[found.member.id] ?? null, origin)
-      : await renderMemberCard(found.member, origin);
-    const format = searchParams.get("format");
-    if (format === "story" || format === "wide") {
-      const accent = rankAccents[found.member.rank as Rank] ?? "#c9a84c";
-      const out = await framed(Buffer.from(await img.arrayBuffer()), format, accent);
-      img = new Response(new Uint8Array(out), { headers: { "Content-Type": "image/jpeg" } });
-    }
-    // hd=1 : carte agrandie en 2K (2160 × 2700), Lanczos + légère accentuation de la netteté.
-    if (searchParams.get("hd") === "1" && format !== "story" && format !== "wide") {
-      const big = await sharp(Buffer.from(await img.arrayBuffer())).resize(2160, 2700, { kernel: "lanczos3" }).sharpen({ sigma: 0.7 }).jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
-      img = new Response(new Uint8Array(big), { headers: { "Content-Type": "image/jpeg" } });
-    }
-    img.headers.set("Cache-Control", SHARE_CACHE);
+    const m = found.member;
+    const o = normalizeExport({
+      kind: searchParams.get("style") === "planche" ? "planche" : "carte",
+      format: searchParams.get("format"), face: searchParams.get("face"), type: searchParams.get("type"),
+    }, { anime: !!m.animeChar, real: !!m.photo });
+    const art = o.kind === "planche"
+      ? await renderMemberPlanche(m, POUVOIRS[m.id] ?? null, origin, o.face)
+      : await renderMemberCard(m, origin, o.face);
+    let png: Buffer = Buffer.from(await art.arrayBuffer());
+    const accent = rankAccents[m.rank as Rank] ?? "#c9a84c";
+    if (o.format === "story" || o.format === "wall") png = await framed(png, o.format, accent);
+    else if (o.format === "a4") png = await a4Page(png);
+    // hd=1 : publication agrandie en 2K (2160 × 2700), Lanczos + légère accentuation de la netteté.
+    else if (searchParams.get("hd") === "1") png = await sharp(png).resize(2160, 2700, { kernel: "lanczos3" }).sharpen({ sigma: 0.7 }).png().toBuffer();
+
+    // Publication sans option : réponse d'origine (PNG), adresses de partage inchangées.
+    const plain = o.format === "post" && o.face === "both" && !searchParams.get("type") && searchParams.get("hd") !== "1";
+    const body = o.type === "pdf" ? await toPdf([png], `${m.name} · Guilde Otaku`)
+      : o.type === "png" || plain ? png : await jpeg(png);
+    const type = o.type === "pdf" ? "application/pdf" : o.type === "png" || plain ? "image/png" : "image/jpeg";
+    const headers: Record<string, string> = { "Content-Type": type, "Cache-Control": SHARE_CACHE };
     if (searchParams.get("download") === "1") {
-      const slug = found.member.name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `membre-${id}`;
-      img.headers.set("Content-Disposition", `attachment; filename="${planche ? "planche" : "carte"}-otaku-${slug}${format === "story" || format === "wide" ? `-${format}` : ""}.${searchParams.get("hd") === "1" || format === "story" || format === "wide" ? "jpg" : "png"}"`);
+      const slug = m.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `membre-${id}`;
+      headers["Content-Disposition"] = `attachment; filename="${exportFileName(slug, { ...o, type: plain ? "png" : o.type })}"`;
     }
-    return img;
+    return new Response(new Uint8Array(body), { headers });
   } catch (err) {
     console.error("[card/member]", err);
     return new Response("Carte indisponible", { status: 500 });

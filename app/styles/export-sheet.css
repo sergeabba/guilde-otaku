@@ -1,0 +1,27 @@
+/* Studio de téléchargement (ExportSheet) : s'appuie sur .sh-back / .sh-sheet (shonen.css). */
+.ex-sheet { width: min(760px, 100%); }
+@media (min-width: 760px) {
+  .ex-sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: start; column-gap: 20px; }
+  .ex-sheet > .sh-head, .ex-sheet > .sh-note { grid-column: 1 / -1; }
+  .ex-sheet > .ex-preview { grid-row: 2 / span 2; }
+  .ex-sheet > .ex-go { align-self: end; }
+}
+.ex-preview { display: grid; place-items: center; background: var(--gk-surface-2); border: 2px solid var(--gk-rule); padding: 10px; aspect-ratio: 4 / 5; }
+.ex-preview--story { aspect-ratio: 9 / 16; }
+.ex-preview--wall { aspect-ratio: 16 / 9; }
+.ex-preview--a4 { aspect-ratio: 210 / 297; }
+.ex-preview img { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; box-shadow: 5px 5px 0 var(--gk-ink); }
+@media (max-width: 759px) {
+  .ex-preview { aspect-ratio: auto; height: 38dvh; }
+  .ex-preview img { max-height: calc(38dvh - 24px); }
+}
+@media (min-width: 760px) { .ex-preview img { max-height: min(62dvh, 560px); } }
+.ex-skel { width: 60%; height: 80%; }
+.ex-controls { display: grid; gap: 12px; }
+.ex-row { display: grid; gap: 6px; }
+.ex-label { font: 800 0.78rem/1 var(--gk-font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gk-dim); }
+.ex-switch { display: flex; flex-wrap: wrap; }
+.ex-switch button { flex: 1 1 0; min-height: 44px; justify-content: center; flex-direction: column; gap: 2px; line-height: 1.05; }
+.ex-switch button small { font: 600 0.68rem/1 var(--gk-font-ui); letter-spacing: 0.04em; opacity: 0.7; text-transform: none; font-style: normal; }
+.ex-go { width: 100%; justify-content: center; }
+.ex-switch--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
