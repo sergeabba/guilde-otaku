@@ -1,0 +1,7 @@
+/* Liens de la Guilde (admin) : complète admin-accueil.css (formulaire, cases, aperçu). */
+.rl-faces { display: flex; }
+.rl-faces .lk-face + .lk-face { margin-left: -12px; }
+.rl-pick { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rl-pick select { flex: 1; min-width: 0; }
+.rl-moment { display: grid; grid-template-columns: minmax(0, 1fr) 92px 48px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.rl-preview { min-height: 0; padding: 16px; border: 1px solid var(--am-line); border-radius: 12px; pointer-events: none; }

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import MemberProfileClient, { type ProfileNeighbor } from "./MemberProfileClient";
-import { getPublicMember, parseMemberId } from "../../../lib/members-server";
+import { getPublicMember, getPublicMembers, parseMemberId } from "../../../lib/members-server";
+import { memberLinks } from "../../../lib/liens";
 import { memberCardUrl, memberOgUrl, memberProfilePath } from "../../../lib/share";
 import { DOSSIER_BASH_DATA, normalizeDossierBashKey } from "../../../lib/dossier-bash";
 import { workKey, type FavoriteWork } from "../../../lib/member-extras";
@@ -81,7 +82,10 @@ export default async function MemberPage({ params, searchParams }: Props) {
   if (!found) notFound();
 
   const { member, prev, next } = found;
-  const backdrop = await tinyImage(member.animeChar || member.photo);
+  const [backdrop, links] = await Promise.all([
+    tinyImage(member.animeChar || member.photo),
+    getPublicMembers().then((all) => memberLinks(member.id, all)).catch(() => null),
+  ]);
   const works = [...(member.extras?.favoriteAnime ?? []), ...(member.extras?.favoriteManga ?? [])];
 
   return (
@@ -94,6 +98,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
       pouvoirs={POUVOIRS[member.id] ?? null}
       initialMode={planche ? "planche" : "fiche"}
       backdrop={backdrop}
+      links={links}
     />
   );
 }

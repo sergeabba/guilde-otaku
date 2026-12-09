@@ -25,6 +25,8 @@ import { onColor } from "../../utils/color";
 import { useShare } from "../../hooks/useShare";
 import { featuredWorks, memberAwards, objectPosition, workKey, workSubtitle, workTitle, type FavoriteWork } from "../../../lib/member-extras";
 import MemberAwards from "../../components/MemberAwards";
+import MemberLinks from "../../liens/MemberLinks";
+import type { MemberLinksData } from "../../../lib/liens";
 import MemberMusic from "../../components/MemberMusic";
 import TrailerEmbed from "../../components/works/TrailerEmbed";
 import { trailerLangLabel } from "../../../lib/works/favorite";
@@ -47,8 +49,10 @@ type View = "duo" | "real" | "anime";
 
 const STAT_LABELS: [keyof Member["stats"], string][] = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]];
 
-export default function MemberProfileClient({ member, prev, next, cardUrl, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null }: {
+export default function MemberProfileClient({ member, prev, next, cardUrl, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, links = null }: {
   member: Member;
+  /** Liens publiés et affinités culturelles (lib/liens.ts) */
+  links?: MemberLinksData | null;
   /** Miniature floue du portrait (lib/tiny-image.ts), agrandie en fond de page. */
   backdrop?: string | null;
   /** Bankai et extension du territoire (data/pouvoirs.ts) */
@@ -174,11 +178,13 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   const shown = view === "duo" || panels.length < 2 ? panels : panels.filter((p) => p.key === view);
 
   // Sommaire : seulement les rubriques présentes, numérotées dans l'ordre.
+  const hasLinks = !!links && (links.bonds.length > 0 || links.affinities.length > 0);
   const sections = [
     awards.length > 0 && { id: "pf-palmares", label: "Palmarès" },
     (stats || special) && { id: "pf-combat", label: "Combat" },
     pouvoirs && { id: "pf-pouvoirs", label: "Pouvoirs" },
     { id: "pf-univers", label: "Univers" },
+    hasLinks && { id: "pf-liens", label: "Liens" },
     music.length > 0 && { id: "pf-musique", label: "Musique" },
   ].filter(Boolean).map((t, i) => ({ ...(t as { id: string; label: string }), n: String(i + 1).padStart(2, "0") }));
   const num = (id: string) => sections.find((t) => t.id === id)?.n ?? "";
@@ -400,6 +406,13 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
           <TrailerReel works={anime} name={member.name.split(" ")[0]} />
           <Favorites title="Suki na manga" fr="Mangas préférés" works={manga} onOpen={openWorkFrom} />
         </section>
+
+        {hasLinks && links && (
+          <section id="pf-liens" className="pf-section" aria-labelledby="pf-liens-title" data-gk-motion="">
+            <SectionHead n={num("pf-liens")} id="pf-liens-title" romaji="Kizuna" fr="Ses liens" />
+            <MemberLinks id={member.id} data={links} />
+          </section>
+        )}
 
         {music.length > 0 && (
           <section id="pf-musique" className="pf-section pf-music-sec" aria-labelledby="pf-music-title" data-gk-motion="">

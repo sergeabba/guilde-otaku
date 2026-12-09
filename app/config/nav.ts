@@ -5,6 +5,7 @@ export type PageId =
   | "birthdays"
   | "wanted"
   | "teams"
+  | "liens"
   | "awards"
   | "fighters"
   | "film-semaine"
@@ -29,6 +30,7 @@ export const NAV: NavEntry[] = [
   { id: "membres",      label: "Membres",       href: "/",             jp: "Nakama",   blurb: "L'annuaire de la Guilde, grade par grade." },
   { id: "birthdays",    label: "Anniversaires", href: "/birthdays",    jp: "Tanjōbi", blurb: "Qui souffle ses bougies, et dans combien de jours." },
   { id: "teams",        label: "Teams",         href: "/teams",        jp: "Chīmu",   blurb: "Les cinq de basket et les onze de foot de la Guilde." },
+  { id: "liens",        label: "Liens",         href: "/liens",        jp: "Kizuna",   blurb: "Duos, rivalités, mentors et affinités de la Guilde." },
   { id: "awards",       label: "Awards",        href: "/awards",       jp: "Hyōshō", blurb: "La cérémonie des Awards de la Guilde et son Hall of Fame." },
   { id: "wanted",       label: "Wanted",        href: "/wanted",       jp: "Tehaisho", blurb: "Les avis de recherche et leurs primes." },
   { id: "fighters",     label: "Fighters",      href: "/fighters",     jp: "Tōshi",   blurb: "Choisis ton combattant, lance le duel." },
@@ -52,6 +54,7 @@ export const RUBRIC_INK: Partial<Record<PageId, string>> = {
   "bons-plans": "#3fae6a", // vert des bonnes affaires
   "film-semaine": "#f0a030",
   teams: "#4d7dff",
+  liens: "#e9a23b",   // ambre des liens
   jeux: "#e8412c",
   wanted: "#e2b33c",
   awards: "#d7332b",
@@ -62,7 +65,7 @@ export const chapterNo = (i: number) => String(i + 1).padStart(2, "0");
 /** Regroupement des rubriques (en-tête et sommaire) : trois familles au lieu de onze entrées. */
 export interface NavGroup { id: string; label: string; jp: string; items: PageId[] }
 export const NAV_GROUPS: NavGroup[] = [
-  { id: "guilde", label: "La Guilde", jp: "Nakama", items: ["membres", "teams", "awards", "birthdays", "fighters", "jeux", "wanted"] },
+  { id: "guilde", label: "La Guilde", jp: "Nakama", items: ["membres", "teams", "liens", "awards", "birthdays", "fighters", "jeux", "wanted"] },
   { id: "culture", label: "Animes & films", jp: "Bunka", items: ["bibliotheque", "calendrier", "cinema", "film-semaine"] },
   { id: "bonus", label: "Bonus", jp: "Omake", items: ["atelier", "bons-plans"] },
 ];

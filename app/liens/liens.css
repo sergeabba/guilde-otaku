@@ -1,0 +1,88 @@
+/* Les liens de la Guilde (/liens) et pièces partagées (fiche, admin). */
+.lk { padding-bottom: clamp(56px, 8vw, 112px); }
+.lk-head { padding-top: clamp(28px, 5vw, 64px); }
+.lk-title { margin: 6px 0 0; font-size: clamp(48px, 9vw, 112px); line-height: .9; }
+.lk-lede { max-width: 62ch; margin: 16px 0 0; font: 500 clamp(16px, 1.9vw, 19px)/1.55 var(--gk-font-body); color: var(--gk-dim); }
+.lk-toc { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.lk-toc a { display: inline-flex; align-items: center; min-height: 48px; padding: 6px 14px; border: 2px solid var(--gk-border); background: var(--gk-surface); color: var(--gk-text); text-decoration: none;
+  transition: transform var(--gk-fast) var(--gk-ease), border-color var(--gk-fast) var(--gk-ease); }
+.lk-toc a:hover { transform: translateY(-2px); border-color: #e9a23b; }
+.lk-toc a:focus-visible { outline: 3px solid #e9a23b; outline-offset: 3px; }
+
+.lk-sec { padding-top: clamp(40px, 6vw, 80px); scroll-margin-top: 90px; }
+.lk-sec-head { display: grid; gap: 6px; margin-bottom: 18px; }
+.lk-sec-head h2 { margin: 0; }
+.lk-sec-head p { margin: 0; max-width: 64ch; color: var(--gk-dim); font: 500 16px/1.5 var(--gk-font-body); }
+.lk-empty { margin: 0; padding: 18px; border: 2px dashed var(--gk-border); color: var(--gk-dim); font: 500 16px/1.5 var(--gk-font-body); }
+
+/* Portraits */
+.lk-face { --acc: #c9a84c; position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden; background: var(--acc); border: 2px solid #000; color: #000; }
+.lk-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lk-face b { font: 400 1.2em/1 var(--gk-font-display); }
+.lk-face--sm { width: 44px; height: 44px; }
+.lk-face--md { width: 64px; height: 64px; }
+.lk-face--lg { width: clamp(92px, 12vw, 128px); aspect-ratio: 4 / 5; box-shadow: 5px 5px 0 var(--acc); }
+.lk-face.is-empty { background: var(--gk-surface-2); border-style: dashed; }
+
+/* Kizuna : carte de lien */
+.lk-bonds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 22px; }
+.lk-bond { --k: #e9a23b; display: grid; gap: 14px; padding: 18px; border: var(--gk-stroke) solid #000; background: var(--gk-surface); box-shadow: 7px 7px 0 var(--k); }
+.lk-pair { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 14px 0 6px; background: repeating-linear-gradient(-55deg, transparent 0 9px, color-mix(in srgb, var(--k) 16%, transparent) 9px 11px); border-bottom: 2px solid #000; margin: -18px -18px 0; }
+.lk-pair .lk-face:first-child { transform: rotate(-3deg); }
+.lk-pair .lk-face:last-child { transform: rotate(3deg); }
+.lk-knot { display: grid; place-items: center; width: 52px; color: var(--k); filter: drop-shadow(2px 2px 0 #000); }
+.lk-bond-body { display: grid; gap: 8px; }
+.lk-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--k); }
+.lk-kind .gk-romaji-ja { color: var(--k); }
+.lk-kind-tag { font: 900 italic 15px/1 var(--gk-font-ui); letter-spacing: .08em; text-transform: uppercase; }
+.lk-level { padding: 3px 8px; border: 2px solid var(--k); font: 800 12px/1 var(--gk-font-ui); letter-spacing: .1em; text-transform: uppercase; }
+.lk-bond-title { margin: 0; font: 400 clamp(22px, 2.6vw, 28px)/1.05 var(--gk-font-display); }
+.lk-names { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0; }
+.lk-who { display: inline-grid; color: var(--gk-text); text-decoration: none; }
+a.lk-who b { border-bottom: 2px solid var(--k); }
+a.lk-who:hover b { color: var(--k); }
+.lk-who b { font: 800 17px/1.2 var(--gk-font-ui); text-transform: uppercase; letter-spacing: .04em; }
+.lk-who small { font: 700 12px/1.2 var(--gk-font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--gk-dim); }
+.lk-desc { margin: 0; font: 500 16px/1.55 var(--gk-font-body); }
+.lk-illu { width: 100%; max-height: 260px; object-fit: cover; border: 2px solid #000; }
+.lk-moments { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; border-left: 3px solid var(--k); padding-left: 12px; }
+.lk-moments li { display: flex; gap: 10px; font: 500 15px/1.4 var(--gk-font-body); }
+.lk-moments time { flex: none; font: 800 14px/1.4 var(--gk-font-ui); color: var(--k); }
+
+/* Kyōmei : affinités */
+.lk-filter { display: grid; gap: 6px; max-width: 360px; margin-bottom: 16px; }
+.lk-filter span { font: 800 12px/1 var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gk-dim); }
+.lk-filter select { min-height: 48px; }
+.lk-affs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.lk-aff { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 2px solid var(--gk-border); background: var(--gk-surface); }
+.lk-aff-faces { display: flex; flex: none; }
+.lk-aff-faces .lk-face + .lk-face { margin-left: -12px; }
+.lk-aff-text { display: grid; gap: 4px; min-width: 0; }
+.lk-aff-text b { font: 800 16px/1.2 var(--gk-font-ui); text-transform: uppercase; letter-spacing: .03em; }
+.lk-aff-text small { font: 700 12px/1 var(--gk-font-ui); letter-spacing: .12em; text-transform: uppercase; color: #e9a23b; }
+.lk-works { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.lk-works em { padding: 3px 7px; border: 1px solid var(--gk-border); font: 600 13px/1.25 var(--gk-font-body); font-style: normal; }
+
+/* Nakama : équipes et distinctions */
+.lk-groups { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.lk-group { --k: #4d7dff; display: grid; gap: 6px; height: 100%; padding: 14px; border: 2px solid #000; background: var(--gk-surface); color: var(--gk-text); text-decoration: none; box-shadow: 5px 5px 0 var(--k);
+  transition: transform var(--gk-fast) var(--gk-ease), box-shadow var(--gk-fast) var(--gk-ease); }
+li[style] > .lk-group { --k: inherit; }
+.lk-group:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--k); }
+.lk-group:focus-visible { outline: 3px solid var(--k); outline-offset: 3px; }
+.lk-group small { font: 800 12px/1 var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gk-dim); }
+.lk-group b { font: 400 22px/1.05 var(--gk-font-display); }
+.lk-faces { display: flex; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.lk-faces .lk-face { margin-right: -8px; }
+.lk-more { margin-left: 14px; font: 800 14px/1 var(--gk-font-ui); color: var(--gk-dim); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-toc a, .lk-group { transition: none; }
+}
+
+/* Bloc de la fiche */
+.lk-member { display: grid; gap: 22px; }
+.lk-member-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin: 0 0 12px; font: 900 italic 18px/1.2 var(--gk-font-ui); letter-spacing: .06em; text-transform: uppercase; }
+.lk-member-sub small { font: 700 12px/1 var(--gk-font-ui); letter-spacing: .12em; color: var(--gk-dim); font-style: normal; }
+.lk-member-more { justify-self: start; }
+.lk-filter select { padding: 0 12px; }
