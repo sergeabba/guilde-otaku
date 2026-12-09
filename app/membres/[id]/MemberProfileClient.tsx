@@ -96,6 +96,8 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
     viewTransition({ kind: "swap", from: panelNames(), update: () => flushSync(() => setView(v)), to: panelNames });
   };
   const [downloading, setDownloading] = useState(false);
+  // Studio : format de l'image téléchargée (publication 4:5, story 9:16, paysage 16:9).
+  const [fmt, setFmt] = useState<"post" | "story" | "wide">("post");
   const { notify, Toast } = useShare();
 
   const accent = rankAccents[member.rank as Rank] ?? "#c9a84c";
@@ -132,7 +134,8 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   const cardJob = useRef<{ url: string; job: Promise<Blob> } | null>(null);
   const cardIo = useRef<IntersectionObserver | null>(null);
   // Carte classique ou planche de manga, selon le style affiché.
-  const activeCard = mode === "planche" ? memberPlancheUrl(member, pouvoirs) : cardUrl;
+  const baseCard = mode === "planche" ? memberPlancheUrl(member, pouvoirs) : cardUrl;
+  const activeCard = fmt === "post" ? baseCard : `${baseCard}${baseCard.includes("?") ? "&" : "?"}format=${fmt}`;
   const startCard = useCallback(() => {
     // Une carte par adresse : passer au membre suivant (ou à la planche) prépare la sienne.
     if (cardJob.current?.url !== activeCard) {
@@ -153,7 +156,7 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
   const downloadCard = async () => {
     setDownloading(true);
     try {
-      const r = await saveImage(await startCard(), `${mode === "planche" ? "planche" : "carte"}-otaku-${fileSlug(member.name)}.jpg`);
+      const r = await saveImage(await startCard(), `${mode === "planche" ? "planche" : "carte"}-otaku-${fileSlug(member.name)}${fmt === "post" ? "" : `-${fmt}`}.jpg`);
       if (r !== "cancelled") notify(saveMessage(r, mode === "planche" ? "Planche" : "Carte"));
     } catch {
       notify("La carte n'a pas pu être générée. Réessaie.");
@@ -208,6 +211,11 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
             <h1 className="gk-sr">{member.name}, planche de manga</h1>
             <MemberPlanche member={member} pouvoirs={pouvoirs} next={next} />
             <div className="pf-cta pl-cta">
+              <div className="gk-switch pf-fmt" role="group" aria-label="Format de l'image">
+                {([["post", "Publication"], ["story", "Story"], ["wide", "Paysage"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" aria-pressed={fmt === k} onClick={() => setFmt(k)}>{l}</button>
+                ))}
+              </div>
               <button ref={cardBtn} type="button" className="gk-btn" onClick={downloadCard} aria-busy={downloading}>
                 <Download size={17} aria-hidden="true" /> {downloading ? "Préparation…" : "Télécharger la planche"}
               </button>
@@ -297,6 +305,11 @@ export default function MemberProfileClient({ member, prev, next, cardUrl, chron
             {member.bio && <p className="pf-bio">{member.bio}</p>}
 
             <div className="pf-cta">
+              <div className="gk-switch pf-fmt" role="group" aria-label="Format de l'image">
+                {([["post", "Publication"], ["story", "Story"], ["wide", "Paysage"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" aria-pressed={fmt === k} onClick={() => setFmt(k)}>{l}</button>
+                ))}
+              </div>
               <button ref={cardBtn} type="button" className="gk-btn" onClick={downloadCard} aria-busy={downloading}>
                 <Download size={17} aria-hidden="true" /> {downloading ? "Préparation…" : "Télécharger sa carte"}
               </button>
