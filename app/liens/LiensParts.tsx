@@ -8,6 +8,7 @@ import RomajiLabel from "../components/RomajiLabel";
 import type { LinkMember } from "../../lib/liens-view";
 import { KIND_INFO, kindLabel, roleOf, type MemberRelation } from "../../lib/relations-logic";
 import { REASON_LABEL, type Reason, type ReasonKind } from "../../lib/affinity";
+import { rankRomaji } from "../config/ranks";
 
 export function LinkFaceImg({ m, size = "md" }: { m: LinkMember | undefined; size?: "sm" | "md" | "lg" }) {
   const face = useFace();
@@ -100,6 +101,45 @@ export function AffinityCard({ a, b, reasons, from }: { a: LinkMember | undefine
         <p className="lk-acard-count">{reasons.length} point{reasons.length > 1 ? "s" : ""} commun{reasons.length > 1 ? "s" : ""}</p>
         <ReasonList reasons={reasons} />
       </div>
+    </li>
+  );
+}
+
+/** Portrait vertical d'un membre (portrait anime ou réel selon la préférence, l'autre en médaillon). */
+export function LinkPortrait({ m, priority = false }: { m: LinkMember; priority?: boolean }) {
+  const face = useFace();
+  const { pic, isReal } = mainFace(face, m.anime, m.real);
+  const inset = insetFace(face, isReal, m.real);
+  return (
+    <span className={`lk-portrait${inset ? " gk-face-host" : ""}`}>
+      {pic ? <img src={pic.src} alt="" loading={priority ? "eager" : "lazy"} decoding="async" style={{ objectPosition: pic.pos }} /> : <b aria-hidden="true">{m.name.slice(0, 1)}</b>}
+      {inset && <span className="gk-face-inset" aria-hidden="true"><img src={inset.src} alt="" loading="lazy" decoding="async" style={{ objectPosition: inset.pos }} /></span>}
+    </span>
+  );
+}
+
+/**
+ * Carte d'un personnage d'un univers : portrait, nom du personnage, membre qui l'incarne, grade,
+ * et, vue depuis une fiche, les raisons communes avec ce membre. Toute la carte mène à la fiche.
+ */
+export function CharacterCard({ m, reasons, index = 0 }: { m: LinkMember; reasons?: Reason[]; index?: number }) {
+  // La raison « même univers » est déjà dite par le bloc : on garde les autres, sinon la saga.
+  const extra = (reasons ?? []).filter((r) => r.kind !== "univers");
+  return (
+    <li className="lk-char" style={{ "--acc": m.accent, "--i": index } as CSSProperties}>
+      <Link href={`/membres/${m.id}`} className="lk-char-link">
+        <LinkPortrait m={m} />
+        <span className="lk-char-body">
+          <span className="lk-char-name">{m.character ?? m.name}</span>
+          {m.character && <span className="lk-char-by">par <b>{m.name}</b></span>}
+          <span className="lk-char-rank"><i aria-hidden="true" />{m.rank}<small>{rankRomaji[m.rank as keyof typeof rankRomaji] ?? ""}</small></span>
+        </span>
+      </Link>
+      {reasons && (
+        extra.length
+          ? <ReasonList reasons={extra} />
+          : <p className="lk-char-same">Même univers, aucun autre point commun relevé pour l&apos;instant.</p>
+      )}
     </li>
   );
 }

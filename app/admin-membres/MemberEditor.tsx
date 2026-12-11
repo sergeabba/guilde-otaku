@@ -10,7 +10,7 @@ import { CARD_MOTIFS, CARD_MOTIF_LABEL, EXTRAS_KEYS, hasJapanese, memberAwards, 
 import type { SupabaseMemberRow } from "../types";
 import PortraitPanel from "./PortraitPanel";
 import WorkSearch from "../components/works/WorkSearch";
-import { portraitSeries } from "../../lib/series-logo";
+import { portraitSeries, portraitCharacter } from "../../lib/series-logo";
 import UniverseEditor from "./UniverseEditor";
 import AwardsEditor, { awardsIssue, type AwardPeer } from "./AwardsEditor";
 import { useConfirm } from "../admin-ui/ui";
@@ -332,6 +332,15 @@ export default function MemberEditor({ member, extrasSupported, onClose, onSaved
                         {chosen && <button type="button" className="am-btn" onClick={() => patchExtras({ animeSeries: undefined })}>Retirer</button>}
                       </div>
                     ) : <p className="am-intro" style={{ margin: 0 }}>Aucune série pour l&apos;instant.</p>}
+                    {shown && (
+                      <label className="am-field">
+                        <span>Personnage incarné</span>
+                        <input className="am-input" maxLength={80} placeholder={portraitCharacter({ id: row.id }) ?? "Nom du personnage du portrait"}
+                          value={chosen?.character ?? ""}
+                          onChange={(e) => patchExtras({ animeSeries: { title: shown.title, tmdb: shown.tmdb, ...(e.target.value ? { character: e.target.value } : {}) } })} />
+                        <small className="am-hint">Affiché sur la fiche et sur la page Liens, à côté des autres membres du même univers. Vide : nom proposé automatiquement.</small>
+                      </label>
+                    )}
                     <WorkSearch kind="ANIME" pickLabel="Choisir cette série" onPick={(w) => { if (/^(tv|movie):\d+$/.test(w.sourceId)) patchExtras({ animeSeries: { title: (w.titleFr || w.title).slice(0, 120), tmdb: w.sourceId } }); }} />
                   </fieldset>
                 );

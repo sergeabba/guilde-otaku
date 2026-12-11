@@ -9,6 +9,7 @@ import FaceToggle from "../components/FaceToggle";
 import { SPORT_LABEL, type Sport } from "../../lib/teams-logic";
 import type { LiensData, LinkMember } from "../../lib/liens-view";
 import { AffinityCard, BondCard, LinkFaceImg } from "./LiensParts";
+import UniverseExplorer from "./UniverseExplorer";
 import { REASON_FAMILY } from "../../lib/affinity";
 import "./liens.css";
 
@@ -20,7 +21,8 @@ export default function LiensClient({ data }: { data: LiensData }) {
   const sorted = useMemo(() => [...data.members].sort((a, b) => a.name.localeCompare(b.name, "fr")), [data.members]);
   // Sans filtre : les paires qui partagent le plus d'œuvres ; avec un membre : toutes ses affinités.
   // Kyōmei seulement (les points communs d'équipe et de distinction sont dans Nakama).
-  const kyomei = useMemo(() => data.affinities.filter((x) => x.reasons.some((r) => REASON_FAMILY[r.kind] === "kyomei")), [data.affinities]);
+  // Les paires réunies seulement par l'univers sont déjà dans « Par univers » : ici, les goûts partagés.
+  const kyomei = useMemo(() => data.affinities.filter((x) => x.reasons.some((r) => REASON_FAMILY[r.kind] === "kyomei" && r.kind !== "univers" && r.kind !== "saga")), [data.affinities]);
   const affinities = useMemo(() => (who ? kyomei.filter((x) => x.a === who || x.b === who) : kyomei.slice(0, TOP_PAIRS)), [kyomei, who]);
   const withAff = useMemo(() => new Set(kyomei.flatMap((x) => [x.a, x.b])), [kyomei]);
 
@@ -34,6 +36,7 @@ export default function LiensClient({ data }: { data: LiensData }) {
           <p className="lk-lede">Ce qui relie les membres de la Guilde, en trois familles qui ne se mélangent pas : les liens déclarés par les intéressés, les goûts réellement partagés, et la vie d&apos;équipe.</p>
           <nav className="lk-toc" aria-label="Familles de liens">
             <a href="#kizuna"><RomajiLabel romaji="Kizuna" fr="Liens personnels" /></a>
+            <a href="#univers"><RomajiLabel romaji="Sekai" fr="Par univers" /></a>
             <a href="#kyomei"><RomajiLabel romaji="Kyōmei" fr="Affinités culturelles" /></a>
             <a href="#nakama"><RomajiLabel romaji="Nakama" fr="Vie de communauté" /></a>
           </nav>
@@ -52,25 +55,13 @@ export default function LiensClient({ data }: { data: LiensData }) {
           )}
         </section>
 
+        {data.universes.length > 0 && <UniverseExplorer universes={data.universes} byId={byId} affinities={data.affinities} />}
+
         <section id="kyomei" className="gk-wrap lk-sec" aria-labelledby="lk-kyomei-title">
           <div className="lk-sec-head">
             <h2 id="lk-kyomei-title" className="gk-display gk-h3">Affinités culturelles</h2>
-            <p>Tirées des fiches : l&apos;univers du personnage incarné, les animes et mangas favoris, les musiques. Chaque carte réunit toutes les raisons qui rapprochent deux membres ; l&apos;anime associé au grade n&apos;entre jamais dans le calcul.</p>
+            <p>Les goûts réellement partagés, tirés des fiches : animes et mangas favoris, musiques. Chaque carte réunit toutes les raisons qui rapprochent deux membres, univers compris ; l&apos;anime associé au grade n&apos;entre jamais dans le calcul.</p>
           </div>
-          {data.universes.length > 0 && (
-            <>
-              <h3 className="lk-member-sub">Même univers <small>personnages issus de la même œuvre</small></h3>
-              <ul className="lk-universes">
-                {data.universes.map((g) => (
-                  <li key={g.id}>
-                    {g.logo ? <img className="lk-universes-logo" src={g.logo.src} alt={g.label} width={g.logo.w} height={g.logo.h} loading="lazy" decoding="async" /> : <h3>{g.label}</h3>}
-                    {g.works.length > 1 && <p>{g.works.join(" · ")}</p>}
-                    <span className="lk-universes-faces">{g.members.map((id) => <Link key={id} href={`/membres/${id}`} aria-label={byId.get(id)?.name}><LinkFaceImg m={byId.get(id)} size="md" /></Link>)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
           <label className="lk-filter">
             <span>Voir les affinités de</span>
             <select className="gk-input" value={who} onChange={(e) => setWho(Number(e.target.value))}>

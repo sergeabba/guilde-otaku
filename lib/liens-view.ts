@@ -9,17 +9,20 @@ import { objectPosition, workTitle } from "./member-extras";
 import type { MemberRelation } from "./relations-logic";
 import type { PairAffinity } from "./affinity";
 import { rankAccents } from "../app/config/ranks";
+import { portraitCharacter } from "./series-logo";
 
 export interface LinkFace { src: string; pos: string }
-export interface LinkMember { id: number; name: string; rank: string; accent: string; anime: LinkFace | null; real: LinkFace | null }
+export interface LinkMember { id: number; name: string; rank: string; accent: string; character: string | null; anime: LinkFace | null; real: LinkFace | null }
 export interface TeamGroup { id: number; name: string; sport: string; color: string | null; members: number[] }
 export interface SharedAward { title: string; year?: number; members: number[] }
+export interface UniverseGroup { id: string; label: string; works: string[]; members: number[]; logo: { src: string; w: number; h: number } | null }
 export interface LiensData {
   available: boolean;
   members: LinkMember[];
   bonds: MemberRelation[];
   affinities: PairAffinity[];
-  universes: { id: string; label: string; works: string[]; members: number[]; logo: { src: string; w: number; h: number } | null }[];
+  /** Tous les univers présents (un membre ou plus), du plus représenté au moins représenté. */
+  universes: UniverseGroup[];
   teams: TeamGroup[];
   awards: SharedAward[];
 }
@@ -27,7 +30,7 @@ export interface LiensData {
 export function linkMember(m: Member): LinkMember {
   const x = m.extras ?? {};
   return {
-    id: m.id, name: m.name, rank: m.rank,
+    id: m.id, name: m.name, rank: m.rank, character: portraitCharacter(m),
     accent: x.card?.color ?? rankAccents[m.rank] ?? "#c9a84c",
     anime: m.animeChar ? { src: m.animeChar, pos: objectPosition(x.animeFocus, "50% 18%") } : null,
     real: m.photo ? { src: m.photo, pos: objectPosition(x.photoFocus, "50% 22%") } : null,

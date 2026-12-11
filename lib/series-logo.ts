@@ -22,6 +22,15 @@ export function portraitSeries(m: WithSeries): AnimeSeries | null {
   return s && TMDB_REF.test(s.tmdb) ? { title: s.title, tmdb: s.tmdb } : null;
 }
 
+/** Nom du personnage incarné : saisi dans l'admin, sinon liste par défaut si la série est la même. */
+export function portraitCharacter(m: WithSeries): string | null {
+  const chosen = m.extras?.animeSeries;
+  if (chosen?.character) return chosen.character;
+  const d = DEFAULTS[String(m.id)];
+  if (!d?.character) return null;
+  return !chosen || chosen.tmdb === d.tmdb ? d.character : null;
+}
+
 /** Copie locale du logo d'une série (chemin public, dimensions), ou null. */
 export function localSeriesLogo(tmdb: string): { src: string; w: number; h: number } | null {
   const l = LOCAL[tmdb];

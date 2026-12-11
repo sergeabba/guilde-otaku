@@ -158,7 +158,7 @@ export function affinitiesOf(id: number, all: PairAffinity[]): { other: number; 
 }
 
 /** Membres regroupés par univers d'origine (au moins deux), pour la page des liens. */
-export function universeGroups(members: AffinityInput[], cfg: AffinityConfig = DEFAULT_CONFIG): { id: string; label: string; works: string[]; members: number[] }[] {
+export function universeGroups(members: AffinityInput[], cfg: AffinityConfig = DEFAULT_CONFIG, minSize = 2): { id: string; label: string; works: string[]; members: number[] }[] {
   const groups = new Map<string, { id: string; label: string; works: Set<string>; members: number[] }>();
   for (const m of members) {
     if (!m.origin) continue;
@@ -169,7 +169,7 @@ export function universeGroups(members: AffinityInput[], cfg: AffinityConfig = D
     if (!g.members.includes(m.id)) g.members.push(m.id);
     groups.set(id, g);
   }
-  return [...groups.values()].filter((g) => g.members.length > 1)
+  return [...groups.values()].filter((g) => g.members.length >= minSize)
     .map((g) => ({ id: g.id, label: g.label, works: [...g.works], members: g.members }))
     .sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label, "fr"));
 }

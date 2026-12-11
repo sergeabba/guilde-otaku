@@ -2,7 +2,7 @@
 import type { Member } from "../data/members";
 import { listRelations } from "./relations";
 import type { MemberRelation } from "./relations-logic";
-import { affinitiesOf, computeAffinities, universeGroups, type Reason } from "./affinity";
+import { affinitiesOf, computeAffinities, reasonsBetween, universeGroups, type Reason } from "./affinity";
 import { affinityConfig, affinityInputs } from "./affinity-server";
 import { listTeams } from "./teams";
 import { seriesOrigin } from "./series-logo";
@@ -24,9 +24,8 @@ export async function liensData(members: Member[]): Promise<LiensData> {
     members: members.map(linkMember),
     bonds: rel.relations.filter((r) => visible.has(r.member_a) && visible.has(r.member_b)),
     affinities: computeAffinities(inputs, config),
-    universes: universeGroups(inputs, config).map((g) => {
-      const o = members.find((m) => m.id === g.members[0]);
-      const logo = o ? seriesOrigin(o) : null;
+    universes: universeGroups(inputs, config, 1).map((g) => {
+      const logo = g.members.map((id) => members.find((m) => m.id === id)).map((m) => (m ? seriesOrigin(m) : null)).find(Boolean) ?? null;
       return { ...g, logo: logo ? { src: logo.src, w: logo.w, h: logo.h } : null };
     }),
     teams: tm.teams
@@ -40,7 +39,8 @@ export async function liensData(members: Member[]): Promise<LiensData> {
 export interface MemberLinksData {
   bonds: MemberRelation[];
   affinities: { other: number; reasons: Reason[] }[];
-  universe: { label: string; works: string[]; members: number[]; logo: { src: string; w: number; h: number } | null } | null;
+  /** Univers du personnage incarné : les autres membres, chacun avec toutes ses raisons communes. */
+  universe: { id: string; label: string; works: string[]; members: { id: number; reasons: Reason[] }[]; logo: { src: string; w: number; h: number } | null } | null;
   people: LinkMember[];
 }
 export async function memberLinks(id: number, members: Member[]): Promise<MemberLinksData> {
@@ -53,10 +53,20 @@ export async function memberLinks(id: number, members: Member[]): Promise<Member
     affinityConfig(),
   ]);
   const bonds = rel.relations.filter((r) => (r.member_a === id || r.member_b === id) && visible.has(r.member_a) && visible.has(r.member_b));
-  const affinities = affinitiesOf(id, computeAffinities(inputs, config)).slice(0, 8).map(({ other, reasons }) => ({ other, reasons }));
   const u = universeGroups(inputs, config).find((g) => g.members.includes(id));
   const origin = seriesOrigin(me);
-  const universe = u ? { label: u.label, works: u.works, members: u.members.filter((x) => x !== id), logo: origin ? { src: origin.src, w: origin.w, h: origin.h } : null } : null;
-  const ids = new Set<number>([id, ...bonds.flatMap((r) => [r.member_a, r.member_b]), ...affinities.map((x) => x.other), ...(universe?.members ?? [])]);
+  const meIn = inputs.find((x) => x.id === id);
+  const universe = u && meIn ? {
+    id: u.id, label: u.label, works: u.works,
+    members: u.members.filter((x) => x !== id).map((x) => {
+      const other = inputs.find((i) => i.id === x);
+      return { id: x, reasons: other ? reasonsBetween(meIn, other, config) : [] };
+    }),
+    logo: origin ? { src: origin.src, w: origin.w, h: origin.h } : null,
+  } : null;
+  // Les membres du même univers ont déjà leur carte : la liste d'affinités montre les autres.
+  const inUniverse = new Set(universe?.members.map((x) => x.id) ?? []);
+  const affinities = affinitiesOf(id, computeAffinities(inputs, config)).filter((x) => !inUniverse.has(x.other)).slice(0, 8).map(({ other, reasons }) => ({ other, reasons }));
+  const ids = new Set<number>([id, ...bonds.flatMap((r) => [r.member_a, r.member_b]), ...affinities.map((x) => x.other), ...inUniverse]);
   return { bonds, affinities, universe, people: members.filter((m) => ids.has(m.id)).map(linkMember) };
 }

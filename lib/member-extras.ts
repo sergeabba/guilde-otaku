@@ -77,7 +77,8 @@ export interface MemberExtras {
 }
 
 /** Série d'un portrait anime : titre affiché et identifiant TMDB (« tv:57041 »). */
-export interface AnimeSeries { title: string; tmdb: string }
+/** `character` : nom du personnage du portrait anime (affiché sur les fiches et la page Liens). */
+export interface AnimeSeries { title: string; tmdb: string; character?: string }
 export const TMDB_REF = /^(tv|movie):\d{1,9}$/;
 
 export const CARD_MOTIFS = ["points", "vitesse", "trame", "rayons"] as const;
@@ -272,7 +273,9 @@ function animeSeries(v: unknown): AnimeSeries | undefined {
   const o = v as Record<string, unknown>;
   const title = typeof o.title === "string" ? o.title.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 120) : "";
   const tmdb = typeof o.tmdb === "string" ? o.tmdb.trim() : "";
-  return title && !hasJapanese(title) && TMDB_REF.test(tmdb) ? { title, tmdb } : undefined;
+  const character = typeof o.character === "string" ? o.character.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80) : "";
+  if (!title || hasJapanese(title) || !TMDB_REF.test(tmdb)) return undefined;
+  return character && !hasJapanese(character) ? { title, tmdb, character } : { title, tmdb };
 }
 
 export function parseMemberExtras(raw: unknown): MemberExtras | undefined {

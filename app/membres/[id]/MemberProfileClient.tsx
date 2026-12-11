@@ -1,6 +1,7 @@
 "use client";
 
-import { portraitSeries, seriesLogoSrc } from "../../../lib/series-logo";
+import { portraitCharacter, portraitSeries, seriesLogoSrc } from "../../../lib/series-logo";
+import { LinkFaceImg } from "../../liens/LiensParts";
 import { fileSlug, memberPlancheUrl } from "../../../lib/share";
 import { optimizedSrc } from "../../../lib/img";
 import { useEffect, useRef, useState } from "react";
@@ -150,6 +151,7 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
 
   // Sommaire : seulement les rubriques présentes, numérotées dans l'ordre.
   const hasLinks = !!links && (links.bonds.length > 0 || links.affinities.length > 0 || (links.universe?.members.length ?? 0) > 0);
+  const character = portraitCharacter(member);
   const sections = [
     awards.length > 0 && { id: "pf-palmares", label: "Palmarès" },
     (stats || special) && { id: "pf-combat", label: "Combat" },
@@ -255,6 +257,21 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
               <span className="pf-rank-tag">{member.rank}</span>
               {romaji && <RomajiLabel romaji={romaji} className="pf-rank-romaji" />}
             </div>
+
+            {(character || (links?.universe?.members.length ?? 0) > 0) && (
+              <div className="pf-kin">
+                {character && <p className="pf-kin-char">Incarne <b>{character}</b></p>}
+                {links?.universe && links.universe.members.length > 0 && (
+                  <a className="pf-kin-row" href="#pf-liens">
+                    <span className="pf-kin-label">Aussi dans {links.universe.label}</span>
+                    <span className="pf-kin-faces">
+                      {links.universe.members.slice(0, 5).map((x) => <LinkFaceImg key={x.id} m={links.people.find((p) => p.id === x.id)} size="sm" />)}
+                    </span>
+                    <span className="gk-sr">{links.universe.members.map((x) => links.people.find((p) => p.id === x.id)?.name).filter(Boolean).join(", ")}</span>
+                  </a>
+                )}
+              </div>
+            )}
 
             {awards.length > 0 && (
               <div className="pf-badges">

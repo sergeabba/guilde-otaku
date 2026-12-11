@@ -5,33 +5,39 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import type { MemberLinksData } from "../../lib/liens";
-import { AffinityCard, BondCard, LinkFaceImg } from "./LiensParts";
+import { AffinityCard, BondCard, CharacterCard } from "./LiensParts";
 import "./liens.css";
 
 export default function MemberLinks({ id, name, data }: { id: number; name: string; data: MemberLinksData }) {
   const byId = useMemo(() => new Map(data.people.map((m) => [m.id, m])), [data.people]);
   const u = data.universe;
+  const me = byId.get(id);
   return (
     <div className="lk-member">
       {u && u.members.length > 0 && (
-        <section className="lk-universe" aria-label={`Univers ${u.label}`}>
-          <div className="lk-universe-head">
-            {u.logo ? <img className="lk-universe-logo" src={u.logo.src} alt={u.label} width={u.logo.w} height={u.logo.h} loading="lazy" decoding="async" /> : <b className="lk-universe-name">{u.label}</b>}
-            <p>{u.members.length === 1 ? "Un autre membre incarne" : `${u.members.length} autres membres incarnent`} un personnage de cet univers{u.works.length > 1 ? ` (${u.works.join(", ")})` : ""}.</p>
-          </div>
-          <ul className="lk-universe-faces">
-            {u.members.map((mid) => {
-              const m = byId.get(mid);
-              return m ? (
-                <li key={mid}><Link href={`/membres/${mid}`} className="lk-universe-who"><LinkFaceImg m={m} size="lg" /><span>{m.name}</span></Link></li>
-              ) : null;
+        <section className="lk-uni" aria-labelledby="lk-uni-title">
+          <header className="lk-uni-head">
+            <p className="lk-uni-kicker">Son univers</p>
+            <h3 id="lk-uni-title" className="lk-uni-title">
+              {u.logo ? <img className="lk-uni-logo" src={u.logo.src} alt={u.label} width={u.logo.w} height={u.logo.h} loading="lazy" decoding="async" /> : u.label}
+            </h3>
+            <p className="lk-uni-lede">
+              {me?.character ? <><b>{me.character}</b> n&apos;est pas seul : </> : null}
+              {u.members.length === 1 ? "un autre membre incarne" : `${u.members.length} autres membres incarnent`} un personnage de {u.label}{u.works.length > 1 ? ` (${u.works.join(", ")})` : ""}.
+            </p>
+            <Link href={`/liens?univers=${encodeURIComponent(u.id)}#univers`} className="lk-uni-more">Tous les univers de la Guilde</Link>
+          </header>
+          <ul className="lk-chars">
+            {u.members.map((x, i) => {
+              const m = byId.get(x.id);
+              return m ? <CharacterCard key={x.id} m={m} reasons={x.reasons} index={i} /> : null;
             })}
           </ul>
         </section>
       )}
       {data.affinities.length > 0 && (
         <div>
-          <h3 className="lk-member-sub">Affinités <small>raisons tirées des fiches</small></h3>
+          <h3 className="lk-member-sub">{u?.members.length ? "Autres affinités" : "Affinités"} <small>raisons tirées des fiches</small></h3>
           <ul className="lk-acards">
             {data.affinities.map((x) => <AffinityCard key={x.other} a={byId.get(id)} b={byId.get(x.other)} reasons={x.reasons} from={id} />)}
           </ul>
