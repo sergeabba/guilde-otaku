@@ -18,6 +18,8 @@ export interface ResultRow {
   categoryId: number; winnerKeys: string[]; validatedAt: string; tallyDigest: string; tieNote: string | null;
   palmaresTitle: string | null; mention: string | null; message: string | null; showPercent: boolean;
   publishedPct: number | null; publishedAt: string | null; palmaresSynced: number[];
+  /** Places 2 et 3 figées à la validation ("place:clé"), vide si le podium n'est pas publié. */
+  podiumKeys: string[];
 }
 export interface AuditRow { id: number; at: string; actor: "admin" | "owner" | "voter" | "system"; action: string; target: string | null; details: Record<string, unknown> }
 
@@ -97,11 +99,12 @@ const toResult = (r: Row): ResultRow => ({
   categoryId: n(r.category_id), winnerKeys: (r.winner_keys as string[]) ?? [], validatedAt: s(r.validated_at), tallyDigest: s(r.tally_digest),
   tieNote: sn(r.tie_note), palmaresTitle: sn(r.palmares_title), mention: sn(r.mention), message: sn(r.message), showPercent: r.show_percent === true,
   publishedPct: r.published_pct == null ? null : n(r.published_pct), publishedAt: sn(r.published_at), palmaresSynced: ((r.palmares_synced as unknown[]) ?? []).map(Number),
+  podiumKeys: Array.isArray(r.podium_keys) ? (r.podium_keys as unknown[]).map(String) : [],
 });
 const fromResult = (x: Partial<ResultRow>): Row => strip({
   category_id: x.categoryId, winner_keys: x.winnerKeys, validated_at: x.validatedAt, tally_digest: x.tallyDigest, tie_note: x.tieNote,
   palmares_title: x.palmaresTitle, mention: x.mention, message: x.message, show_percent: x.showPercent, published_pct: x.publishedPct,
-  published_at: x.publishedAt, palmares_synced: x.palmaresSynced,
+  published_at: x.publishedAt, palmares_synced: x.palmaresSynced, podium_keys: x.podiumKeys,
 });
 function strip(o: Row): Row { return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)); }
 
@@ -198,7 +201,15 @@ class SupabaseStore implements AwardsStore {
     return (this.ok(await this.db().from("awards_results").select("*").in("category_id", categoryIds)) as Row[]).map(toResult);
   }
   async saveResult(x: Partial<ResultRow> & { categoryId: number }) {
-    return toResult((this.ok(await this.db().from("awards_results").upsert(fromResult(x), { onConflict: "category_id" }).select("*")) as Row[])[0]);
+    const up = (row: Row) => this.db().from("awards_results").upsert(row, { onConflict: "category_id" }).select("*");
+    let res = await up(fromResult(x));
+    // Colonne podium_keys absente (migration du podium pas encore lancée) : on enregistre le
+    // résultat sans podium plutôt que d'échouer ; l'admin signale que le podium n'est pas gardé.
+    if (res.error && /podium_keys/.test(res.error.message ?? "")) {
+      const { podium_keys: _drop, ...rest } = fromResult(x); void _drop;
+      res = await up(rest);
+    }
+    return toResult((this.ok(res) as Row[])[0]);
   }
   async deleteResult(categoryId: number) { this.ok(await this.db().from("awards_results").delete().eq("category_id", categoryId)); }
   async audit(row: Omit<AuditRow, "id" | "at">) {
@@ -287,7 +298,7 @@ class MemoryStore implements AwardsStore {
   async results(categoryIds: number[]) { return this.m.results.filter((r) => categoryIds.includes(r.categoryId)); }
   async saveResult(x: Partial<ResultRow> & { categoryId: number }) {
     let r = this.m.results.find((y) => y.categoryId === x.categoryId);
-    if (!r) { r = { categoryId: x.categoryId, winnerKeys: [], validatedAt: new Date().toISOString(), tallyDigest: "", tieNote: null, palmaresTitle: null, mention: null, message: null, showPercent: false, publishedPct: null, publishedAt: null, palmaresSynced: [] }; this.m.results.push(r); }
+    if (!r) { r = { categoryId: x.categoryId, winnerKeys: [], validatedAt: new Date().toISOString(), tallyDigest: "", tieNote: null, palmaresTitle: null, mention: null, message: null, showPercent: false, publishedPct: null, publishedAt: null, palmaresSynced: [], podiumKeys: [] }; this.m.results.push(r); }
     Object.assign(r, strip(x as Row)); return r;
   }
   async deleteResult(categoryId: number) { this.m.results = this.m.results.filter((r) => r.categoryId !== categoryId); }

@@ -183,7 +183,7 @@
 .gk-story-kicker { font: 900 .91rem var(--font-barlow-condensed), sans-serif; letter-spacing: .24em; margin-block: clamp(20px, 4vh, 48px) 12px; }
 .gk-story-desc { max-width: 36ch; font: 500 clamp(1rem, 1.8vw, 1.24rem)/1.5 var(--font-barlow), sans-serif; margin-top: clamp(16px, 3vw, 28px); color: #e5dfd4; }
 .gk-story-link { width: fit-content; display: inline-flex; align-items: center; gap: 16px; padding: 12px 18px; margin-top: clamp(20px, 3vw, 36px); border: 2px solid #f6f0e6; background: #f4d07c; color: #15110d; text-decoration: none; font: 900 1.02rem var(--font-barlow-condensed), sans-serif; text-transform: uppercase; transition: transform 220ms ease, box-shadow 220ms ease; }
-.gk-story-link:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 #f6f0e6; }
+@media (hover: hover) { .gk-story-link:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 #f6f0e6; } }
 
 /* Cases empilées (ChapterStory) : chaque chapitre colle sous l'en-tête, le suivant
    monte par-dessus, coupé en biais ; le précédent recule. Défilement natif,

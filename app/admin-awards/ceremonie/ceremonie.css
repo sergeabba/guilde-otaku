@@ -248,3 +248,9 @@
   .cer-marquee > div, .cer-cat-title, .cer-curtain i { animation: none; }
   .cer-curtain, .cer-confetti { display: none; }
 }
+
+/* Podium de la révélation : arrive après le nom du lauréat, 2e puis 3e. */
+.cer-podium { margin-top: 22px; max-width: 520px; }
+.cer-podium li { opacity: 0; transform: translateY(10px); animation: cer-podium-in 420ms var(--aw-ease, ease-out) forwards; animation-delay: calc(1700ms + (var(--p) - 2) * 260ms); }
+@keyframes cer-podium-in { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cer-podium li { opacity: 1; transform: none; animation: none; } }

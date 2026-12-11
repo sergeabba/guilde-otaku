@@ -14,6 +14,10 @@
 -- ET une catégorie « open ». Rien ici ne l'ouvre.
 --
 -- Idempotent : relancer le script ne crée pas de doublon (on conflict do nothing).
+--
+-- 11 décembre 2026 : le MVP et le Ballon d'Or sont la même distinction. La ligne « mvp » est
+-- retirée d'ici ; une base où ce script a déjà tourné se met à jour avec
+-- 2026-12-11_awards_podium_ballon_dor.sql (ce script-ci n'est pas à relancer).
 
 -- ── UP ────────────────────────────────────────────────────────────────────────
 begin;
@@ -31,10 +35,7 @@ with e as (select id from public.awards_editions where slug = 'awards-2026'),
 cats (position, slug, title, emblem, status, question, description) as (values
   (0,  'ballon-d-or',          'Ballon d''Or',               'couronne', 'announced',
        'Qui mérite le Ballon d''Or 2026 ?',
-       'La plus haute distinction de la Guilde : le membre qui a le plus marqué l''année.'),
-  (1,  'mvp',                  'MVP',                        'podium',   'announced',
-       'Qui est le MVP de l''année ?',
-       'Le membre le plus décisif de l''année, celui sans qui la Guilde n''aurait pas été la même.'),
+       'La plus haute distinction de la Guilde : le membre le plus décisif, celui qui a le plus marqué l''année.'),
   (2,  'homme-de-l-annee',     'Homme de l''année',          'etoile',   'announced',
        'Qui est l''homme de l''année ?',
        'Le membre qui a porté l''année par sa présence et ses contributions.'),
@@ -86,7 +87,7 @@ commit;
 -- select slug, status, year from public.awards_editions where slug = 'awards-2026';
 -- select position, slug, title, status from public.awards_categories
 --  where edition_id = (select id from public.awards_editions where slug = 'awards-2026') order by position;
--- Attendu : 15 catégories, 14 « announced », 1 « draft », aucun nommé :
+-- Attendu : 14 catégories, 13 « announced », 1 « draft », aucun nommé :
 -- select count(*) from public.awards_nominees n join public.awards_categories c on c.id = n.category_id
 --  where c.edition_id = (select id from public.awards_editions where slug = 'awards-2026');
 

@@ -13,7 +13,7 @@ import type { HallEntry } from "../../lib/awards/hall";
 import { lineageOf, titleHolder } from "../../lib/awards/lineage";
 import { editionInk } from "../../lib/awards/seal";
 import type { PublicAwards, PublicCategory } from "../../lib/awards/public";
-import { Emblem, FaceImg, NomineeArt, NOMINEE_KIND_LABEL, dateDay, dateTime, type FaceData } from "./parts";
+import { Emblem, FaceImg, NomineeArt, NOMINEE_KIND_LABEL, PodiumList, dateDay, dateTime, type FaceData } from "./parts";
 import { AwardsLogo, AwardsSeal } from "./identity";
 import HallLibrary from "./HallLibrary";
 import VoteDesk from "./VoteDesk";
@@ -493,12 +493,13 @@ function Winner({ c, faces, face, ed }: { c: PublicCategory; faces: Map<number, 
           <span className={`aw-art aw-art-multi n${Math.min(4, ids.length)}`}>{ids.slice(0, 4).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}</span>
         ) : ns[0] ? <NomineeArt kind={ns[0].kind} memberIds={[]} title={ns[0].title} imageUrl={ns[0].imageUrl} faces={faces} face={face} /> : <span className="aw-art aw-art-type" aria-hidden="true"><i>{c.title}</i><b>{(name || "?").slice(0, 1)}</b></span>}
       </div>
-      <p className="aw-kicker">{c.title}{w.exAequo ? " · ex aequo" : ""}</p>
+      <p className="aw-kicker">{c.title} · {w.exAequo ? "1re place ex aequo" : "1re place"}</p>
       <h3>{name}</h3>
       {w.title && <p className="aw-win-title">{w.title}</p>}
       {w.mention && <p className="aw-small">{w.mention}</p>}
       {w.message && <blockquote>{w.message}</blockquote>}
       {w.pct != null && <p className="aw-small">{w.pct.toLocaleString("fr-FR")} % (publié par l&apos;organisation)</p>}
+      <PodiumList podium={w.podium} nominees={c.nominees ?? []} faces={faces} face={face} />
       {ids.length === 1 && <Link className="aw-link" href={`/membres/${ids[0]}`}>Voir la fiche</Link>}
       <Posters q={`category=${c.id}&winner=1`} ed={ed} face={face} label={`Affiche du lauréat ${c.title}`} />
     </article>

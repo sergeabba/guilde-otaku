@@ -109,7 +109,8 @@ body.fx-ingame::before { display: none; }
 
 /* Tuiles des jeux : icône en tampon d'encre, penchée, qui se redresse au survol. */
 .jx-tile-icon { transform: rotate(-6deg); box-shadow: 3px 3px 0 #0d0c10; clip-path: polygon(6% 0, 100% 4%, 94% 100%, 0 96%); transition: transform 200ms cubic-bezier(.2, 1.6, .4, 1); }
-.jx-tile:hover .jx-tile-icon, .jx-tile:focus-visible .jx-tile-icon, .jx-tile[aria-current="true"] .jx-tile-icon { transform: rotate(4deg) scale(1.12); }
+.jx-tile:focus-visible .jx-tile-icon, .jx-tile[aria-current="true"] .jx-tile-icon { transform: rotate(4deg) scale(1.12); }
+@media (hover: hover) { .jx-tile:hover .jx-tile-icon { transform: rotate(4deg) scale(1.12); } }
 
 /* ── Appareil lent (lib/perf.ts) : effets coûteux coupés ─────────────────── */
 html[data-perf="lite"] .mc-holo, html[data-perf="lite"] .gk-swoosh::after { display: none; }

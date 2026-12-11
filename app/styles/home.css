@@ -276,7 +276,7 @@ body.modal-open .hm-float { display: none; }
 
 .sotd-player { display: flex; align-items: center; gap: 16px; margin-top: clamp(22px, 4vw, 36px); max-width: 520px; }
 .sotd-play { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #c9a84c; color: #0d0c10; border: 3px solid #f6f0e6; box-shadow: 5px 5px 0 #f6f0e6; cursor: pointer; transition: transform 160ms ease, box-shadow 160ms ease; }
-.sotd-play:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #f6f0e6; }
+@media (hover: hover) { .sotd-play:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #f6f0e6; } }
 .sotd-play:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #f6f0e6; }
 .sotd-play:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .sotd-bar { flex: 1; height: 6px; background: rgba(246,240,228,.18); overflow: hidden; }

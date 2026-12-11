@@ -37,7 +37,7 @@
 .cal-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 18px; }
 .cal-cr { display: inline-flex; align-items: center; gap: 9px; padding: 12px 18px; background: #f47521; color: #0f0e13; border: 3px solid #f6f0e6; box-shadow: 5px 5px 0 #f6f0e6;
   font: 900 1rem var(--gk-font-ui); text-transform: uppercase; letter-spacing: .03em; text-decoration: none; transition: transform 160ms ease, box-shadow 160ms ease; }
-.cal-cr:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #f6f0e6; }
+@media (hover: hover) { .cal-cr:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #f6f0e6; } }
 .cal-cr:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .cal-cr.is-sm { padding: 7px 11px; font-size: .82rem; box-shadow: 3px 3px 0 #f6f0e6; border-width: 2px; }
 @media (max-width: 640px) {

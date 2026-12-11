@@ -46,7 +46,7 @@
 .he-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: var(--gk-stroke) solid #000; background: var(--gk-text); color: var(--gk-bg);
   font: 900 italic 17px/1 var(--gk-font-ui); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; box-shadow: 4px 4px 0 #000;
   transition: transform var(--gk-fast) var(--gk-ease), box-shadow var(--gk-fast) var(--gk-ease); }
-.he-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; }
+@media (hover: hover) { .he-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; } }
 .he-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
 .he-btn:focus-visible { outline: 3px solid var(--he-acc, var(--gk-accent)); outline-offset: 3px; }
 .he-btn--acc { background: var(--he-acc); color: #fff; }
@@ -70,7 +70,7 @@
 
 .he-holder { position: relative; display: flex; align-items: center; gap: 12px; margin-top: -18px; padding: 9px 12px 9px 9px; border: var(--gk-stroke) solid #000; background: #f4efe4; color: #111;
   text-decoration: none; box-shadow: 6px 6px 0 #c9a84c; transform: rotate(-1.5deg); transition: transform var(--gk-fast) var(--gk-ease), box-shadow var(--gk-fast) var(--gk-ease); animation: he-holder-in 700ms 300ms var(--gk-ease) both; }
-.he-holder:hover { transform: rotate(0) translate(-2px, -2px); box-shadow: 8px 8px 0 #c9a84c; }
+@media (hover: hover) { .he-holder:hover { transform: rotate(0) translate(-2px, -2px); box-shadow: 8px 8px 0 #c9a84c; } }
 .he-holder:focus-visible { outline: 3px solid #c9a84c; outline-offset: 3px; }
 @keyframes he-holder-in { from { opacity: 0; transform: translateY(14px) rotate(-4deg); } }
 .he-holder-faces { display: flex; width: 62px; height: 74px; flex: none; overflow: hidden; border: 2px solid #000; background: #222; }
@@ -110,7 +110,7 @@
 .he-cat-list a { display: flex; align-items: center; gap: 10px; min-height: 52px; height: 100%; padding: 8px 12px; border: 2px solid var(--gk-border); background: var(--gk-bg); color: var(--gk-text); text-decoration: none;
   font: 800 16px/1.15 var(--gk-font-ui); letter-spacing: .03em; text-transform: uppercase; hyphens: none; overflow-wrap: normal;
   transition: transform var(--gk-fast) var(--gk-ease), border-color var(--gk-fast), box-shadow var(--gk-fast); }
-.he-cat-list a:hover { transform: translate(-2px, -2px); border-color: #000; box-shadow: 4px 4px 0 var(--he-acc); }
+@media (hover: hover) { .he-cat-list a:hover { transform: translate(-2px, -2px); border-color: #000; box-shadow: 4px 4px 0 var(--he-acc); } }
 .he-cat-list a:focus-visible { outline: 3px solid var(--he-acc); outline-offset: 2px; }
 .he-cat-list i { flex: none; font: 400 18px/1 var(--gk-font-display); font-style: normal; color: var(--he-acc); }
 @media (prefers-reduced-motion: no-preference) {
@@ -123,10 +123,10 @@
 .hs-frame { position: relative; justify-self: center; width: min(100%, 380px); }
 .hs-portrait { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: var(--gk-stroke) solid #000; background: var(--hs-acc); overflow: hidden; cursor: pointer;
   box-shadow: 10px 10px 0 var(--hs-acc), 10px 10px 0 calc(var(--gk-stroke)) #000; transform: rotate(-2deg); transition: transform var(--gk-med) var(--gk-ease); }
-.hs-portrait:hover { transform: rotate(0deg) scale(1.01); }
+@media (hover: hover) { .hs-portrait:hover { transform: rotate(0deg) scale(1.01); } }
 .hs-portrait:focus-visible { outline: 3px solid var(--hs-acc); outline-offset: 6px; }
 .hs-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 900ms var(--gk-ease); }
-.hs-portrait:hover img { transform: scale(1.04); }
+@media (hover: hover) { .hs-portrait:hover img { transform: scale(1.04); } }
 .hs-rank { position: absolute; left: 0; bottom: 0; padding: 6px 12px; background: #000; color: var(--hs-acc); font: 900 italic 14px/1 var(--gk-font-ui); letter-spacing: .12em; text-transform: uppercase; }
 .hs-stamp { position: absolute; top: -14px; right: -12px; padding: 8px 12px; border: 3px solid var(--gk-hanko); color: var(--gk-hanko); background: var(--gk-bg); font: 900 15px/1 var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; transform: rotate(8deg); }
 .hs-kicker { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 12px; font: 800 13px/1.2 var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gk-dim); }

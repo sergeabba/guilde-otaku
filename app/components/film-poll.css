@@ -28,7 +28,7 @@
 @media (prefers-reduced-motion: reduce) { .fp-bar span { transition: none; } .fp-clock.is-live svg { animation: none; } }
 .fp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
 .fp-vote { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; cursor: pointer; font: 900 italic 1rem var(--gk-font-ui); text-transform: uppercase; color: var(--gk-text); background: transparent; border: 2.5px solid var(--gk-text); box-shadow: 4px 4px 0 var(--gk-text); transition: transform 120ms, box-shadow 120ms, background 120ms; }
-.fp-vote:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--gk-text); }
+@media (hover: hover) { .fp-vote:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--gk-text); } }
 .fp-vote:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--gk-text); }
 .fp-vote.is-on { background: var(--fp-accent); border-color: var(--fp-accent); color: #fff; box-shadow: 4px 4px 0 var(--gk-text); }
 .fp-vote:disabled { opacity: .6; cursor: progress; }

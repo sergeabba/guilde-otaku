@@ -31,10 +31,13 @@ import { NavEventProvider } from "./components/NavEvent";
 import { navEvent } from "../lib/home/store";
 
 // Android : barre du navigateur aux couleurs du site, clavier qui redimensionne la page
-// (les champs restent visibles).
+// (les champs restent visibles). iPhone : zones sûres (encoche, barre d'accueil).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // iPhone : sans « cover », Safari renvoie 0 pour env(safe-area-inset-*) et la barre du bas
+  // passe sous la barre d'accueil (les appuis ouvrent alors la barre de Safari au lieu du lien).
+  viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#0f0e13" },

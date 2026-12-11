@@ -5,7 +5,7 @@
 .ho-grid { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
 .ho-grid a { display: grid; height: 100%; border: var(--gk-stroke) solid #000; background: var(--gk-surface); color: var(--gk-text); text-decoration: none; box-shadow: 5px 5px 0 var(--acc);
   transition: transform var(--gk-fast) var(--gk-ease), box-shadow var(--gk-fast) var(--gk-ease); }
-.ho-grid a:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--acc); }
+@media (hover: hover) { .ho-grid a:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--acc); } }
 .ho-grid a:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
 .ho-img { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--acc); border-bottom: 2px solid #000; }
 .ho-img img { width: 100%; height: 100%; object-fit: cover; display: block; }

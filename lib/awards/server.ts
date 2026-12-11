@@ -12,6 +12,7 @@ import { tally, type Tally } from "./tally";
 import { codeHash, codeHint, ballotKey, digest, newCode, normalizeCode, votingConfigIssue, type VoterSession } from "./secrets";
 import { awardsStore, CastFailure, type AwardsStore, type ResultRow, type Voter } from "./store";
 import { withAward } from "./palmares";
+import { podiumFromRows, podiumPlaces } from "./podium";
 import { correctAwards, correctField } from "../historical-corrections";
 import { NOMINEE_KINDS, type Answer, type Category, type Edition, type Nominee, type NomineeKind } from "./types";
 import type { PublicAwards, PublicCategory, PublicMember, PublicNominee, PublicWinner } from "./public";
@@ -64,11 +65,11 @@ export const PRIVATE_CAT = new Set<Category["status"]>(["draft", "hidden"]);
 export const nomineesVisible = (e: Pick<Edition, "status">, c: Pick<Category, "status">) =>
   c.status === "nominations" || c.status === "open" || c.status === "closed" || (c.status === "announced" && NOMINATIONS_VISIBLE.has(e.status));
 
-export function winnerOf(r: ResultRow, c: Category, nominees: Nominee[]): PublicWinner {
+/** Nommés, membres et intitulés désignés par des clés de résultat (n:, p:, c:, yes, no). */
+function resolveKeys(keys: readonly string[], c: Category, byId: Map<number, Nominee>) {
   const nomineeIds: number[] = [], memberIds: number[] = [];
   const labels: string[] = [];
-  const byId = new Map(nominees.map((n) => [n.id, n]));
-  for (const k of r.winnerKeys) {
+  for (const k of keys) {
     if (k.startsWith("n:")) { const id = Number(k.slice(2)); if (byId.has(id)) nomineeIds.push(id); }
     else if (k.startsWith("p:")) {
       const parts = k.slice(2).split("-").map(Number).map((id) => byId.get(id)).filter((n): n is Nominee => !!n);
@@ -77,10 +78,19 @@ export function winnerOf(r: ResultRow, c: Category, nominees: Nominee[]): Public
     } else if (k.startsWith("c:")) { const o = c.config.choices.find((x) => x.id === k.slice(2)); if (o) labels.push(o.label); }
     else if (k === "yes" || k === "no") labels.push(k === "yes" ? "Oui" : "Non");
   }
-  const label = labels.length ? joinNames(labels) : null;
+  return { nomineeIds, memberIds: [...new Set(memberIds)], label: labels.length ? joinNames(labels) : null };
+}
+
+export function winnerOf(r: ResultRow, c: Category, nominees: Nominee[]): PublicWinner {
+  const byId = new Map(nominees.map((n) => [n.id, n]));
+  const { nomineeIds, memberIds, label } = resolveKeys(r.winnerKeys, c, byId);
+  // Places 2 et 3 : seulement les rangs, jamais de voix ni de pourcentage.
+  const podium = podiumPlaces(r.podiumKeys)
+    .map(({ place, keys }) => ({ place, ...resolveKeys(keys, c, byId), exAequo: keys.length > 1 }))
+    .filter((p) => p.nomineeIds.length || p.memberIds.length || p.label);
   return {
-    nomineeIds, memberIds: [...new Set(memberIds)], label, title: r.palmaresTitle, mention: r.mention, message: r.message,
-    pct: r.showPercent ? r.publishedPct : null, exAequo: r.winnerKeys.length > 1,
+    nomineeIds, memberIds, label, title: r.palmaresTitle, mention: r.mention, message: r.message,
+    pct: r.showPercent ? r.publishedPct : null, exAequo: r.winnerKeys.length > 1, podium,
   };
 }
 
@@ -111,7 +121,7 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
       winner: r ? winnerOf(r, c, ns) : null,
     };
   });
-  const ids = new Set(categories.flatMap((c) => [...(c.nominees ?? []).flatMap((n) => n.memberIds), ...(c.winner?.memberIds ?? [])]));
+  const ids = new Set(categories.flatMap((c) => [...(c.nominees ?? []).flatMap((n) => n.memberIds), ...(c.winner?.memberIds ?? []), ...(c.winner?.podium.flatMap((p) => p.memberIds) ?? [])]));
   const members = [...(await memberMap()).values()].filter((m) => ids.has(m.id)).map(toPublicMember);
   return {
     available: true, demo: store.demo,
@@ -532,14 +542,16 @@ export async function ownerValidate(b: Record<string, unknown>, store: AwardsSto
   const note = line(b.tieNote, 300) || null;
   if (!matches && !note) throw new AwardsError("Ces lauréats diffèrent du résultat du décompte : écris le motif (il sera enregistré).");
   const showPercent = b.showPercent === true;
+  // Podium publié par défaut ; le propriétaire peut le décocher (seul le lauréat sort alors).
+  const podiumKeys = b.showPodium === false ? [] : podiumFromRows(t.rows, keys);
   const winRow = t.rows.find((r) => r.key === keys[0]);
   const year = e.year;
   const saved = await store.saveResult({
     categoryId: c.id, winnerKeys: keys, validatedAt: new Date().toISOString(), tallyDigest: d, tieNote: note,
     palmaresTitle: line(b.palmaresTitle, 80) || `${c.title} ${year}`, mention: line(b.mention, 120) || null, message: clean(b.message, 600) || null,
-    showPercent, publishedPct: showPercent && winRow ? winRow.pct : null, publishedAt: null,
+    showPercent, publishedPct: showPercent && winRow ? winRow.pct : null, publishedAt: null, podiumKeys,
   });
-  await store.audit({ actor: "owner", action: "result.validate", target: String(c.id), details: { winners: keys.length, followsTally: matches, digest: d.slice(0, 12) } });
+  await store.audit({ actor: "owner", action: "result.validate", target: String(c.id), details: { winners: keys.length, podium: podiumKeys.length, followsTally: matches, digest: d.slice(0, 12) } });
   return saved;
 }
 
@@ -645,7 +657,8 @@ export async function ownerCeremonyReveal(editionId: number, categoryId: number,
   if (!r) return { winner: null, members: [] };
   const w = winnerOf(r, c, mine);
   const members = await memberMap();
-  const need = new Set([...w.memberIds, ...mine.filter((n) => w.nomineeIds.includes(n.id)).flatMap((n) => n.memberIds)]);
+  const shownIds = [...w.nomineeIds, ...w.podium.flatMap((p) => p.nomineeIds)];
+  const need = new Set([...w.memberIds, ...w.podium.flatMap((p) => p.memberIds), ...mine.filter((n) => shownIds.includes(n.id)).flatMap((n) => n.memberIds)]);
   await store.audit({ actor: "owner", action: "ceremony.reveal", target: String(c.id), details: {} }).catch(() => undefined);
   return { winner: { ...w, published: !!r.publishedAt }, members: [...members.values()].filter((m) => need.has(m.id)).map(toPublicMember) };
 }

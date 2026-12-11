@@ -76,3 +76,31 @@ const fmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", ye
 const fmtDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 export const dateTime = (iso: string | null) => (iso ? fmt.format(new Date(iso)) : null);
 export const dateDay = (iso: string | null) => (iso ? fmtDay.format(new Date(iso)) : null);
+
+/**
+ * Podium : 2e et 3e places derrière le lauréat (rangs seulement, jamais de voix).
+ * Partagé par la page publique (résultat publié) et la révélation de la cérémonie.
+ */
+export function PodiumList({ podium, nominees, faces, face, className = "" }: {
+  podium: { place: number; nomineeIds: number[]; memberIds: number[]; label: string | null; exAequo: boolean }[];
+  nominees: { id: number; title: string; memberIds: number[] }[];
+  faces: Map<number, FaceData>; face: Face; className?: string;
+}) {
+  if (!podium.length) return null;
+  return (
+    <ol className={`aw-podium ${className}`} aria-label="Podium">
+      {podium.map((p) => {
+        const ns = nominees.filter((n) => p.nomineeIds.includes(n.id));
+        const ids = [...new Set([...ns.flatMap((n) => n.memberIds), ...p.memberIds])];
+        const name = ns.length ? ns.map((n) => n.title).join(" et ") : (p.label ?? "");
+        return (
+          <li key={p.place} data-place={p.place} style={{ "--p": p.place } as CSSProperties}>
+            <span className="aw-podium-rank" aria-hidden="true">{p.place}</span>
+            <span className="aw-podium-faces">{ids.length ? ids.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />) : <b aria-hidden="true">{name.slice(0, 1) || "?"}</b>}</span>
+            <span className="aw-podium-txt"><small>{p.place}e place{p.exAequo ? " ex aequo" : ""}</small><b>{name}</b></span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

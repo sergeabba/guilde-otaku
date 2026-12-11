@@ -49,6 +49,19 @@ Relevé fait avec la clé publique et sur le site de production, sans rien écri
 Le détail des chiffres réservés au serveur (nombre exact de lignes, règles) se contrôle avec les
 requêtes de la section 3.4, dans l'éditeur SQL de Supabase.
 
+## 1.2 Podium et Ballon d'Or seul (script du 11 décembre, à lancer une fois)
+
+`scripts/migrations/2026-12-11_awards_podium_ballon_dor.sql`, dans Supabase > SQL Editor :
+
+- ajoute la colonne `podium_keys` à `awards_results` : à la validation d'un résultat, les 2e et
+  3e places sont figées avec le lauréat (rangs seulement, jamais de voix ni de pourcentage) ;
+- supprime la catégorie « MVP » de 2026 (même distinction que le Ballon d'Or), seulement si elle
+  n'a ni nommé ni réponse, et reprend sa description dans celle du Ballon d'Or.
+
+Sans ce script, le site fonctionne : la page publique affiche alors le lauréat seul, et le MVP
+reste visible. Alternative sans SQL pour le MVP : /admin-awards?onglet=categories, « MVP »,
+bouton Supprimer.
+
 ## 2. Ce que chaque migration débloque
 
 Le site fonctionne déjà sans elles : chaque fonction concernée se désactive proprement (page vide ou

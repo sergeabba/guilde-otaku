@@ -1020,7 +1020,6 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.ft-sound-tap:hover,
 .ft-sound-tap:focus-visible {
   transform: translateY(-1px) scale(1.03);
   border-color: rgba(255, 200, 90, 0.75);
@@ -1030,6 +1029,15 @@ body {
     0 0 38px rgba(255, 140, 0, 0.45);
   outline: none;
 }
+@media (hover: hover) { .ft-sound-tap:hover {
+  transform: translateY(-1px) scale(1.03);
+  border-color: rgba(255, 200, 90, 0.75);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 14px 34px rgba(0, 0, 0, 0.65),
+    0 0 38px rgba(255, 140, 0, 0.45);
+  outline: none;
+} }
 
 .ft-sound-tap:active {
   transform: translateY(0) scale(0.98);
@@ -1112,7 +1120,6 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.ft-skip-btn:hover,
 .ft-skip-btn:focus-visible {
   transform: translateY(-1px) scale(1.04);
   border-color: rgba(255, 200, 90, 0.7);
@@ -1122,6 +1129,15 @@ body {
     0 0 28px rgba(255, 140, 0, 0.35);
   outline: none;
 }
+@media (hover: hover) { .ft-skip-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+  border-color: rgba(255, 200, 90, 0.7);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 10px 24px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(255, 140, 0, 0.35);
+  outline: none;
+} }
 
 .ft-skip-btn:active {
   transform: translateY(0) scale(0.97);
@@ -1147,4 +1163,18 @@ body {
   .ft-bar-flame-tip { animation: none !important; }
   .ft-bar-fill    { transition: width 0.3s ease !important; }
   .ft-sound-tap-icon { animation: none !important; }
+}
+
+/* ─── iOS Safari : verrouillage du défilement sous les fenêtres ─────────────
+   Les fenêtres (recherche, partage, fiches, lecteurs) posent overflow: hidden sur body.
+   Safari fait encore défiler la page derrière si html reste libre : on le bloque aussi,
+   et le défilement d'une fenêtre ne se propage plus à la page (fin de liste, rebond). */
+html:has(> body[style*="overflow: hidden"]) { overflow: hidden; }
+body[style*="overflow: hidden"] [role="dialog"], body[style*="overflow: hidden"] dialog { overscroll-behavior: contain; }
+
+
+/* iOS Safari zoome la page quand un champ de moins de 16 px reçoit le focus : filet de sécurité
+   pour tous les champs sur écran tactile (la taille reste celle du design quand elle dépasse). */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: max(16px, 1em); }
 }

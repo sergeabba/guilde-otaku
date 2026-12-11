@@ -106,7 +106,7 @@ export async function seedDemo(state: DemoState, now = Date.now()): Promise<{ st
 
 /**
  * Reproduit en mémoire ce que crée la migration 2026-12-09_awards_2026_categories.sql (édition
- * « announced », 14 catégories publiques et Jaïze d'Or en brouillon), sans nommé, sans date, sans
+ * « announced », 13 catégories publiques et Jaïze d'Or en brouillon ; MVP fusionné avec le Ballon d'Or), sans nommé, sans date, sans
  * vote : pour vérifier l'affichage réel avant que la migration ne soit lancée.
  */
 async function seedEdition2026(store: AwardsStore): Promise<AwardsStore> {

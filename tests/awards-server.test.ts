@@ -241,6 +241,14 @@ describe("serveur des Awards", () => {
     const w = (await publicAwards(null, store)).categories[0].winner!;
     expect(w.nomineeIds).toEqual([n1.id]);
     expect(w.pct).toBeNull();
+    // Podium publié par défaut : la 2e place, sans voix ni pourcentage.
+    expect(w.podium).toEqual([{ place: 2, nomineeIds: [n2.id], memberIds: [], label: null, exAequo: false }]);
+    expect(JSON.stringify(w.podium)).not.toMatch(/votes|pct|points/);
+    // Podium décoché : seul le lauréat sort.
+    await ownerPublish({ categoryId: c.id, publish: false }, store);
+    await ownerValidate({ categoryId: c.id, winnerKeys: [`n:${n1.id}`], showPodium: false }, store);
+    await ownerPublish({ categoryId: c.id }, store);
+    expect((await publicAwards(null, store)).categories[0].winner!.podium).toEqual([]);
   });
 
   it("ne publie pas si le décompte a changé depuis la validation", async () => {

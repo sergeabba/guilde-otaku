@@ -10,6 +10,7 @@ import type { Category, Edition, Nominee } from "../../lib/awards/types";
 import type { Tally } from "../../lib/awards/tally";
 import type { ResultRow } from "../../lib/awards/store";
 import { useConfirm } from "../admin-ui/ui";
+import { podiumFromRows, podiumPlaces } from "../../lib/awards/podium";
 import { ApiError, api, ownerOp } from "./api";
 
 interface Results {
@@ -113,6 +114,10 @@ function CategoryResult({ c, edition, nominees, names, act, confirm }: {
   const [mention, setMention] = useState(r?.mention ?? "");
   const [message, setMessage] = useState(r?.message ?? "");
   const [pct, setPct] = useState(r?.showPercent ?? false);
+  const [withPodium, setWithPodium] = useState(r ? r.podiumKeys.length > 0 : true);
+  const labelOf = (k: string) => t.rows.find((x) => x.key === k)?.label ?? k;
+  const podiumText = (keys: string[]) => podiumPlaces(keys).map((p) => `${p.place}e : ${p.keys.map(labelOf).join(" et ")}`).join(" · ");
+  const preview = cat.kind === "free" ? "" : podiumText(podiumFromRows(t.rows, pick));
   const follows = pick.length === t.leaders.length && pick.every((k) => t.leaders.includes(k));
   const closed = ["closed", "results", "archived"].includes(edition.status) && cat.status !== "open";
   const withdrawn = nominees.filter((n) => n.withdrawn);
@@ -162,10 +167,12 @@ function CategoryResult({ c, edition, nominees, names, act, confirm }: {
           </div>
           <label className="am-field"><span>Message de révélation (facultatif)</span><textarea className="am-input" rows={2} value={message} maxLength={600} onChange={(ev) => setMessage(ev.target.value)} /></label>
           <label className="aa-check"><input type="checkbox" checked={pct} onChange={(ev) => setPct(ev.target.checked)} /> Publier le pourcentage du lauréat (désactivé par défaut)</label>
-          <button className="am-btn am-btn--gold" disabled={!pick.length || (!follows && !note.trim())} onClick={() => void act(() => ownerOp("validate", { categoryId: cat.id, winnerKeys: pick, tieNote: note, palmaresTitle: title, mention, message, showPercent: pct }), "Résultat validé (non publié).")}><ShieldCheck size={16} aria-hidden="true" /> Valider officiellement</button>
+          <label className="aa-check"><input type="checkbox" checked={withPodium} onChange={(ev) => setWithPodium(ev.target.checked)} /> Publier le podium : 2e et 3e places, sans les voix{withPodium && preview ? ` (${preview})` : withPodium ? " (aucune autre place avec des voix)" : ""}</label>
+          <button className="am-btn am-btn--gold" disabled={!pick.length || (!follows && !note.trim())} onClick={() => void act(() => ownerOp("validate", { categoryId: cat.id, winnerKeys: pick, tieNote: note, palmaresTitle: title, mention, message, showPercent: pct, showPodium: withPodium }), "Résultat validé (non publié).")}><ShieldCheck size={16} aria-hidden="true" /> Valider officiellement</button>
           <p className="am-help">La validation ne modifie aucune voix : elle enregistre les lauréats choisis et une empreinte du décompte. La publication sera refusée si le décompte change entre-temps.</p>
         </div>
       )}
+      {r && <p className="am-help">{r.podiumKeys.length ? `Podium enregistré : ${podiumText(r.podiumKeys)}.` : "Podium : seul le lauréat sera affiché (podium non publié, ou colonne podium absente de la base)."}</p>}
       {r && (
         <div className="am-row">
           {!r.publishedAt && <button className="am-btn am-btn--gold" onClick={async () => { if (await confirm({ title: `Publier le lauréat de « ${cat.title} » ?`, body: "Le lauréat apparaît sur la page publique des Awards. Les décomptes restent privés.", confirmLabel: "Publier" })) void act(() => ownerOp("publish", { categoryId: cat.id }), "Lauréat publié."); }}><Send size={16} aria-hidden="true" /> Publier</button>}

@@ -11,7 +11,7 @@ import { useSearchParams } from "next/navigation";
 import type { Face } from "../../awards/face";
 import type { Nominee } from "../../../lib/awards/types";
 import type { PublicMember, PublicWinner } from "../../../lib/awards/public";
-import { Emblem, FaceImg, NomineeArt, type FaceData } from "../../awards/parts";
+import { Emblem, FaceImg, NomineeArt, PodiumList, type FaceData } from "../../awards/parts";
 import { AwardsLogo, AwardsSeal } from "../../awards/identity";
 import { joinNames } from "../../../lib/awards/engine";
 import { editionInk } from "../../../lib/awards/seal";
@@ -405,6 +405,7 @@ function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; 
         {w.mention && <p className="cer-mention">{w.mention}</p>}
         {w.message && <blockquote className="cer-message">{w.message}</blockquote>}
         {w.pct != null && <p className="cer-pct">{w.pct.toLocaleString("fr-FR")} % des voix</p>}
+        <PodiumList podium={w.podium} nominees={c.nominees} faces={faces} face={face} className="cer-podium" />
         {w.published ? (
           <p className="cer-dl">
             <span>Visuel</span>

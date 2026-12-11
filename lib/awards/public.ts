@@ -34,7 +34,11 @@ export interface PublicWinner {
   /** Seulement si le propriétaire l'a explicitement publié. */
   pct: number | null;
   exAequo: boolean;
+  /** Places 2 et 3 (rangs seulement, ex aequo réunis), vide si le podium n'est pas publié. */
+  podium: PublicPodiumPlace[];
 }
+
+export interface PublicPodiumPlace { place: number; nomineeIds: number[]; memberIds: number[]; label: string | null; exAequo: boolean }
 
 export interface PublicCategory {
   id: number; position: number; slug: string; title: string; description: string; question: string; emblem: string;
