@@ -611,6 +611,11 @@ export async function ownerSyncPalmares(b: Record<string, unknown>, store: Award
 }
 
 /** Données du mode cérémonie : nommés et lauréats validés (sans décompte, sauf pourcentage autorisé). */
+/**
+ * Déroulé de la cérémonie. Les lauréats ne sont PAS envoyés avec la séquence : le navigateur ne
+ * reçoit que l'existence d'un résultat validé (ready). Chaque lauréat se demande au moment de la
+ * révélation (ownerCeremonyReveal), donc rien ne fuit dans la page, la mémoire ou le réseau avant.
+ */
 export async function ownerCeremony(editionId: number, store: AwardsStore = awardsStore()) {
   const e = (await store.editions()).find((x) => x.id === editionId);
   if (!e) throw new AwardsError("Édition inconnue.", 404);
@@ -623,9 +628,24 @@ export async function ownerCeremony(editionId: number, store: AwardsStore = awar
     edition: { slug: e.slug, title: e.title, year: e.year, accent: e.accent, romaji: e.romaji, tagline: e.tagline },
     categories: cats.map((c) => {
       const mine = ns.filter((n) => n.categoryId === c.id);
-      const r = rs.find((x) => x.categoryId === c.id);
-      return { id: c.id, slug: c.slug, title: c.title, question: c.question, description: c.description, emblem: c.emblem, kind: c.kind, nominees: mine, winner: r ? { ...winnerOf(r, c, mine), published: !!r.publishedAt } : null };
+      return { id: c.id, slug: c.slug, title: c.title, question: c.question, description: c.description, emblem: c.emblem, kind: c.kind, nominees: mine, ready: rs.some((x) => x.categoryId === c.id) };
     }),
     members: [...members.values()].filter((m) => ids.has(m.id)).map(toPublicMember),
   };
+}
+
+/** Lauréat d'une seule catégorie, demandé à l'instant de la révélation (journalisé). */
+export async function ownerCeremonyReveal(editionId: number, categoryId: number, store: AwardsStore = awardsStore()) {
+  const e = (await store.editions()).find((x) => x.id === editionId);
+  if (!e) throw new AwardsError("Édition inconnue.", 404);
+  const c = (await store.categories(e.id)).find((x) => x.id === categoryId && !PRIVATE_CAT.has(x.status) && x.kind !== "free");
+  if (!c) throw new AwardsError("Catégorie inconnue.", 404);
+  const mine = (await store.nominees([c.id])).filter((n) => !n.withdrawn);
+  const r = (await store.results([c.id])).find((x) => x.categoryId === c.id);
+  if (!r) return { winner: null, members: [] };
+  const w = winnerOf(r, c, mine);
+  const members = await memberMap();
+  const need = new Set([...w.memberIds, ...mine.filter((n) => w.nomineeIds.includes(n.id)).flatMap((n) => n.memberIds)]);
+  await store.audit({ actor: "owner", action: "ceremony.reveal", target: String(c.id), details: {} }).catch(() => undefined);
+  return { winner: { ...w, published: !!r.publishedAt }, members: [...members.values()].filter((m) => need.has(m.id)).map(toPublicMember) };
 }

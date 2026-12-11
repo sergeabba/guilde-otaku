@@ -661,3 +661,30 @@
   .aw-champ { background: repeating-conic-gradient(from 0deg at 50% 26%, color-mix(in srgb, #c9a84c 14%, var(--aw-ink)) 0 6deg, var(--aw-ink) 6deg 14deg); }
 }
 @media (prefers-reduced-motion: reduce) { .aw-champ-seal, .aw-champ-frame { animation: none; } }
+
+/* ── Nommés : rang de portraits sur la grande carte, éventail serré dans les lignes ── */
+.aw-lineup { display: grid; gap: 10px; align-self: stretch; margin-bottom: auto; }
+.aw-lineup > small { font: 800 12px/1 var(--aw-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--aw-or); }
+.aw-lineup-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.aw-lineup-item { display: grid; gap: 6px; min-width: 0; animation: aw-rise 520ms var(--aw-ease) both; animation-delay: calc(120ms + var(--k) * 60ms); }
+.aw-lineup-item .aw-art { aspect-ratio: 4 / 5; border-width: 2px; box-shadow: 4px 4px 0 #000; transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+.aw-lineup-item:nth-child(odd) .aw-art { transform: rotate(-1.5deg); }
+.aw-lineup-item:nth-child(even) .aw-art { transform: rotate(1.5deg) translateY(6px); }
+.aw-lineup-item b { font: 800 12px/1.15 var(--aw-ui); letter-spacing: .04em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .aw-card-btn:hover .aw-lineup-item .aw-art { transform: none; } }
+.aw-strip-noms { display: flex; align-items: center; gap: 12px; }
+.aw-strip-noms-row { display: flex; }
+.aw-strip-nom { width: 50px; flex: none; margin-right: -12px; transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1); transition-delay: calc(var(--k) * 25ms); }
+.aw-strip-nom .aw-art { aspect-ratio: 4 / 5; border-width: 2px; box-shadow: 2px 2px 0 #000; }
+.aw-strip-noms small { margin-left: 12px; font: 800 11px/1 var(--aw-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--aw-dim); }
+@media (hover: hover) and (pointer: fine) {
+  .aw-strip-btn:hover .aw-strip-nom { transform: translateY(-3px); margin-right: -4px; }
+  .aw-strip-btn:hover .aw-strip-noms small { color: var(--fam-ink); }
+}
+@media (max-width: 759px) {
+  .aw-lineup-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .aw-card.is-featured .aw-card-foot { flex-wrap: wrap; }
+  .aw-lineup { flex: 1 1 100%; }
+  .aw-strip-nom { width: 42px; }
+}
+@media (prefers-reduced-motion: reduce) { .aw-lineup-item { animation: none; } .aw-lineup-item .aw-art, .aw-strip-nom { transition: none; } }

@@ -15,13 +15,16 @@ import { Emblem, FaceImg, NomineeArt, type FaceData } from "../../awards/parts";
 import { AwardsLogo, AwardsSeal } from "../../awards/identity";
 import { joinNames } from "../../../lib/awards/engine";
 import { editionInk } from "../../../lib/awards/seal";
+import { familyOfCategory } from "../../../lib/awards/families";
 import { api, ApiError } from "../api";
 import { CeremonySound, DEFAULT_SOUND, hasTracks, loadSound, PHASE_HINT, PHASE_LABEL, PHASES, safeMusicUrl, saveSound, type Phase, type SoundSettings } from "./sound";
 import "../../awards/awards.css";
 import "./ceremonie.css";
 
 type CerWinner = PublicWinner & { published: boolean };
-interface CerCategory { id: number; slug: string; title: string; question: string; description: string; emblem: string; kind: string; nominees: Nominee[]; winner: CerWinner | null }
+/** ready : un résultat est validé. Le lauréat lui-même n'est jamais dans la séquence chargée. */
+interface CerCategory { id: number; slug: string; title: string; question: string; description: string; emblem: string; kind: string; nominees: Nominee[]; ready: boolean }
+interface CerReveal { winner: CerWinner | null; members: PublicMember[] }
 interface CerData { edition: { slug: string; title: string; year: number; accent: string; romaji: string; tagline: string }; categories: CerCategory[]; members: PublicMember[] }
 
 type Slide =
@@ -40,7 +43,7 @@ function slidesOf(d: CerData): Slide[] {
     const n = i + 1;
     out.push({ t: "cat", c, n });
     for (let k = 1; k <= c.nominees.length; k++) out.push({ t: "noms", c, n, shown: k });
-    if (c.winner) out.push({ t: "suspense", c, n }, { t: "reveal", c, n });
+    if (c.ready) out.push({ t: "suspense", c, n }, { t: "reveal", c, n });
     else out.push({ t: "pending", c, n });
   });
   out.push({ t: "close" });
@@ -56,8 +59,7 @@ function phaseOf(s: Slide): Phase {
   return "nominations";
 }
 
-const winnerIds = (c: CerCategory) => {
-  const w = c.winner!;
+const winnerIds = (c: CerCategory, w: CerWinner) => {
   const ns = c.nominees.filter((n) => w.nomineeIds.includes(n.id));
   return { ns, ids: [...new Set([...ns.flatMap((n) => n.memberIds), ...w.memberIds])], name: ns.length ? joinNames(ns.map((n) => n.title)) : (w.label ?? "").trim() };
 };
@@ -68,6 +70,9 @@ function Ceremony() {
   const [data, setData] = useState<CerData | null>(null);
   const [err, setErr] = useState<{ msg: string; status: number } | null>(null);
   const [i, setI] = useState(0);
+  // Lauréats demandés un par un, à l'entrée dans la tension de leur catégorie (jamais avant).
+  const [reveals, setReveals] = useState<Map<number, CerReveal | "error">>(() => new Map());
+  const asked = useRef(new Set<number>());
   const [face, setFace] = useState<Face>("anime");
   // Rendu seulement côté client (useSearchParams sous Suspense) : lecture directe sans écart d'hydratation.
   const [help, setHelp] = useState(() => typeof window === "undefined" || !window.matchMedia("(max-width: 760px)").matches);
@@ -91,8 +96,19 @@ function Ceremony() {
   }, [edition]);
 
   const slides = useMemo(() => (data ? slidesOf(data) : []), [data]);
-  const faces = useMemo(() => new Map<number, FaceData>((data?.members ?? []).map((m) => [m.id, m])), [data]);
+  const faces = useMemo(() => {
+    const m = new Map<number, FaceData>((data?.members ?? []).map((x) => [x.id, x]));
+    for (const r of reveals.values()) if (r !== "error") for (const x of r.members) m.set(x.id, x);
+    return m;
+  }, [data, reveals]);
   const s = slides[i];
+  const askReveal = useCallback((c: CerCategory) => {
+    if (!edition || asked.current.has(c.id)) return;
+    asked.current.add(c.id);
+    api<CerReveal>(`/api/admin/awards/owner?edition=${edition}&view=reveal&category=${c.id}`)
+      .then((r) => setReveals((m) => new Map(m).set(c.id, r)))
+      .catch(() => { asked.current.delete(c.id); setReveals((m) => new Map(m).set(c.id, "error")); });
+  }, [edition]);
 
   // Son de chaque écran, joué à l'arrivée (jamais avant une action de l'utilisateur).
   const cue = useCallback((next: Slide | undefined) => {
@@ -106,13 +122,17 @@ function Ceremony() {
   }, []);
   // Index courant hors de l'updater de setState (sinon le son joue deux fois en mode strict).
   const at = useRef(0);
+  const arrive = useCallback((n: number) => {
+    const next = slides[n];
+    at.current = n; setI(n); cue(next);
+    if (next && (next.t === "suspense" || next.t === "reveal")) askReveal(next.c);
+  }, [slides, cue, askReveal]);
   const go = useCallback((d: number) => {
     const x = at.current;
     const n = Math.max(0, Math.min(slides.length - 1, x + d));
-    if (n === x) return;
-    at.current = n; setI(n); cue(slides[n]);
-  }, [slides, cue]);
-  const jump = useCallback((n: number) => { at.current = n; setI(n); cue(slides[n]); }, [slides, cue]);
+    if (n !== x) arrive(n);
+  }, [slides, arrive]);
+  const jump = useCallback((n: number) => arrive(n), [arrive]);
   const [started, setStarted] = useState(false);
   const startIntro = useCallback(() => { const x = sfx.current; if (!x) return; x.wake(); x.setPhase("intro"); setStarted(true); }, []);
   const full = useCallback(() => {
@@ -158,7 +178,8 @@ function Ceremony() {
   const e = data.edition;
   const accent = e.accent && e.accent !== "#d9b45a" ? e.accent : editionInk(e.year).color;
   const total = data.categories.length;
-  const revealed = data.categories.filter((c) => c.winner);
+  const revealed = data.categories.flatMap((c) => { const r = reveals.get(c.id); return r && r !== "error" && r.winner ? [{ c, w: r.winner }] : []; });
+  const current = s.t === "reveal" ? reveals.get(s.c.id) : undefined;
   const stageKey = s.t === "noms" ? `noms-${s.c.id}` : String(i);
 
   return (
@@ -186,15 +207,21 @@ function Ceremony() {
             <AwardsLogo year={e.year} />
             {e.tagline && <p className="cer-tag">{e.tagline}</p>}
             <p className="cer-hint">{total} catégorie{total > 1 ? "s" : ""} · que la cérémonie commence</p>
+            {total > 0 && (
+              <div className="cer-marquee" aria-hidden="true">
+                <div>{[0, 1].map((r) => <span key={r}>{data.categories.map((c) => <b key={c.id}>{c.title}</b>)}</span>)}</div>
+              </div>
+            )}
             {sound.music && !!sound.tracks.intro && !started && <button type="button" className="cer-btn cer-btn-main cer-start" onClick={startIntro}>Lancer la musique d&apos;ouverture</button>}
           </section>
         )}
 
         {s.t === "cat" && (
-          <section className="cer-cat">
+          <section className="cer-cat" style={{ "--fam": familyOfCategory(s.c.slug).color } as CSSProperties}>
             <span className="cer-cat-no" aria-hidden="true">{String(s.n).padStart(2, "0")}</span>
             <div className="cer-cat-body">
               <p className="cer-count">Catégorie {s.n} sur {total}</p>
+              <p className="cer-fam"><b>{familyOfCategory(s.c.slug).romaji}</b> {familyOfCategory(s.c.slug).label}</p>
               <span className="cer-cat-emb"><Emblem name={s.c.emblem} /></span>
               <h2 className="cer-cat-title">{s.c.title}</h2>
               {s.c.description && <p className="cer-q">{s.c.description}</p>}
@@ -226,7 +253,14 @@ function Ceremony() {
 
         {s.t === "suspense" && <Suspenseful c={s.c} faces={faces} face={face} onTick={(k) => sfx.current?.tick(k)} />}
 
-        {s.t === "reveal" && s.c.winner && <Reveal c={s.c} w={s.c.winner} faces={faces} face={face} accent={accent} year={e.year} edition={e.slug} />}
+        {s.t === "reveal" && current && current !== "error" && current.winner && <Reveal c={s.c} w={current.winner} faces={faces} face={face} accent={accent} year={e.year} edition={e.slug} />}
+        {s.t === "reveal" && (!current || current === "error" || !current.winner) && (
+          <section className="cer-suspense" aria-busy={!current}>
+            <p className="aw-kicker">{s.c.title}</p>
+            <p className="cer-env">{current === "error" ? "Enveloppe introuvable" : current ? "Lauréat retiré entre-temps" : "Ouverture de l\u2019enveloppe"}</p>
+            {current === "error" && <button type="button" className="cer-btn" onClick={() => askReveal(s.c)}>Réessayer</button>}
+          </section>
+        )}
 
         {s.t === "pending" && (
           <section className="cer-suspense">
@@ -242,8 +276,8 @@ function Ceremony() {
             <h1 className="cer-close-title">Merci à toute la Guilde</h1>
             {revealed.length > 0 && (
               <ul className="cer-recap">
-                {revealed.map((c, k) => {
-                  const { ids, name } = winnerIds(c);
+                {revealed.map(({ c, w }, k) => {
+                  const { ids, name } = winnerIds(c, w);
                   return (
                     <li key={c.id} style={{ "--k": k } as CSSProperties}>
                       <span className="cer-recap-art">{ids.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}</span>
@@ -253,7 +287,7 @@ function Ceremony() {
                 })}
               </ul>
             )}
-            {revealed.some((c) => c.winner?.published) ? (
+            {revealed.some(({ w }) => w.published) ? (
               <p className="cer-dl">
                 <span>Visuel final</span>
                 {(["post", "story", "wall"] as const).map((f) => (
@@ -344,12 +378,14 @@ function Suspenseful({ c, faces, face, onTick }: { c: CerCategory; faces: Map<nu
 }
 
 function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; w: CerWinner; faces: Map<number, FaceData>; face: Face; accent: string; year: number; edition: string }) {
-  const { ns, ids, name } = winnerIds(c);
+  const { ns, ids, name } = winnerIds(c, w);
   const first = ns[0];
   const gold = /ballon/i.test(c.title);
   return (
     <section className={`cer-reveal${gold ? " is-gold" : ""}`}>
+      <div className="cer-curtain" aria-hidden="true"><i /><i /></div>
       <div className="cer-flash" aria-hidden="true" />
+      <Confetti gold={gold} />
       <div className="cer-reveal-art">
         <AwardsSeal accent={gold ? "#c9a84c" : accent} metal={gold ? "gold" : "ivory"} ring={false} className="cer-burst" />
         <div className="cer-portrait">
@@ -379,6 +415,21 @@ function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; 
         ) : <p className="cer-note">Résultat validé, pas encore publié sur le site : visuels disponibles après publication.</p>}
       </div>
     </section>
+  );
+}
+
+/**
+ * Pluie de papiers découpés à la révélation : positions et délais fixes (pas d'aléatoire au rendu),
+ * trois couleurs seulement (encre de l'édition, ivoire, or), une seule chute, rien en boucle.
+ */
+const SHARDS = Array.from({ length: 34 }, (_, k) => ({
+  x: (k * 37) % 100, d: (k * 53) % 900, r: ((k * 71) % 360) - 180, w: 8 + ((k * 13) % 10), s: 2600 + ((k * 29) % 1400), c: k % 3,
+}));
+function Confetti({ gold }: { gold: boolean }) {
+  return (
+    <div className={`cer-confetti${gold ? " is-gold" : ""}`} aria-hidden="true">
+      {SHARDS.map((p, k) => <i key={k} data-c={p.c} style={{ "--x": `${p.x}%`, "--d": `${600 + p.d}ms`, "--r": `${p.r}deg`, "--w": `${p.w}px`, "--s": `${p.s}ms` } as CSSProperties} />)}
+    </div>
   );
 }
 

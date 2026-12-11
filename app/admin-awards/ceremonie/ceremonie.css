@@ -207,3 +207,44 @@
   .cer-bg-slash, .cer-bg-tone, .cer-prog i, .cer-grid li { transition: none; }
 }
 .cer-start { margin-top: 24px; }
+
+/* ── Consolidation : familles, rideau, papiers, défilé d'ouverture ─────────────── */
+.cer-marquee { width: 100vw; margin-top: clamp(22px, 5vh, 48px); overflow: hidden; border-block: 2px solid var(--aw-rule); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.cer-marquee > div { display: flex; width: max-content; animation: cer-marquee 70s linear infinite; }
+.cer-marquee span { display: flex; flex: none; }
+.cer-marquee b { padding: 12px 22px; font: 900 italic clamp(15px, 1.5vw, 20px)/1 var(--aw-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--aw-dim); white-space: nowrap; }
+.cer-marquee b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 22px; vertical-align: middle; background: var(--aw-acc); transform: rotate(45deg); }
+@keyframes cer-marquee { to { transform: translateX(-50%); } }
+
+.cer-cat { --fam: var(--aw-acc); }
+.cer .cer-cat .cer-cat-no { -webkit-text-stroke-color: var(--fam); }
+.cer .cer-cat .cer-cat-emb { background: var(--fam); }
+.cer-fam { margin: -10px 0 26px; font: 700 clamp(14px, 1.3vw, 18px)/1 var(--aw-ui); letter-spacing: .22em; text-transform: uppercase; color: var(--aw-dim); }
+.cer-fam b { margin-right: 10px; padding: 4px 8px; background: var(--fam); color: #0d0c10; font-weight: 900; font-style: italic; }
+.cer-cat-title { clip-path: inset(0 0 0 0); animation: cer-wipe 760ms 260ms cubic-bezier(0.77, 0, 0.175, 1) both; }
+@keyframes cer-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Rideau : deux battants d'encre s'ouvrent depuis le centre, juste avant l'éclair. */
+.cer-curtain { position: fixed; inset: 0; z-index: 4; display: flex; pointer-events: none; }
+.cer-curtain i { flex: 1; background: #050407; border-inline: 3px solid var(--rv); animation: cer-curtain-l 820ms cubic-bezier(0.77, 0, 0.175, 1) both; }
+.cer-curtain i + i { animation-name: cer-curtain-r; }
+/* clip-path et non translate : rien ne sort du cadre, donc aucune barre de défilement. */
+@keyframes cer-curtain-l { 0%, 18% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 100% 0 0); visibility: hidden; } }
+@keyframes cer-curtain-r { 0%, 18% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); visibility: hidden; } }
+.cer-reveal .cer-flash { animation: cer-flash-late 700ms 560ms ease-out both; }
+@keyframes cer-flash-late { 0% { opacity: 0; } 4% { opacity: .85; } 100% { opacity: 0; visibility: hidden; } }
+.cer-reveal .cer-portrait { animation-delay: 620ms; }
+.cer-reveal .cer-reveal-text { animation-delay: 760ms; }
+
+/* Papiers découpés : une seule chute, couleurs de l'édition. */
+.cer-confetti { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.cer-confetti i { position: absolute; top: -6vh; left: var(--x); width: var(--w); height: calc(var(--w) * 1.8); background: var(--aw-acc); opacity: 0; animation: cer-fall var(--s) var(--d) cubic-bezier(.25, .6, .45, 1) forwards; }
+.cer-confetti i[data-c="1"] { background: var(--aw-ivory); }
+.cer-confetti i[data-c="2"] { background: var(--aw-or); }
+.cer-confetti.is-gold i[data-c="0"] { background: var(--aw-or); }
+@keyframes cer-fall { 0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate3d(calc(var(--r) * .12vw), 112vh, 0) rotate(calc(var(--r) * 4)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cer-marquee > div, .cer-cat-title, .cer-curtain i { animation: none; }
+  .cer-curtain, .cer-confetti { display: none; }
+}

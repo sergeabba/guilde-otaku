@@ -5,14 +5,14 @@ import { body, fail, failFrom, json, requireOwner, secureCookie } from "../../..
 import { clientIp, limited } from "../../../../../lib/awards/rate";
 import { checkOwnerSecret, createOwnerSession, OWNER_COOKIE, OWNER_MAX_AGE, ownerConfigIssue } from "../../../../../lib/awards/secrets";
 import { awardsStore } from "../../../../../lib/awards/store";
-import { ownerCeremony, ownerPublish, ownerResults, ownerSyncPalmares, ownerUnvalidate, ownerValidate } from "../../../../../lib/awards/server";
+import { ownerCeremony, ownerCeremonyReveal, ownerPublish, ownerResults, ownerSyncPalmares, ownerUnvalidate, ownerValidate } from "../../../../../lib/awards/server";
 import { tallyCsv } from "../../../../../lib/awards/tally";
 
 // Résultats confidentiels : réservés au propriétaire (session admin + phrase secrète distincte).
 export const dynamic = "force-dynamic";
 const cookieOpts = (maxAge: number) => ({ httpOnly: true, secure: secureCookie(), sameSite: "strict" as const, path: "/api/admin/awards", maxAge });
 
-/** ?edition=ID[&view=results|ceremony|csv|audit] */
+/** ?edition=ID[&view=results|ceremony|reveal&category=ID|csv|audit] */
 export async function GET(req: NextRequest) {
   const denied = requireOwner(req); if (denied) return denied;
   const sp = req.nextUrl.searchParams;
@@ -22,6 +22,11 @@ export async function GET(req: NextRequest) {
     if (view === "audit") return json({ audit: await awardsStore().auditLog(200) });
     if (!Number.isInteger(ed) || ed <= 0) return fail("Édition manquante.");
     if (view === "ceremony") return json(await ownerCeremony(ed));
+    if (view === "reveal") {
+      const cat = Number(sp.get("category"));
+      if (!Number.isInteger(cat) || cat <= 0) return fail("Catégorie manquante.");
+      return json(await ownerCeremonyReveal(ed, cat));
+    }
     const r = await ownerResults(ed);
     if (view === "csv") {
       await awardsStore().audit({ actor: "owner", action: "results.export", target: String(ed), details: { format: "csv" } });

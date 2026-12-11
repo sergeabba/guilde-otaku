@@ -288,14 +288,27 @@ function CategoryCard({ c, i, hall, year, faces, face, onOpen }: { c: PublicCate
         </span>
         <b className="aw-card-title" id={`cat-${c.slug}-t`} style={titleFit(c.title)}>{c.title}</b>
         {c.description && <span className="aw-card-desc">{c.description}</span>}
-        {noms.length > 0 ? (
+        {noms.length > 0 && !featured ? (
           <span className="aw-card-noms" aria-label={`${c.nominees!.length} nommés`}>
             {noms.map((n) => <span key={n.id} className="aw-card-nom"><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></span>)}
             {c.nominees!.length > noms.length && <i>+{c.nominees!.length - noms.length}</i>}
           </span>
         ) : c.nominees === null ? <span className="aw-card-wait">Nominations à venir.</span> : null}
         <span className="aw-card-foot">
-          {prev ? (
+          {featured && noms.length > 0 && (
+            <span className="aw-lineup" aria-label={`${c.nominees!.length} nommés : ${noms.map((n) => n.title).join(", ")}`}>
+              <small aria-hidden="true">Les nommés · {c.nominees!.length}</small>
+              <span className="aw-lineup-row" aria-hidden="true">
+                {noms.map((n, k) => (
+                  <span key={n.id} className="aw-lineup-item" style={{ "--k": k } as CSSProperties}>
+                    <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />
+                    <b>{n.title}</b>
+                  </span>
+                ))}
+              </span>
+            </span>
+          )}
+          {featured && noms.length > 0 ? null : prev ? (
             <span className="aw-card-prev">
               <span className="aw-card-prev-art">{prev.memberIds.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}</span>
               <span><small>Précédent lauréat · {prev.year ?? "sans année"}</small>{joinNames(prev.memberIds.map((id) => faces.get(id)?.name ?? "Membre"))}</span>
@@ -326,7 +339,8 @@ function CategoryStrip({ c, i, hall, year, faces, face, onOpen }: { c: PublicCat
           <span className="aw-strip-state" id={`cat-${c.slug}-s`}>{noms.length ? st.label : c.nominees === null && st.tone === "soon" ? "Nominations à venir" : st.label}</span>
           {noms.length > 0 ? (
             <span className="aw-strip-noms" aria-label={`${c.nominees!.length} nommés`}>
-              {noms.map((n) => <span key={n.id} className="aw-card-nom"><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></span>)}
+              <span className="aw-strip-noms-row">{noms.map((n, k) => <span key={n.id} className="aw-strip-nom" style={{ "--k": k } as CSSProperties}><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></span>)}</span>
+              <small aria-hidden="true">{c.nominees!.length} nommé{c.nominees!.length > 1 ? "s" : ""}</small>
             </span>
           ) : prev ? (
             <span className="aw-strip-prev">
