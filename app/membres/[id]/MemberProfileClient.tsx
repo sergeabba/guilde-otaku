@@ -12,6 +12,7 @@ import { viewTransition, waitFor } from "../../../lib/view-transition";
 import { setFace, useFacePref } from "../../../lib/face";
 import Image from "../../components/GImage";
 import Link from "next/link";
+import { Layers, Swords } from "lucide-react";
 import { ArrowLeft, BookOpen, Cake, ChevronLeft, ChevronRight, Download, ExternalLink, Flame, IdCard, Maximize2, Play, Share2, Trophy, X, Zap } from "lucide-react";
 import PortraitZoom from "../../components/PortraitZoom";
 import type { Member } from "../../../data/members";
@@ -37,6 +38,8 @@ import MemberBadges from "../../components/MemberBadges";
 import MemberActivity from "../../components/MemberActivity";
 import { FORMAT_LABEL } from "../../../lib/works/types";
 import MemberPlanche from "./MemberPlanche";
+import MemberCharacter from "./MemberCharacter";
+import MemberCollector from "./MemberCollector";
 import type { Pouvoirs } from "../../../data/pouvoirs";
 import "./profile.css";
 
@@ -48,6 +51,8 @@ export interface ProfileNeighbor {
 }
 
 type View = "duo" | "real" | "anime";
+/** Les quatre représentations d'un membre (?vue=personnage|planche|carte ; sans paramètre : databook). */
+export type ProfileMode = "personnage" | "fiche" | "planche" | "carte";
 
 const STAT_LABELS: [keyof Member["stats"], string][] = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]];
 
@@ -59,8 +64,8 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   backdrop?: string | null;
   /** Bankai et extension du territoire (data/pouvoirs.ts) */
   pouvoirs?: Pouvoirs | null;
-  /** Fiche classique ou planche de manga (?vue=planche) */
-  initialMode?: "fiche" | "planche";
+  /** Représentation affichée à l'ouverture (?vue=…) */
+  initialMode?: ProfileMode;
   prev: ProfileNeighbor | null;
   next: ProfileNeighbor | null;
   cardUrl: string;
@@ -72,11 +77,11 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   const view: View = facePref === "real" ? "real" : facePref === "anime" ? "anime" : "duo";
   const [mode, setMode] = useState(initialMode);
   // Fiche ou planche : gardé dans l'adresse (lien partageable), sans recharger la page.
-  const changeMode = (m: "fiche" | "planche") => {
+  const changeMode = (m: ProfileMode) => {
     if (m === mode) return;
     viewTransition({ kind: "swap", update: () => flushSync(() => setMode(m)) });
     const url = new URL(location.href);
-    if (m === "planche") url.searchParams.set("vue", "planche"); else url.searchParams.delete("vue");
+    if (m !== "fiche") url.searchParams.set("vue", m); else url.searchParams.delete("vue");
     history.replaceState(history.state, "", url);
     window.scrollTo({ top: 0 });
   };
@@ -133,8 +138,8 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
 
   // Jours avant l'anniversaire : calculés dans le fuseau du visiteur, après montage.
   useEffect(() => {
-    const d = getDaysUntil(member.birthday);
-    setDays(Number.isFinite(d) ? d : null);
+    const t = setTimeout(() => { const d = getDaysUntil(member.birthday); setDays(Number.isFinite(d) ? d : null); }, 0);
+    return () => clearTimeout(t);
   }, [member.birthday]);
 
   // Studio de téléchargement : la version (cache) suit les données de la fiche et des pouvoirs.
@@ -177,17 +182,29 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
             <ArrowLeft size={16} aria-hidden="true" /> L&apos;annuaire
           </Link>
           <div className="pf-bar-right">
-            <div className="gk-switch pf-mode" role="group" aria-label="Style de la fiche">
-              <button type="button" aria-pressed={mode === "fiche"} onClick={() => changeMode("fiche")}><IdCard size={15} aria-hidden="true" /> Fiche</button>
-              <button type="button" aria-pressed={mode === "planche"} onClick={() => changeMode("planche")}><BookOpen size={15} aria-hidden="true" /> <span className="pf-mode-long">Lire en </span>planche</button>
+            <div className="gk-switch pf-mode" role="group" aria-label="Représentation du membre">
+              <button type="button" aria-pressed={mode === "personnage"} onClick={() => changeMode("personnage")}><Swords size={15} aria-hidden="true" /> Personnage</button>
+              <button type="button" aria-pressed={mode === "fiche"} onClick={() => changeMode("fiche")}><IdCard size={15} aria-hidden="true" /> Databook</button>
+              <button type="button" aria-pressed={mode === "planche"} onClick={() => changeMode("planche")}><BookOpen size={15} aria-hidden="true" /> Planche</button>
+              <button type="button" aria-pressed={mode === "carte"} onClick={() => changeMode("carte")}><Layers size={15} aria-hidden="true" /> Carte</button>
             </div>
             <button type="button" className="gk-btn gk-btn--sm" onClick={() => setShareOpen(true)} aria-haspopup="dialog">
-              <Share2 size={16} aria-hidden="true" /> Partager
+              <Share2 size={16} aria-hidden="true" /> <span className="pf-share-txt">Partager</span>
             </button>
           </div>
         </nav>
 
-        {mode === "planche" ? (
+        {mode === "personnage" ? (
+          <>
+            <MemberCharacter member={member} pouvoirs={pouvoirs} />
+            <div className="pf-cta pl-cta">
+              <button type="button" className="gk-btn" onClick={() => changeMode("fiche")}><IdCard size={17} aria-hidden="true" /> Ouvrir le databook</button>
+              <button type="button" className="gk-btn gk-btn--ghost" onClick={() => setShareOpen(true)}><Share2 size={17} aria-hidden="true" /> Partager la fiche</button>
+            </div>
+          </>
+        ) : mode === "carte" ? (
+          <MemberCollector member={member} onDownload={() => setExportOpen(true)} />
+        ) : mode === "planche" ? (
           <>
             <h1 className="gk-sr">{member.name}, planche de manga</h1>
             <MemberPlanche member={member} pouvoirs={pouvoirs} next={next} />

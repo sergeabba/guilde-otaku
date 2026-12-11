@@ -271,6 +271,24 @@ function cutWords(s: string, max: number): string {
  * équilibrées (identité, distinctions, bio | jaquettes en grand et musique).
  * Couleur du membre tirée de son portrait anime (ou choisie dans l'admin). Aucun lien.
  */
+/**
+ * Éditions de la carte de collection, reprises des cartes « Gravure » (D.3) : une matière par
+ * grade, posée en liseré métallique autour de la carte et nommée dans l'en-tête. La mise en page
+ * de la carte ne change pas ; seule la finition dit le grade.
+ */
+const EDITIONS: Record<string, { name: string; metal: [string, string, string] }> = {
+  "Fondateur": { name: "Signature · feuille d'or", metal: ["#8a6414", "#ffe7a3", "#b8861f"] },
+  "Monarque": { name: "Or et velours", metal: ["#7a5a14", "#f3d98a", "#a67c22"] },
+  "Ex Monarque": { name: "Bronze", metal: ["#6b3a17", "#f0b27a", "#9c5a26"] },
+  "Ordre Céleste": { name: "Argent céleste", metal: ["#5b5f73", "#eef0fa", "#8d92ab"] },
+  "New G dorée": { name: "Laque et or rose", metal: ["#7a2346", "#ffc9de", "#b4466f"] },
+  "Futurs Espoirs": { name: "Émail azur", metal: ["#1d3f86", "#bcd3ff", "#3a66c4"] },
+  "Vieux Briscard": { name: "Cuir et laiton", metal: ["#0f4a43", "#a8e6d9", "#1f7a6d"] },
+  "Fantôme": { name: "Étain givré", metal: ["#4a5363", "#e3e8ef", "#7d8796"] },
+  "Revenant": { name: "Étain violet", metal: ["#4b2f7a", "#dccbff", "#7a55bf"] },
+};
+const metalGradient = (m: [string, string, string], deg: number) => `linear-gradient(${deg}deg, ${m[0]} 0%, ${m[1]} 38%, ${m[2]} 55%, ${m[1]} 78%, ${m[0]} 100%)`;
+
 export async function renderMemberCard(m: Member, origin: string, face: "anime" | "real" | "both" = "both"): Promise<ImageResponse> {
   const { awards, anime: favA, manga: favM, track, trackLine } = richContent(m);
   const favs = [...favA, ...favM].slice(0, 4);
@@ -302,6 +320,9 @@ export async function renderMemberCard(m: Member, origin: string, face: "anime" 
   const color = safeHex(picked ?? rankColor);
   const motif: CardMotif = custom?.motif ?? CARD_MOTIFS[m.id % CARD_MOTIFS.length];
   const on = onAccent(color);
+  const edition = EDITIONS[m.rank] ?? { name: "Collection", metal: ["#6b5a2a", "#f3e3b0", "#a68a3c"] as [string, string, string] };
+  const statsList = m.stats ? ([["FOR", m.stats.force], ["VIT", m.stats.vitesse], ["TEC", m.stats.technique]] as const).filter(([, v]) => typeof v === "number" && v > 0) : [];
+  const FRAME = 12;
 
   const PAD = 48, W = 1080 - 2 * PAD;
   const both = real && anime;
@@ -357,7 +378,13 @@ export async function renderMemberCard(m: Member, origin: string, face: "anime" 
         {/* Fond : teinte du membre et motif. */}
         <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1350, display: "flex", backgroundImage: `linear-gradient(170deg, ${hexA(color, 0.55)} 0%, ${hexA(color, 0.16)} 42%, ${hexA(INK, 0)} 70%)` }} />
         <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1350, display: "flex", ...motifLayer(motif, color) }} />
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 12, display: "flex", background: color }} />
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: FRAME, height: 12, display: "flex", background: color }} />
+        {/* Liseré métallique de l'édition (matière du grade). */}
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: FRAME, display: "flex", backgroundImage: metalGradient(edition.metal, 90) }} />
+        <div style={{ position: "absolute", bottom: 0, left: 0, width: 1080, height: FRAME, display: "flex", backgroundImage: metalGradient(edition.metal, 90) }} />
+        <div style={{ position: "absolute", top: 0, left: 0, width: FRAME, height: 1350, display: "flex", backgroundImage: metalGradient(edition.metal, 180) }} />
+        <div style={{ position: "absolute", top: 0, right: 0, width: FRAME, height: 1350, display: "flex", backgroundImage: metalGradient(edition.metal, 180) }} />
+        <div style={{ position: "absolute", top: FRAME + 6, left: FRAME + 6, width: 1080 - 2 * FRAME - 12, height: 1350 - 2 * FRAME - 12, display: "flex", border: `2px solid ${hexA(edition.metal[1], 0.35)}` }} />
 
         {/* En-tête */}
         <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", height: 52 }}>
@@ -365,7 +392,13 @@ export async function renderMemberCard(m: Member, origin: string, face: "anime" 
             <div style={{ display: "flex", width: 12, background: color, border: `3px solid ${PAPER}`, borderRight: "none" }} />
             <div style={{ display: "flex", padding: "5px 14px", background: PAPER, color: INK, border: `3px solid ${PAPER}` }}>CARTE DE NAKAMA</div>
           </div>
-          <div style={{ display: "flex", fontFamily: "Dela Gothic One", fontSize: 30, letterSpacing: 1 }}>GUILDE OTAKU</div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+            <div style={{ display: "flex", alignItems: "baseline", fontFamily: "Dela Gothic One", fontSize: 30, letterSpacing: 1 }}>
+              <div style={{ display: "flex", fontSize: 22, marginRight: 12, color: "rgba(244,239,228,0.7)" }}>GUILDE OTAKU</div>
+              <div style={{ display: "flex", color: edition.metal[1] }}>N°{String(m.id).padStart(3, "0")}</div>
+            </div>
+            <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 19, letterSpacing: 3, color: edition.metal[1], textTransform: "uppercase" }}>Édition {edition.name}</div>
+          </div>
         </div>
 
         {/* Affiche : diptyque, nom et grade sur le bas des images */}
@@ -373,6 +406,19 @@ export async function renderMemberCard(m: Member, origin: string, face: "anime" 
           {(real || !anime) && panel(real, objectPosition(m.extras?.photoFocus, "50% 20%"), "RÉEL", PAPER, INK)}
           {both && <div style={{ display: "flex", width: 6, height: HERO_H, background: PAPER }} />}
           {anime && panel(anime, objectPosition(m.extras?.animeFocus, "50% 15%"), "ANIME", color, on)}
+          {statsList.length > 0 && (
+            <div style={{ position: "absolute", top: 22, right: 22, display: "flex", flexDirection: "column" }}>
+              {statsList.map(([k, v]) => (
+                <div key={k} style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 92, height: 92, marginBottom: 6 }}>
+                  <div style={{ position: "absolute", top: 13, left: 13, width: 66, height: 66, display: "flex", background: INK, border: `4px solid ${edition.metal[1]}`, transform: "rotate(45deg)" }} />
+                  <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                    <div style={{ display: "flex", fontFamily: "Dela Gothic One", fontSize: 28, lineHeight: 1, color: PAPER }}>{String(v)}</div>
+                    <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 14, letterSpacing: 2, color: edition.metal[1] }}>{k}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <div style={{ position: "absolute", left: 0, bottom: 0, width: heroInner, height: 330, display: "flex", backgroundImage: `linear-gradient(0deg, ${hexA(INK, 0.96)} 0%, ${hexA(INK, 0.82)} 40%, ${hexA(INK, 0)} 100%)` }} />
           <div style={{ position: "absolute", left: 28, bottom: 24, width: heroInner - 56, display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Dela Gothic One", fontSize: nameSize, lineHeight: 1.02, color: PAPER, textShadow: `5px 5px 0 ${color}` }}>

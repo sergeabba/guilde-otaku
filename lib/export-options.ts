@@ -5,10 +5,12 @@ export const EXPORT_KINDS = ["carte", "planche"] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 export const KIND_LABEL: Record<ExportKind, string> = { carte: "Carte", planche: "Planche" };
 
-export const EXPORT_FORMATS = ["post", "story", "wall", "a4"] as const;
+export const EXPORT_FORMATS = ["post", "square", "story", "phone", "wall", "a4"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
-export const FORMAT_LABEL: Record<ExportFormat, string> = { post: "Publication", story: "Story", wall: "Wallpaper", a4: "A4" };
-export const FORMAT_DIM: Record<ExportFormat, string> = { post: "1080 × 1350", story: "1080 × 1920", wall: "1920 × 1080", a4: "Impression" };
+export const FORMAT_LABEL: Record<ExportFormat, string> = { post: "Post portrait", square: "Post carré", story: "Story", phone: "Fond mobile", wall: "Fond ordinateur", a4: "A4" };
+export const FORMAT_DIM: Record<ExportFormat, string> = { post: "1080 × 1350", square: "1080 × 1080", story: "1080 × 1920", phone: "1170 × 2532", wall: "1920 × 1080", a4: "Impression" };
+/** Formats où la carte est posée sur un fond (dimensions finales en pixels). */
+export const FRAMED: Partial<Record<ExportFormat, [number, number]>> = { square: [1080, 1080], story: [1080, 1920], phone: [1170, 2532], wall: [1920, 1080] };
 
 export const EXPORT_FACES = ["anime", "real", "both"] as const;
 export type ExportFace = (typeof EXPORT_FACES)[number];

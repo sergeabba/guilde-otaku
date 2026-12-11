@@ -5,23 +5,26 @@ import { renderMemberCard, SHARE_CACHE } from "../../../../lib/og/member-art";
 import { renderMemberPlanche } from "../../../../lib/og/planche-art";
 import { POUVOIRS } from "../../../../data/pouvoirs";
 import { rankAccents, type Rank } from "../../../config/ranks";
-import { exportFileName, normalizeExport } from "../../../../lib/export-options";
+import { exportFileName, FRAMED, normalizeExport } from "../../../../lib/export-options";
 import { toPdf } from "../../../../lib/pdf";
 
 /**
- * Formats Story (1080 × 1920) et Paysage (1920 × 1080) : la carte (ou la planche) posée sur un
- * fond dans la DA du site (encre, trame, lame oblique à la couleur du grade, ombre dure).
- * Aucun texte ajouté : seul ce qui est sur la carte est montré.
+ * Formats posés sur un fond dans la DA du site (encre, trame, lame oblique à la couleur du grade,
+ * ombre dure) : post carré, story, fond d'écran mobile (la carte laisse libre le haut, où
+ * s'affichent l'heure et les notifications) et fond d'écran ordinateur. Aucun texte ajouté.
  */
-async function framed(card: Buffer, format: "story" | "wall", accent: string): Promise<Buffer> {
-  const [W, H] = format === "story" ? [1080, 1920] : [1920, 1080];
-  const ch = format === "story" ? 1250 : 900;
+async function framed(card: Buffer, format: "square" | "story" | "phone" | "wall", accent: string): Promise<Buffer> {
+  const [W, H] = FRAMED[format]!;
+  const ch = { square: 920, story: 1250, phone: 1320, wall: 900 }[format];
   const cw = Math.round(ch * 0.8);
-  const x = format === "story" ? Math.round((W - cw) / 2) - 12 : Math.round(W * 0.5 - cw / 2) - 12;
-  const y = Math.round((H - ch) / 2) - 12;
-  const slash = format === "story"
-    ? `<polygon points="${W * 0.18},0 ${W},0 ${W},${H * 0.62} ${W * 0.62},${H}" />`
-    : `<polygon points="${W * 0.36},0 ${W * 0.78},0 ${W * 0.64},${H} ${W * 0.22},${H}" />`;
+  const x = Math.round((W - cw) / 2) - 12;
+  // Mobile : carte dans le tiers bas (heure et widgets en haut, barre d'accueil en bas).
+  const y = format === "phone" ? Math.round(H * 0.38) : Math.round((H - ch) / 2) - 12;
+  const slash = format === "wall"
+    ? `<polygon points="${W * 0.36},0 ${W * 0.78},0 ${W * 0.64},${H} ${W * 0.22},${H}" />`
+    : format === "square"
+      ? `<polygon points="${W * 0.42},0 ${W},0 ${W},${H * 0.5} ${W * 0.7},${H}" />`
+      : `<polygon points="${W * 0.18},0 ${W},0 ${W},${H * 0.62} ${W * 0.62},${H}" />`;
   const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
     <defs><pattern id="d" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.6" fill="#f3eee2" fill-opacity=".08"/></pattern></defs>
     <rect width="100%" height="100%" fill="#0d0c10"/>
@@ -51,7 +54,7 @@ const jpeg = (img: Buffer) => sharp(img).flatten({ background: "#ffffff" }).jpeg
 // Carte Otaku téléchargeable : /api/card/member?id=14&v=<version>[&style=planche][&hd=1][&download=1]
 // style=planche : la fiche en planche de manga (cases, bulle, bankai, territoire).
 // hd=1 : version 2K (2160 × 2700) de la publication.
-// format=story|wall|a4 : 1080 × 1920, 1920 × 1080 (« wide » accepté) ou A4 300 ppp.
+// format=square|story|phone|wall|a4 : 1080², 1080 × 1920, 1170 × 2532, 1920 × 1080 (« wide » accepté) ou A4 300 ppp.
 // face=anime|real : un seul portrait (par défaut : les deux quand ils existent).
 // type=png|pdf : PNG, ou PDF (A4 seulement) ; JPEG par défaut.
 export async function GET(req: NextRequest) {
@@ -72,7 +75,7 @@ export async function GET(req: NextRequest) {
       : await renderMemberCard(m, origin, o.face);
     let png: Buffer = Buffer.from(await art.arrayBuffer());
     const accent = rankAccents[m.rank as Rank] ?? "#c9a84c";
-    if (o.format === "story" || o.format === "wall") png = await framed(png, o.format, accent);
+    if (o.format === "square" || o.format === "story" || o.format === "phone" || o.format === "wall") png = await framed(png, o.format, accent);
     else if (o.format === "a4") png = await a4Page(png);
     // hd=1 : publication agrandie en 2K (2160 × 2700), Lanczos + légère accentuation de la netteté.
     else if (searchParams.get("hd") === "1") png = await sharp(png).resize(2160, 2700, { kernel: "lanczos3" }).sharpen({ sigma: 0.7 }).png().toBuffer();

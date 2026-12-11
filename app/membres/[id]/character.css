@@ -1,0 +1,68 @@
+/* Vue « Personnage » de la fiche. Couleur du grade : --gk-accent (posée par la page).
+   Ombres dures, aucune lueur floue ; mouvement d'entrée seulement, coupé en mouvement réduit. */
+.ch { --ch-acc: var(--gk-accent, #c9a84c); display: grid; gap: clamp(28px, 5vw, 56px); }
+
+/* Scène : prénom géant, bande oblique, portrait posé sur la bande, identité à droite. */
+.ch-stage { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: end; gap: clamp(16px, 3vw, 40px);
+  min-height: clamp(520px, 78svh, 760px); padding: clamp(18px, 3vw, 36px); overflow: hidden; border: var(--gk-stroke) solid #000; background: var(--gk-ink); box-shadow: 8px 8px 0 #000; }
+.ch-word { position: absolute; z-index: -1; left: -.04em; top: -.2em; margin: 0; font: 400 clamp(110px, 22vw, 300px)/.8 var(--gk-font-display); letter-spacing: -.04em; color: transparent;
+  -webkit-text-stroke: 2px color-mix(in srgb, var(--ch-acc) 55%, transparent); white-space: nowrap; pointer-events: none; animation: ch-word 900ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.ch-band { position: absolute; z-index: -1; left: -10%; right: 52%; bottom: -8%; height: 46%; background: var(--ch-acc); transform: skewY(-9deg); transform-origin: left; box-shadow: 0 -8px 0 #000; animation: ch-band 700ms cubic-bezier(0.77, 0, 0.175, 1) both; }
+.ch-band::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(0, 0, 0, .22) 1.3px, transparent 1.6px); background-size: 9px 9px; }
+.ch-fig { position: relative; margin: 0; align-self: stretch; display: grid; align-items: end; min-height: 0; animation: ch-fig 820ms 120ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.ch-fig img { display: block; width: 100%; max-height: min(70svh, 640px); aspect-ratio: 4 / 5; object-fit: cover; border: var(--gk-stroke) solid #000; box-shadow: 10px 10px 0 #000; transform: rotate(-2deg); }
+
+.ch-id { position: relative; display: grid; gap: 14px; align-content: end; padding-bottom: 6px; color: var(--gk-text); animation: ch-id 700ms 240ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.ch-no { display: flex; align-items: baseline; gap: 10px; margin: 0; font: 800 12px/1 var(--gk-font-ui); letter-spacing: .22em; text-transform: uppercase; color: var(--gk-dim); }
+.ch-no b { font: 400 clamp(22px, 2.4vw, 30px)/1 var(--gk-font-display); letter-spacing: 0; color: var(--ch-acc); }
+.ch-name { display: grid; margin: 0; font: 400 clamp(40px, 6vw, 84px)/.92 var(--gk-font-display); letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.ch-name small { margin-top: 8px; font: 900 italic clamp(18px, 2vw, 26px)/1 var(--gk-font-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--ch-acc); }
+.ch-rank { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
+.ch-rank img { width: 34px; height: 34px; object-fit: contain; }
+.ch-rank b { padding: 4px 10px; background: var(--ch-acc); color: var(--pf-on, #0d0c10); border: 2px solid #000; box-shadow: 3px 3px 0 #000; font: 900 italic 16px/1 var(--gk-font-ui); letter-spacing: .08em; text-transform: uppercase; }
+.ch-role { display: flex; align-items: center; gap: 12px; margin: 0; font: 600 16px/1.3 var(--gk-font-body); color: var(--gk-dim); }
+.ch-role b { color: var(--gk-text); }
+.ch-role-logo { width: auto; max-width: 120px; height: 38px; object-fit: contain; }
+.ch-origin { display: flex; align-items: center; gap: 8px; margin: 0; font: 600 14px/1.2 var(--gk-font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--gk-dim); }
+.ch-origin img { border: 1px solid #000; }
+
+/* Jauges : chiffre géant, barre crantée qui se remplit à l'entrée. */
+.ch-stats { display: grid; gap: 10px; margin: 6px 0 0; }
+.ch-stat { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; }
+.ch-stat dt { font: 900 italic 14px/1 var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gk-dim); }
+.ch-stat dd { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; }
+.ch-stat dd { font-size: clamp(26px, 2.8vw, 36px); }
+.ch-stat dd b { font: 400 1em/1 var(--gk-font-display); color: var(--gk-text); white-space: nowrap; }
+.ch-gauge { position: relative; height: 14px; border: 2px solid #000; background: var(--gk-ink-3, #221f2a); box-shadow: 3px 3px 0 #000; overflow: hidden; }
+.ch-gauge i { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--ch-acc) 0 10px, color-mix(in srgb, var(--ch-acc) 78%, #000) 10px 12px); transform-origin: left; transform: scaleX(var(--v)); animation: ch-gauge 900ms calc(420ms + var(--i) * 90ms) cubic-bezier(0.23, 1, 0.32, 1) both; }
+
+.ch-bio { max-width: 64ch; margin: 0 auto; padding: 0 clamp(4px, 2vw, 16px); border-left: 6px solid var(--ch-acc); }
+.ch-bio p { margin: 0; padding-left: 18px; font: 500 clamp(18px, 1.8vw, 22px)/1.55 var(--gk-font-body); color: var(--gk-text); }
+
+.ch-arsenal { display: grid; gap: clamp(18px, 3vw, 34px); }
+.ch-arsenal-head { display: grid; gap: 6px; }
+.ch-arsenal-head h2 { margin: 0; font: 400 clamp(30px, 4vw, 52px)/1 var(--gk-font-display); }
+.ch-arsenal-head .gk-hand { margin: 0; color: var(--ch-acc); }
+.ch-arsenal-lede { margin: 0; max-width: 60ch; color: var(--gk-dim); }
+.ch-arsenal .ps { border: var(--gk-stroke) solid #000; }
+.ch-arsenal .ps.is-bankai, .ch-arsenal .ps.is-special { border: 0; }
+.ps-fam { font-weight: 700; opacity: .75; }
+
+@keyframes ch-word { from { opacity: 0; transform: translateX(-6vw); } to { opacity: 1; transform: none; } }
+@keyframes ch-band { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ch-fig { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes ch-id { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes ch-gauge { from { transform: scaleX(0); } }
+
+@media (max-width: 759px) {
+  .ch-stage { grid-template-columns: 1fr; min-height: 0; padding: 16px; }
+  .ch-word { font-size: clamp(90px, 30vw, 140px); }
+  .ch-band { right: -10%; bottom: auto; top: 34%; height: 30%; }
+  .ch-fig img { max-height: 58svh; width: min(100%, 420px); margin-inline: auto; }
+  .ch-stat { grid-template-columns: 82px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-word, .ch-band, .ch-fig, .ch-id, .ch-gauge i { animation: none; }
+}
+.ch-romaji { font: 800 italic 15px/1 var(--gk-font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ch-acc); }
+.ch-rank img { filter: drop-shadow(2px 2px 0 #000); }

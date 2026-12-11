@@ -78,7 +78,8 @@ function chroniqueLinks(works: FavoriteWork[]): Record<string, string> {
 
 export default async function MemberPage({ params, searchParams }: Props) {
   const found = await load(params);
-  const planche = (await searchParams)?.vue === "planche";
+  const vue = (await searchParams)?.vue;
+  const mode = vue === "planche" || vue === "personnage" || vue === "carte" ? vue : "fiche";
   if (!found) notFound();
 
   const { member, prev, next } = found;
@@ -96,7 +97,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
       cardUrl={memberCardUrl(member)}
       chroniques={chroniqueLinks(works)}
       pouvoirs={POUVOIRS[member.id] ?? null}
-      initialMode={planche ? "planche" : "fiche"}
+      initialMode={mode}
       backdrop={backdrop}
       links={links}
     />

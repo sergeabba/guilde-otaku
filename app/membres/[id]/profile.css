@@ -278,3 +278,15 @@ html:has(.pf-page) { scroll-padding-top: calc(var(--pf-head, 0px) + 72px); }
 .pf-kin-faces .lk-face { width: 34px; height: 34px; margin-left: -6px; }
 .pf-kin-faces .lk-face:first-child { margin-left: 0; }
 @media (prefers-reduced-motion: reduce) { .pf-kin-row { transition: none; } }
+
+/* Quatre représentations : sur téléphone, le sélecteur prend sa propre ligne pleine largeur,
+   quatre boutons égaux (icône au-dessus du mot) au lieu de déborder. */
+@media (max-width: 759px) {
+  .pf-bar { flex-wrap: wrap; }
+  .pf-bar-right { flex: 1 1 100%; flex-wrap: nowrap; order: 2; }
+  .pf-mode { flex: 1 1 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-width: 0; }
+  .pf-mode button { flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; padding: 6px 2px; font-size: 12px; }
+  .pf-bar-right > .gk-btn { flex: none; }
+  .pf-share-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pf-bar-right > .gk-btn { min-width: 52px; justify-content: center; }
+}
