@@ -87,3 +87,48 @@ li[style] > .lk-group { --k: inherit; }
 .lk-member-more { justify-self: start; }
 .lk-filter select { padding: 0 12px; }
 .lk-face-toggle { margin-top: 14px; }
+
+/* Affinités : une carte par paire, raisons réunies */
+.lk-acards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.lk-acard { --r: #4d9dff; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px; border: 2px solid #000; background: var(--gk-surface); box-shadow: 5px 5px 0 var(--r);
+  transition: transform var(--gk-fast) var(--gk-ease), box-shadow var(--gk-fast) var(--gk-ease); }
+.lk-acard:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--r); }
+.lk-acard-faces { display: flex; }
+.lk-acard:not(.is-solo) .lk-acard-faces .lk-face + .lk-face { margin-left: -14px; margin-top: 18px; }
+.lk-acard.is-solo .lk-face--lg { width: clamp(78px, 9vw, 100px); }
+.lk-acard-body { display: grid; gap: 6px; min-width: 0; }
+.lk-acard-title { margin: 0; font: 900 italic 19px/1.15 var(--gk-font-ui); text-transform: uppercase; letter-spacing: .03em; overflow-wrap: anywhere; }
+.lk-acard-title a { color: var(--gk-text); text-decoration: none; border-bottom: 2px solid var(--r); }
+.lk-acard-title a:hover { color: var(--r); }
+.lk-acard-title a:focus-visible { outline: 3px solid var(--r); outline-offset: 2px; }
+.lk-acard-count { margin: 0; font: 800 12px/1 var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gk-dim); }
+.lk-reasons { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 7px; }
+.lk-reasons li { --r: #4d9dff; display: grid; gap: 2px; padding-left: 10px; border-left: 3px solid var(--r); }
+.lk-reasons small { font: 800 11px/1.1 var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--r); }
+.lk-reasons span { font: 500 15px/1.4 var(--gk-font-body); }
+.lk-reasons em { font: 500 13px/1.35 var(--gk-font-body); font-style: normal; color: var(--gk-dim); }
+
+/* Même univers (fiche et page) */
+.lk-universe { display: grid; gap: 14px; padding: 16px; border: 2px solid #000; background:
+  repeating-linear-gradient(-55deg, transparent 0 10px, color-mix(in srgb, #ff7a3d 12%, transparent) 10px 12px), var(--gk-surface); box-shadow: 6px 6px 0 #ff7a3d; }
+.lk-universe-head { display: grid; gap: 8px; }
+.lk-universe-logo { width: auto; height: auto; max-width: min(260px, 70%); max-height: 64px; object-fit: contain; filter: drop-shadow(2px 2px 0 #000); }
+.lk-universe-name { font: 400 clamp(24px, 3vw, 32px)/1 var(--gk-font-display); }
+.lk-universe-head p { margin: 0; font: 500 15px/1.5 var(--gk-font-body); color: var(--gk-dim); }
+.lk-universe-faces { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; }
+.lk-universe-who { display: grid; gap: 6px; justify-items: center; color: var(--gk-text); text-decoration: none; }
+.lk-universe-who span { font: 800 14px/1.1 var(--gk-font-ui); letter-spacing: .04em; text-transform: uppercase; max-width: 128px; text-align: center; overflow-wrap: anywhere; }
+.lk-universe-who:hover .lk-face { transform: translate(-2px, -2px); }
+.lk-universe-who .lk-face { transition: transform var(--gk-fast) var(--gk-ease); }
+.lk-universe-who:focus-visible { outline: 3px solid #ff7a3d; outline-offset: 3px; }
+.lk-universes { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.lk-universes > li { display: grid; gap: 10px; padding: 14px; border: 2px solid #000; background: var(--gk-surface); box-shadow: 5px 5px 0 #ff7a3d; }
+.lk-universes h3 { margin: 0; font: 400 22px/1.05 var(--gk-font-display); }
+.lk-universes p { margin: 0; font: 600 13px/1.3 var(--gk-font-ui); letter-spacing: .04em; color: var(--gk-dim); }
+@media (prefers-reduced-motion: reduce) { .lk-acard, .lk-universe-who .lk-face { transition: none; } }
+.lk-universes-logo { width: auto; height: auto; max-width: 78%; max-height: 54px; object-fit: contain; filter: drop-shadow(2px 2px 0 #000); }
+.lk-universes-faces { display: flex; flex-wrap: wrap; gap: 8px; }
+.lk-universes-faces a { display: inline-flex; transition: transform var(--gk-fast) var(--gk-ease); }
+.lk-universes-faces a:hover { transform: translateY(-3px); }
+.lk-universes-faces a:focus-visible { outline: 3px solid #ff7a3d; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .lk-universes-faces a { transition: none; } }

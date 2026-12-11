@@ -149,13 +149,13 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   const shown = view === "duo" || panels.length < 2 ? panels : panels.filter((p) => p.key === view);
 
   // Sommaire : seulement les rubriques présentes, numérotées dans l'ordre.
-  const hasLinks = !!links && (links.bonds.length > 0 || links.affinities.length > 0);
+  const hasLinks = !!links && (links.bonds.length > 0 || links.affinities.length > 0 || (links.universe?.members.length ?? 0) > 0);
   const sections = [
     awards.length > 0 && { id: "pf-palmares", label: "Palmarès" },
     (stats || special) && { id: "pf-combat", label: "Combat" },
     pouvoirs && { id: "pf-pouvoirs", label: "Pouvoirs" },
     { id: "pf-univers", label: "Univers" },
-    hasLinks && { id: "pf-liens", label: "Liens" },
+    hasLinks && { id: "pf-liens", label: "Affinités" },
     music.length > 0 && { id: "pf-musique", label: "Musique" },
   ].filter(Boolean).map((t, i) => ({ ...(t as { id: string; label: string }), n: String(i + 1).padStart(2, "0") }));
   const num = (id: string) => sections.find((t) => t.id === id)?.n ?? "";
@@ -370,8 +370,8 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
 
         {hasLinks && links && (
           <section id="pf-liens" className="pf-section" aria-labelledby="pf-liens-title" data-gk-motion="">
-            <SectionHead n={num("pf-liens")} id="pf-liens-title" romaji="Kizuna" fr="Ses liens" />
-            <MemberLinks id={member.id} data={links} />
+            <SectionHead n={num("pf-liens")} id="pf-liens-title" romaji="Kyōmei" fr="Affinités et liens" />
+            <MemberLinks id={member.id} name={member.name} data={links} />
           </section>
         )}
 

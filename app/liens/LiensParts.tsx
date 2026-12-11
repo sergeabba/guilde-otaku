@@ -7,6 +7,7 @@ import { insetFace, mainFace, useFace } from "../../lib/face";
 import RomajiLabel from "../components/RomajiLabel";
 import type { LinkMember } from "../../lib/liens-view";
 import { KIND_INFO, kindLabel, roleOf, type MemberRelation } from "../../lib/relations-logic";
+import { REASON_LABEL, type Reason, type ReasonKind } from "../../lib/affinity";
 
 export function LinkFaceImg({ m, size = "md" }: { m: LinkMember | undefined; size?: "sm" | "md" | "lg" }) {
   const face = useFace();
@@ -61,16 +62,44 @@ export function BondCard({ r, byId, link = true }: { r: MemberRelation; byId: Ma
   );
 }
 
-/** Une affinité culturelle : deux membres et la liste exacte des œuvres partagées. */
-export function AffinityRow({ a, b, shared }: { a: LinkMember | undefined; b: LinkMember | undefined; shared: string[] }) {
+const REASON_TINT: Record<ReasonKind, string> = {
+  univers: "#ff7a3d", saga: "#ff7a3d", favori: "#4d9dff", "favori-saga": "#4d9dff", musique: "#2fc28e", artiste: "#2fc28e", equipe: "#b27bff", distinction: "#e8b84a",
+};
+
+/** Les raisons d'une affinité, chacune avec sa famille (univers, favoris, musique, communauté). */
+export function ReasonList({ reasons }: { reasons: Reason[] }) {
   return (
-    <li className="lk-aff">
-      <span className="lk-aff-faces"><LinkFaceImg m={a} size="sm" /><LinkFaceImg m={b} size="sm" /></span>
-      <span className="lk-aff-text">
-        <b>{a?.name} <span aria-hidden="true">·</span><span className="gk-sr"> et </span> {b?.name}</b>
-        <small>{shared.length} œuvre{shared.length > 1 ? "s" : ""} en commun</small>
-        <span className="lk-works">{shared.slice(0, 6).map((t) => <em key={t}>{t}</em>)}{shared.length > 6 && <em>+{shared.length - 6}</em>}</span>
-      </span>
+    <ul className="lk-reasons">
+      {reasons.map((r, i) => (
+        <li key={`${r.kind}-${i}`} style={{ "--r": REASON_TINT[r.kind] } as CSSProperties}>
+          <small>{REASON_LABEL[r.kind]}</small>
+          <span>{r.text}</span>
+          {r.detail && <em>{r.detail}</em>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Une carte par paire : toutes les raisons qui rapprochent deux membres, réunies. */
+export function AffinityCard({ a, b, reasons, from }: { a: LinkMember | undefined; b: LinkMember | undefined; reasons: Reason[]; from?: number }) {
+  const solo = from != null;
+  const other = solo ? (a?.id === from ? b : a) : null;
+  const tint = REASON_TINT[reasons[0]?.kind ?? "favori"];
+  return (
+    <li className={`lk-acard${solo ? " is-solo" : ""}`} style={{ "--r": tint } as CSSProperties}>
+      <div className="lk-acard-faces">
+        {solo ? <LinkFaceImg m={other ?? undefined} size="lg" /> : <><LinkFaceImg m={a} size="md" /><LinkFaceImg m={b} size="md" /></>}
+      </div>
+      <div className="lk-acard-body">
+        <h3 className="lk-acard-title">
+          {solo
+            ? (other ? <Link href={`/membres/${other.id}`}>{other.name}</Link> : "Membre")
+            : <>{a ? <Link href={`/membres/${a.id}`}>{a.name}</Link> : "?"} <span aria-hidden="true">×</span><span className="gk-sr"> et </span> {b ? <Link href={`/membres/${b.id}`}>{b.name}</Link> : "?"}</>}
+        </h3>
+        <p className="lk-acard-count">{reasons.length} point{reasons.length > 1 ? "s" : ""} commun{reasons.length > 1 ? "s" : ""}</p>
+        <ReasonList reasons={reasons} />
+      </div>
     </li>
   );
 }

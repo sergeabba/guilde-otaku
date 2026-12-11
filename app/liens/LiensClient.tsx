@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 // Les liens de la Guilde : trois familles séparées (Kizuna, Kyōmei, Nakama).
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
@@ -7,23 +8,21 @@ import RomajiLabel from "../components/RomajiLabel";
 import FaceToggle from "../components/FaceToggle";
 import { SPORT_LABEL, type Sport } from "../../lib/teams-logic";
 import type { LiensData, LinkMember } from "../../lib/liens-view";
-import { AffinityRow, BondCard, LinkFaceImg } from "./LiensParts";
+import { AffinityCard, BondCard, LinkFaceImg } from "./LiensParts";
+import { REASON_FAMILY } from "../../lib/affinity";
 import "./liens.css";
 
-const TOP_PAIRS = 18;
+const TOP_PAIRS = 24;
 
 export default function LiensClient({ data }: { data: LiensData }) {
   const byId = useMemo(() => new Map(data.members.map((m) => [m.id, m])), [data.members]);
   const [who, setWho] = useState(0);
   const sorted = useMemo(() => [...data.members].sort((a, b) => a.name.localeCompare(b.name, "fr")), [data.members]);
   // Sans filtre : les paires qui partagent le plus d'œuvres ; avec un membre : toutes ses affinités.
-  const affinities = useMemo(() => {
-    if (who) return data.affinities.filter((x) => x.a === who || x.b === who);
-    // Peu de favoris renseignés : on descend à une œuvre en commun plutôt que d'afficher une liste vide.
-    const strong = data.affinities.filter((x) => x.shared.length >= 2);
-    return (strong.length >= 6 ? strong : data.affinities).slice(0, TOP_PAIRS);
-  }, [data.affinities, who]);
-  const withFavs = useMemo(() => new Set(data.affinities.flatMap((x) => [x.a, x.b])), [data.affinities]);
+  // Kyōmei seulement (les points communs d'équipe et de distinction sont dans Nakama).
+  const kyomei = useMemo(() => data.affinities.filter((x) => x.reasons.some((r) => REASON_FAMILY[r.kind] === "kyomei")), [data.affinities]);
+  const affinities = useMemo(() => (who ? kyomei.filter((x) => x.a === who || x.b === who) : kyomei.slice(0, TOP_PAIRS)), [kyomei, who]);
+  const withAff = useMemo(() => new Set(kyomei.flatMap((x) => [x.a, x.b])), [kyomei]);
 
   return (
     <div className="gk-page tone-dark lk-page">
@@ -56,24 +55,35 @@ export default function LiensClient({ data }: { data: LiensData }) {
         <section id="kyomei" className="gk-wrap lk-sec" aria-labelledby="lk-kyomei-title">
           <div className="lk-sec-head">
             <h2 id="lk-kyomei-title" className="gk-display gk-h3">Affinités culturelles</h2>
-            <p>Calculées uniquement à partir des animes et mangas favoris de chaque fiche. Ce ne sont pas des relations : la liste des œuvres en commun sert de preuve.</p>
+            <p>Tirées des fiches : l&apos;univers du personnage incarné, les animes et mangas favoris, les musiques. Chaque carte réunit toutes les raisons qui rapprochent deux membres ; l&apos;anime associé au grade n&apos;entre jamais dans le calcul.</p>
           </div>
+          {data.universes.length > 0 && (
+            <>
+              <h3 className="lk-member-sub">Même univers <small>personnages issus de la même œuvre</small></h3>
+              <ul className="lk-universes">
+                {data.universes.map((g) => (
+                  <li key={g.id}>
+                    {g.logo ? <img className="lk-universes-logo" src={g.logo.src} alt={g.label} width={g.logo.w} height={g.logo.h} loading="lazy" decoding="async" /> : <h3>{g.label}</h3>}
+                    {g.works.length > 1 && <p>{g.works.join(" · ")}</p>}
+                    <span className="lk-universes-faces">{g.members.map((id) => <Link key={id} href={`/membres/${id}`} aria-label={byId.get(id)?.name}><LinkFaceImg m={byId.get(id)} size="md" /></Link>)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <label className="lk-filter">
             <span>Voir les affinités de</span>
             <select className="gk-input" value={who} onChange={(e) => setWho(Number(e.target.value))}>
               <option value={0}>Les paires les plus proches</option>
-              {sorted.filter((m) => withFavs.has(m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              {sorted.filter((m) => withAff.has(m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </label>
           {affinities.length ? (
-            <ul className="lk-affs">
-              {affinities.map((x) => {
-                const [a, b] = who && x.b === who ? [x.b, x.a] : [x.a, x.b];
-                return <AffinityRow key={`${x.a}-${x.b}`} a={byId.get(a)} b={byId.get(b)} shared={x.shared} />;
-              })}
+            <ul className="lk-acards">
+              {affinities.map((x) => <AffinityCard key={`${x.a}-${x.b}`} a={byId.get(x.a)} b={byId.get(x.b)} reasons={x.reasons.filter((r) => REASON_FAMILY[r.kind] === "kyomei")} from={who || undefined} />)}
             </ul>
           ) : (
-            <p className="lk-empty">{who ? "Aucun favori en commun avec un autre membre pour l'instant." : "Pas encore assez de favoris renseignés pour rapprocher des membres."}</p>
+            <p className="lk-empty">{who ? "Aucun point commun relevé avec un autre membre pour l'instant." : "Pas encore assez de favoris renseignés pour rapprocher des membres."}</p>
           )}
         </section>
 

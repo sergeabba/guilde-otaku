@@ -1,0 +1,19 @@
+/* Admin des affinités */
+.af-tabs { margin: 0 0 14px; }
+.af-reasons { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.af-reasons li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: .92rem; line-height: 1.35; color: var(--am-text, #eee); }
+.af-reasons li.is-off { opacity: .5; text-decoration: line-through; }
+.af-reasons small { font: 800 .7rem/1 var(--am-font); letter-spacing: .12em; text-transform: uppercase; color: var(--am-gold); }
+.af-pair .am-row-main { grid-column: 1 / 3; }
+.af-title { grid-template-columns: minmax(0, 1fr) minmax(0, 260px); }
+.af-select select { width: 100%; min-height: 44px; }
+.af-family { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: start; }
+.af-family textarea { resize: vertical; font: inherit; }
+.af-family-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.af-weights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.af-weights > legend, .af-weights > .am-hint { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .af-title, .af-family { grid-template-columns: minmax(0, 1fr); }
+  .af-family-actions { flex-direction: row; justify-content: space-between; }
+}
+.am-hint { margin: 0 0 12px; color: var(--am-dim); font-size: .9rem; line-height: 1.5; }

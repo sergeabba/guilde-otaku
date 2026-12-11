@@ -1,12 +1,13 @@
 // Liens de la Guilde : types et calculs purs (navigateur et serveur).
 // Trois familles séparées, jamais mélangées :
 //   Kizuna : liens personnels saisis par l'admin, publiés avec l'accord des deux membres ;
-//   Kyōmei : affinités culturelles (favoris réellement partagés, titres en preuve) ;
+//   Kyōmei : affinités culturelles (univers du personnage incarné, favoris, musiques ; lib/affinity.ts) ;
 //   Nakama : vie de communauté (même équipe publiée, distinction partagée choisie à la main).
 // Rien n'est déduit des biographies, du pays, du grade ou de la date d'arrivée.
 import type { Member } from "../data/members";
 import { objectPosition, workTitle } from "./member-extras";
-import type { Affinity, MemberRelation } from "./relations-logic";
+import type { MemberRelation } from "./relations-logic";
+import type { PairAffinity } from "./affinity";
 import { rankAccents } from "../app/config/ranks";
 
 export interface LinkFace { src: string; pos: string }
@@ -17,7 +18,8 @@ export interface LiensData {
   available: boolean;
   members: LinkMember[];
   bonds: MemberRelation[];
-  affinities: Affinity[];
+  affinities: PairAffinity[];
+  universes: { id: string; label: string; works: string[]; members: number[]; logo: { src: string; w: number; h: number } | null }[];
   teams: TeamGroup[];
   awards: SharedAward[];
 }
