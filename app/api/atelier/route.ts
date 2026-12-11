@@ -5,8 +5,35 @@ import { revalidateTag } from "next/cache";
 import { ATELIER_TAG } from "../../../lib/atelier-server";
 import { atelierTitles, titleFromFilename } from "../../../lib/atelier-title";
 import { getPublicMembers } from "../../../lib/members-server";
+import { afficheOf, buildSalles, sanitizeFutilites, DEFAULT_FUTILITES } from "../../../lib/atelier-salles";
+import { readSetting } from "../../../lib/site-settings";
 
-const memberNames = () => getPublicMembers().then((l) => l.map((m) => m.name)).catch(() => [] as string[]);
+const publicMembers = () => getPublicMembers().then((l) => l.map((m) => ({ id: m.id, name: m.name }))).catch(() => [] as { id: number; name: string }[]);
+const futilites = () => readSetting("futilites").then((s) => (s.value ? sanitizeFutilites(s.value) : DEFAULT_FUTILITES)).catch(() => DEFAULT_FUTILITES);
+
+/** Salles et affiche de l'exposition, calculées sur les titres définitifs. */
+async function withExhibition(images: { filename: string; title: string; category: string }[], members: { id: number; name: string }[]) {
+  const config = await futilites();
+  const works = images.map((i) => ({ key: i.filename, title: i.title, category: i.category }));
+  const day = Math.floor(Date.now() / 86_400_000);
+  return { salles: buildSalles(works, members, config), affiche: afficheOf(works, config, day) };
+}
+
+/**
+ * Données de démonstration, en local seulement (ATELIER_FIXTURE = chemin d'un JSON de lignes
+ * { filename, title, category, description }) : images servies par l'URL publique du stockage.
+ */
+async function devFixture() {
+  const path = process.env.ATELIER_FIXTURE;
+  if (!path || process.env.NODE_ENV === "production" || !SUPABASE_URL) return null;
+  const { readFile } = await import("node:fs/promises");
+  const rows = JSON.parse(await readFile(path, "utf8")) as { filename: string; title?: string; category?: string; description?: string; accent?: string }[];
+  return rows.map((r) => ({
+    id: null, filename: r.filename, url: `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${encodeURIComponent(r.filename)}`,
+    title: r.title || "", description: r.description || "", prompt: "", category: r.category || "Création", universe: "Guilde Otaku",
+    accent: r.accent || "#8b5cf6", size: "small", has_db_record: true,
+  }));
+}
 
 // L'accueil affiche ces images : son cache est vidé à chaque écriture.
 const refreshHome = () => { try { revalidateTag(ATELIER_TAG, { expire: 0 }); } catch { /* sans effet hors requête */ } };
@@ -32,6 +59,13 @@ function getAdminClient() {
 }
 
 export async function GET() {
+  const fixture = await devFixture().catch(() => null);
+  if (fixture) {
+    const members = await publicMembers();
+    const names = atelierTitles(fixture.map((i) => ({ filename: i.filename, title: i.title })), members.map((m) => m.name));
+    fixture.forEach((i, k) => { i.title = names[k]; });
+    return NextResponse.json({ images: fixture, ...(await withExhibition(fixture, members)), db_status: "fixture", db_error: null });
+  }
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     return NextResponse.json({ images: [], db_status: "error", db_error: "Configuration manquante" });
   }
@@ -96,9 +130,10 @@ export async function GET() {
     });
 
     // Titres lisibles : titre saisi s'il est propre, sinon déduit du fichier, sinon « Création n°07 ».
-    const names = atelierTitles(images.map((i) => ({ filename: i.filename, title: i.has_db_record ? (i.title as string) : null })), await memberNames());
+    const members = await publicMembers();
+    const names = atelierTitles(images.map((i) => ({ filename: i.filename, title: i.has_db_record ? (i.title as string) : null })), members.map((m) => m.name));
     images.forEach((i, k) => { i.title = names[k]; });
-    return NextResponse.json({ images, db_status: "connected", db_error: null });
+    return NextResponse.json({ images, ...(await withExhibition(images.map((i) => ({ filename: i.filename, title: String(i.title), category: String(i.category) })), members)), db_status: "connected", db_error: null });
   } catch {
     return NextResponse.json(
       { images: [], db_status: "error", db_error: "Erreur serveur" },
@@ -145,7 +180,7 @@ export async function POST(req: NextRequest) {
         await adminClient.storage.from(BUCKET).remove([name]);
         return NextResponse.json({ error: "Le fichier envoyé n'est pas une image valide." }, { status: 400 });
       }
-      const title = titleFromFilename(name, await memberNames()) ?? "";
+      const title = titleFromFilename(name, (await publicMembers()).map((m) => m.name)) ?? "";
       await adminClient.from("atelier").upsert({ filename: name, title, category: name.toLowerCase().includes("portrait") ? "Portrait" : "Création" }, { onConflict: "filename" });
       refreshHome();
       const { data } = adminClient.storage.from(BUCKET).getPublicUrl(name);
@@ -197,7 +232,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Nom lisible dès l'envoi (vide si le fichier n'en donne pas : l'affichage numérote).
-      const title = titleFromFilename(finalName, await memberNames()) ?? "";
+      const title = titleFromFilename(finalName, (await publicMembers()).map((m) => m.name)) ?? "";
 
       await adminClient.from("atelier").upsert(
         {

@@ -8,6 +8,8 @@ import { getAdminHeaders, getAdminFormDataHeaders } from "../../lib/admin-fetch"
 import type { SupabaseAtelierRow } from "../types";
 import AdminShell from "../admin-ui/AdminShell";
 import { Chip, EditorSheet, ListToolbar, norm, useConfirm, useToast } from "../admin-ui/ui";
+import ExpoPanel from "./ExpoPanel";
+import type { Salle } from "../../lib/atelier-salles";
 
 const CATEGORIES = ["Portrait", "Scène", "Création", "VFX"];
 const SIZES: [string, string][] = [["small", "Petite"], ["medium", "Moyenne"], ["wide", "Large (2 colonnes)"], ["tall", "Haute (2 lignes)"]];
@@ -86,6 +88,7 @@ const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export default function AdminAtelierPage() {
   const [images, setImages] = useState<SupabaseAtelierRow[]>([]);
+  const [autoSalles, setAutoSalles] = useState<Salle[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dbWarning, setDbWarning] = useState<string | null>(null);
@@ -118,6 +121,7 @@ export default function AdminAtelierPage() {
       order.current = [...fresh, ...order.current.filter((f) => list.some((i) => i.filename === f))];
       const pos = new Map(order.current.map((f, k) => [f, k]));
       setImages([...list].sort((a, b) => (pos.get(a.filename) ?? 0) - (pos.get(b.filename) ?? 0)));
+      setAutoSalles(((data.salles ?? []) as Salle[]).filter((x) => x.kind !== "curated"));
       setDbWarning(data.db_status && data.db_status !== "connected" ? data.db_error || "Base de données indisponible" : null);
     } catch (e) {
       setLoadError(`Lecture des futilités impossible : ${e instanceof Error ? e.message : "erreur réseau"}`);
@@ -190,6 +194,10 @@ export default function AdminAtelierPage() {
       actions={<button type="button" className="am-btn am-btn--gold" onClick={() => input.current?.click()} disabled={!!progress}><Upload size={16} aria-hidden="true" /> Ajouter des images</button>}>
       {loadError && <p className="am-alert am-alert--error" role="alert">{loadError} <button type="button" className="am-btn am-btn--sm" onClick={load}>Réessayer</button></p>}
       {dbWarning && <p className="am-alert am-alert--info">Les images s&apos;affichent, mais leurs informations ne peuvent pas être enregistrées : {dbWarning}. La table <code>atelier</code> doit exister dans Supabase.</p>}
+
+      {!loading && images.length > 0 && (
+        <ExpoPanel works={images.map((i) => ({ filename: i.filename, title: i.title ?? i.filename, url: (i as { url?: string }).url }))} autoSalles={autoSalles} confirm={confirm} notify={notify} />
+      )}
 
       <input ref={input} type="file" multiple accept="image/png,image/jpeg,image/webp" hidden
         onChange={(e) => { if (e.target.files?.length) { void upload([...e.target.files]); e.target.value = ""; } }} />

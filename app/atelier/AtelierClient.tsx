@@ -5,7 +5,9 @@ import { findBySlug, shortSlug, slugOf } from "../../lib/atelier-slug";
 import { useBackClose } from "../hooks/useBackClose";
 import { createPortal, flushSync } from "react-dom";
 import Image from "../components/GImage";
-import { ChevronLeft, ChevronRight, Cpu, Download, ExternalLink, Heart, Play, Share2, Shuffle, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Cpu, Download, ExternalLink, Heart, Maximize2, Minimize2, Play, Share2, Shuffle, X } from "lucide-react";
+import Link from "next/link";
+import type { Salle } from "../../lib/atelier-salles";
 import GuildeHeader from "../components/GuildeHeader";
 import { useFavorites } from "../hooks/useFavorites";
 import { useShare } from "../hooks/useShare";
@@ -60,8 +62,12 @@ const subscribeCols = (cb: () => void) => {
 const readCols = () => COL_QUERIES.find(([q]) => window.matchMedia(q).matches)?.[1] ?? 1;
 const useColumns = () => useSyncExternalStore(subscribeCols, readCols, () => 3);
 
-const plateImg = (key: string) =>
-  document.querySelector<HTMLImageElement>(`.at-plate[data-key="${CSS.escape(key)}"] .at-plate-img img`);
+/** Image d'une œuvre sur la page (mur, salle ou affiche) : de préférence celle qui est à l'écran. */
+const plateImg = (key: string) => {
+  const all = [...document.querySelectorAll<HTMLImageElement>(`[data-key="${CSS.escape(key)}"] img`)];
+  return all.find((img) => onScreen(img)) ?? all[0] ?? null;
+};
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
 const ratioOf = (img: HTMLImageElement | null) => (img && img.naturalWidth ? img.naturalWidth / img.naturalHeight : null);
 const onScreen = (el: Element | null, margin = 0) => {
   const r = el?.getBoundingClientRect();
@@ -79,7 +85,10 @@ const pick = <T,>(list: T[], n: number) => [...list].sort(() => Math.random() - 
 
 export default function AtelierClient() {
   const [images, setImages] = useState<AtelierImage[] | null>(null);
-  const [fan, setFan] = useState<AtelierImage[]>([]);
+  const [salles, setSalles] = useState<Salle[]>([]);
+  const [afficheKeys, setAfficheKeys] = useState<string[]>([]);
+  /** Salle parcourue dans la visionneuse (null : toute la galerie). */
+  const [scope, setScope] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [activeFilter, setActiveFilter] = useState("Tout");
   const [favOnly, setFavOnly] = useState(false);
@@ -98,7 +107,9 @@ export default function AtelierClient() {
     fetch("/api/atelier")
       .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then(async (data) => { const list: AtelierImage[] = data.images ?? []; // Ordre aléatoire à chaque visite (images et vidéos mêlées).
-        setImages(shuffled([...list, ...(await videos)])); setFan(pick(list, 3)); })
+        setImages(shuffled([...list, ...(await videos)]));
+        setSalles(Array.isArray(data.salles) ? data.salles : []);
+        setAfficheKeys(Array.isArray(data.affiche) && data.affiche.length ? data.affiche : pick(list, 3).map(keyOf)); })
       .catch(() => { setError(true); setImages([]); });
   }, []);
 
@@ -147,10 +158,15 @@ export default function AtelierClient() {
   }, [images]);
 
   // La visionneuse parcourt la liste filtrée ; une œuvre ouverte par lien reste visible même hors filtre.
+  const byKey = useMemo(() => new Map((images ?? []).map((w) => [keyOf(w), w])), [images]);
+  const salleWorks = useCallback((s: Salle) => s.keys.map((k) => byKey.get(k)).filter((w): w is AtelierImage => !!w), [byKey]);
+  const scopeSalle = scope ? salles.find((s) => s.id === scope) ?? null : null;
   const viewList = useMemo(() => {
     if (!openKey || !images) return filtered;
+    if (scopeSalle) { const list = salleWorks(scopeSalle); if (list.some((w) => keyOf(w) === openKey)) return list; }
     return filtered.some((w) => keyOf(w) === openKey) ? filtered : images;
-  }, [filtered, images, openKey]);
+  }, [filtered, images, openKey, scopeSalle, salleWorks]);
+  const affiche = afficheKeys.map((k) => byKey.get(k)).filter((w): w is AtelierImage => !!w);
   const openIdx = openKey ? viewList.findIndex((w) => keyOf(w) === openKey) : -1;
   const current = openIdx >= 0 ? viewList[openIdx] : null;
   const neighbours = current && viewList.length > 1
@@ -159,7 +175,8 @@ export default function AtelierClient() {
 
   // ── Transitions ───────────────────────────────────────────────────────────
   // Ouverture : la planche touchée s'envole et devient l'image plein écran.
-  const openWork = useCallback((w: AtelierImage, source?: HTMLImageElement | null) => {
+  const openWork = useCallback((w: AtelierImage, source?: HTMLImageElement | null, salle: string | null = null) => {
+    setScope(salle);
     const img = source ?? plateImg(keyOf(w));
     viewTransition({
       kind: "at-open",
@@ -197,6 +214,18 @@ export default function AtelierClient() {
     });
   }, [openIdx, viewList, setOpen]);
 
+  // Pellicule : saut direct vers une œuvre de la liste parcourue.
+  const jump = useCallback((key: string) => {
+    if (key === openKey) return;
+    const target = viewList.findIndex((w) => keyOf(w) === key);
+    viewTransition({
+      kind: target > openIdx ? "at-next" : "at-prev",
+      from: [[document.querySelector(".at-frame"), "at-frame"]],
+      update: async () => { flushSync(() => setOpen(key, ratioOf(plateImg(key)))); await decoded(); },
+      to: () => [[document.querySelector(".at-frame"), "at-frame"]],
+    });
+  }, [openKey, openIdx, viewList, setOpen]);
+
   // Filtres : chaque planche visible glisse vers sa nouvelle place ; les autres
   // apparaissent ou s'effacent. Seules les planches proches de l'écran sont suivies.
   const visiblePlates = () =>
@@ -230,27 +259,87 @@ export default function AtelierClient() {
       <GuildeHeader activePage="atelier" accentColor="#dfb75b" bgColor="#101014" tone="dark" />
 
       <main className="gk-wrap" style={{ maxWidth: 1560, paddingBottom: "clamp(56px, 9vw, 110px)" }}>
-        <div className="at-hero">
-          <div className="gk-hero gk-reveal">
+        <section className="at-expo" aria-labelledby="at-title">
+          <div className="at-expo-head gk-reveal">
             <div className="gk-hero-kicker">
               <p className="gk-chapter"><b>08</b><span>L&apos;ARTBOOK DE LA GUILDE</span></p>
               <span className="gk-jp" aria-hidden="true">Kōbō</span>
             </div>
-            <h1 className="gk-display at-title">Les futilités <span className="gk-inked">de la Guilde</span></h1>
-            <p className="gk-body gk-hero-lede">
+            <h1 id="at-title" className="gk-display at-title">Les futilités <span className="gk-inked">de la Guilde</span></h1>
+            <p className="gk-body at-lede">
               La galerie expérimentale de la Guilde Otaku : des créations générées par intelligence artificielle,
-              avec le prompt qui les a fait naître.
+              accrochées salle par salle, avec le prompt qui les a fait naître.
             </p>
+            {total > 0 && (
+              <p className="at-expo-meta">
+                <span><b>{images!.filter((w) => !w.video).length}</b> œuvres</span>
+                {salles.length > 0 && <span><b>{salles.length}</b> salles</span>}
+                {images!.some((w) => w.video) && <span><b>{images!.filter((w) => w.video).length}</b> vidéos</span>}
+              </p>
+            )}
+            {total > 0 && (
+              <div className="at-expo-cta">
+                <a className="gk-btn" href={salles.length ? "#salles" : "#reserve"}><ArrowDown size={16} aria-hidden="true" /> {salles.length ? "Visiter les salles" : "Voir les œuvres"}</a>
+                {filtered.length > 1 && (
+                  <button type="button" className="gk-btn gk-btn--ghost" onClick={() => openWork(filtered[Math.floor(Math.random() * filtered.length)])}>
+                    <Shuffle size={16} aria-hidden="true" /> Une au hasard
+                  </button>
+                )}
+              </div>
+            )}
           </div>
-          {fan.length === 3 && (
-            <div className="at-fan" role="group" aria-label="Trois futilités tirées au hasard">
-              {fan.map((w, i) => (
-                <button key={keyOf(w)} type="button" className="at-fan-card" style={{ "--i": i, "--at": safeColor(w.accent) } as React.CSSProperties} onClick={(e) => openWork(w, e.currentTarget.querySelector("img"))} aria-label={`Agrandir ${w.title}`}>
-                  <Image src={w.url} alt="" fill sizes="260px" priority onLoad={(e) => applyPalette(e.currentTarget.closest<HTMLElement>(".at-fan-card"), paletteOf(e.currentTarget, keyOf(w)))} />
-                </button>
+          {loading ? (
+            <div className="at-affiche" aria-hidden="true"><div className="at-aff is-main gk-skel" /><div className="at-aff gk-skel" /><div className="at-aff gk-skel" /></div>
+          ) : affiche.length > 0 && (
+            <div className="at-affiche" role="group" aria-label="À l'affiche">
+              {affiche.map((w, i) => (
+                <figure key={keyOf(w)} className={`at-aff${i === 0 ? " is-main" : ""}`} data-key={keyOf(w)} style={{ "--i": i, "--at": safeColor(w.accent) } as React.CSSProperties}>
+                  <button type="button" className="at-aff-img" onClick={(e) => openWork(w, e.currentTarget.querySelector("img"))} aria-label={`Agrandir ${w.title}`}>
+                    <Image src={w.url} alt="" fill sizes={i === 0 ? "(min-width: 1000px) 34vw, 92vw" : "(min-width: 1000px) 18vw, 45vw"} priority onLoad={(e) => applyPalette(e.currentTarget.closest<HTMLElement>(".at-aff"), paletteOf(e.currentTarget, keyOf(w)))} />
+                  </button>
+                  <figcaption className="at-cartel">
+                    {i === 0 && <span className="at-cartel-tag">À l&apos;affiche</span>}
+                    <strong>{w.title}</strong>
+                    <small>{w.category}</small>
+                  </figcaption>
+                </figure>
               ))}
             </div>
           )}
+        </section>
+
+        {!loading && salles.length > 0 && (
+          <>
+            <nav id="salles" className="at-plan" aria-label="Plan de l'exposition">
+              <p className="at-plan-label">Plan de l&apos;exposition</p>
+              <ol>
+                {salles.map((sa, i) => {
+                  const first = byKey.get(sa.keys[0]);
+                  return (
+                    <li key={sa.id} style={{ "--at": safeColor(first?.accent) } as React.CSSProperties}>
+                      <a href={`#salle-${sa.id}`}>
+                        <span className="at-plan-no">{ROMAN[i] ?? i + 1}</span>
+                        <span className="at-plan-t">{sa.title}</span>
+                        <span className="at-plan-n">{sa.keys.length}</span>
+                        {first && <span className="at-plan-thumb" aria-hidden="true"><Image src={first.url} alt="" fill sizes="64px" /></span>}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+            {salles.map((sa, i) => (
+              <SalleView key={sa.id} salle={sa} index={i} works={salleWorks(sa)} onOpen={(w, img) => openWork(w, img, sa.id)} />
+            ))}
+          </>
+        )}
+
+        <div id="reserve" className="at-reserve-head">
+          <p className="at-salle-no" aria-hidden="true">{salles.length ? ROMAN[salles.length] ?? salles.length + 1 : "I"}</p>
+          <div>
+            <h2 className="at-salle-title">La réserve</h2>
+            <p className="at-salle-intro">Toutes les œuvres, dans un ordre nouveau à chaque visite. Filtre par catégorie ou retrouve tes favoris.</p>
+          </div>
         </div>
 
         {!loading && total > 0 && (
@@ -380,10 +469,86 @@ export default function AtelierClient() {
           onStep={step}
           onShare={() => share({ title: `${current.title} | Les futilités de la Guilde`, text: current.description || `Une des futilités de la Guilde Otaku.`, url: `/f/${slugFor(keyOf(current)) ?? "futilite"}` })}
           onDownload={() => download(current)}
+          salle={scopeSalle && viewList !== filtered && viewList !== images ? { title: scopeSalle.title, no: ROMAN[salles.indexOf(scopeSalle)] ?? "" } : null}
+          strip={viewList}
+          onJump={jump}
         />
       )}
       <Toast />
     </div>
+  );
+}
+
+/**
+ * Une salle de l'exposition. Deux accrochages alternent : la cimaise (une rangée
+ * d'œuvres à hauteur égale, qu'on fait défiler) et le mur d'accrochage (une grande
+ * œuvre et ses voisines). Le cartel donne le numéro et le titre de chaque œuvre.
+ */
+function SalleView({ salle, index, works, onOpen }: { salle: Salle; index: number; works: AtelierImage[]; onOpen: (w: AtelierImage, img: HTMLImageElement | null) => void }) {
+  const rail = index % 2 === 0;
+  const railRef = useRef<HTMLOListElement>(null);
+  const MAX_WALL = 7;
+  const shown = rail ? works : works.slice(0, MAX_WALL);
+  const more = works.length - shown.length;
+  const scrollBy = (dir: 1 | -1) => railRef.current?.scrollBy({ left: dir * railRef.current.clientWidth * 0.8, behavior: "smooth" });
+  const first = works[0];
+  return (
+    <section id={`salle-${salle.id}`} className={`at-salle ${rail ? "is-rail" : "is-wall"}`} aria-labelledby={`st-${salle.id}`} data-gk-motion style={{ "--at": safeColor(first?.accent) } as React.CSSProperties}>
+      <header className="at-salle-head">
+        <p className="at-salle-no" aria-hidden="true">{ROMAN[index] ?? index + 1}</p>
+        <div>
+          <p className="at-salle-kicker">Salle {ROMAN[index] ?? index + 1} <span>{works.length} œuvres</span></p>
+          <h2 id={`st-${salle.id}`} className="at-salle-title">{salle.title}</h2>
+          {salle.intro && <p className="at-salle-intro">{salle.intro}</p>}
+        </div>
+        <div className="at-salle-act">
+          {first && (
+            <button type="button" className="gk-btn gk-btn--sm" onClick={() => onOpen(first, null)}>
+              <Maximize2 size={15} aria-hidden="true" /> Parcourir la salle
+            </button>
+          )}
+          {salle.memberId && (
+            <Link className="gk-btn gk-btn--ghost gk-btn--sm" href={`/membres/${salle.memberId}`}>
+              Fiche du membre <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      </header>
+      {rail ? (
+        <div className="at-rail-wrap">
+          <ol className="at-rail" ref={railRef}>
+            {shown.map((w, i) => (
+              <li key={keyOf(w)} className="at-rail-item" data-key={keyOf(w)}>
+                <button type="button" className="at-hang" onClick={(e) => onOpen(w, e.currentTarget.querySelector("img"))} aria-label={`Agrandir ${w.title}`}>
+                  <Image src={w.url} alt="" width={600} height={750} sizes="(max-width: 899px) 62vw, 30vw" loading="lazy"
+                    onLoad={(e) => e.currentTarget.closest(".at-hang")?.setAttribute("data-loaded", "")} />
+                </button>
+                <p className="at-cartel is-small"><span>N° {String(i + 1).padStart(2, "0")}</span><strong>{w.title}</strong></p>
+              </li>
+            ))}
+          </ol>
+          {works.length > 2 && (
+            <div className="at-rail-nav">
+              <button type="button" className="gk-icon-btn" onClick={() => scrollBy(-1)} aria-label={`Défiler la salle ${salle.title} vers la gauche`}><ChevronLeft size={20} aria-hidden="true" /></button>
+              <button type="button" className="gk-icon-btn" onClick={() => scrollBy(1)} aria-label={`Défiler la salle ${salle.title} vers la droite`}><ChevronRight size={20} aria-hidden="true" /></button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <ol className={`at-hangwall n-${Math.min(shown.length, MAX_WALL)}`}>
+          {shown.map((w, i) => (
+            <li key={keyOf(w)} className="at-hangwall-item" data-key={keyOf(w)}>
+              <button type="button" className="at-hang" onClick={(e) => onOpen(w, e.currentTarget.querySelector("img"))} aria-label={`Agrandir ${w.title}`}>
+                <Image src={w.url} alt="" fill sizes={i === 0 ? "(max-width: 899px) 100vw, 46vw" : "(max-width: 899px) 50vw, 24vw"} loading="lazy"
+                  onLoad={(e) => e.currentTarget.closest(".at-hang")?.setAttribute("data-loaded", "")} />
+                {i === shown.length - 1 && more > 0 && <span className="at-more">+{more}</span>}
+              </button>
+              <p className="at-cartel is-small"><span>N° {String(i + 1).padStart(2, "0")}</span><strong>{w.title}</strong></p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 
@@ -425,7 +590,7 @@ function Art({ work, ratio }: { work: AtelierImage; ratio: number | null }) {
   );
 }
 
-function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFavorite, onClose, onStep, onShare, onDownload }: {
+function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFavorite, onClose, onStep, onShare, onDownload, salle, strip, onJump }: {
   work: AtelierImage;
   ratio: number | null;
   neighbours: AtelierImage[];
@@ -437,8 +602,21 @@ function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFav
   onStep: (dir: 1 | -1) => void;
   onShare: () => void;
   onDownload: () => void;
+  salle: { title: string; no: string } | null;
+  strip: AtelierImage[];
+  onJump: (key: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLOListElement>(null);
+  // Loupe : double clic (ou double appui) pour regarder l'œuvre de près, au point visé.
+  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => { const t = setTimeout(() => setZoom(null), 0); return () => clearTimeout(t); }, [work.filename]);
+  // La vignette de l'œuvre affichée reste visible dans la pellicule.
+  useEffect(() => {
+    const el = stripRef.current?.querySelector<HTMLElement>("[aria-current='true']");
+    const box = stripRef.current;
+    if (el && box) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [index]);
   const frameRef = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number; dx: number; locked: boolean | null } | null>(null);
 
@@ -454,8 +632,8 @@ function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFav
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft") onStep(-1);
-      else if (e.key === "ArrowRight") onStep(1);
+      else if (e.key === "ArrowLeft" && !zoom) onStep(-1);
+      else if (e.key === "ArrowRight" && !zoom) onStep(1);
       else if (e.key === "Tab" && ref.current) {
         const items = [...ref.current.querySelectorAll<HTMLElement>("button, a[href]")];
         if (!items.length) return;
@@ -466,7 +644,7 @@ function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFav
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onStep]);
+  }, [onClose, onStep, zoom]);
 
   // Balayage : l'image suit le doigt, puis part dans le sens du geste ou revient en place.
   const drag = (dx: number) => {
@@ -506,6 +684,7 @@ function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFav
           const t = touch.current, p = e.touches[0];
           if (!t || !p) return;
           const dx = p.clientX - t.x, dy = p.clientY - t.y;
+          if (zoom) return;
           if (t.locked === null && Math.hypot(dx, dy) > 8) t.locked = Math.abs(dx) > Math.abs(dy);
           if (t.locked) { t.dx = dx; drag(dx); }
         }}
@@ -518,9 +697,30 @@ function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFav
         <button type="button" className="gk-icon-btn at-close" onClick={onClose} aria-label="Fermer la visionneuse">
           <X size={20} aria-hidden="true" />
         </button>
-        <div className="at-frame" ref={frameRef}>
+        <div
+          className="at-frame"
+          ref={frameRef}
+          data-zoom={zoom ? "" : undefined}
+          style={zoom ? ({ "--zx": `${zoom.x}%`, "--zy": `${zoom.y}%` } as React.CSSProperties) : undefined}
+          onDoubleClick={(e) => {
+            if (work.video) return;
+            const art = (e.currentTarget.querySelector(".at-art") as HTMLElement | null)?.getBoundingClientRect();
+            if (!art || zoom) { setZoom(null); return; }
+            setZoom({ x: Math.round(((e.clientX - art.left) / art.width) * 100), y: Math.round(((e.clientY - art.top) / art.height) * 100) });
+          }}
+          onMouseMove={(e) => {
+            if (!zoom) return;
+            const art = (e.currentTarget.querySelector(".at-art") as HTMLElement | null)?.getBoundingClientRect();
+            if (art) setZoom({ x: Math.max(0, Math.min(100, Math.round(((e.clientX - art.left) / art.width) * 100))), y: Math.max(0, Math.min(100, Math.round(((e.clientY - art.top) / art.height) * 100))) });
+          }}
+        >
           <Art key={work.filename} work={work} ratio={ratio} />
         </div>
+        {!work.video && (
+          <button type="button" className="gk-icon-btn at-zoom" onClick={() => setZoom(zoom ? null : { x: 50, y: 40 })} aria-pressed={!!zoom} aria-label={zoom ? "Revenir à l'œuvre entière" : "Regarder de près"}>
+            {zoom ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+          </button>
+        )}
         {count > 1 && (
           <>
             <button type="button" className="gk-icon-btn at-stage-nav is-prev" onClick={() => onStep(-1)} aria-label="Œuvre précédente">
@@ -543,6 +743,7 @@ function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFav
       </div>
 
       <div className="at-info" key={work.filename}>
+        {salle && <p className="at-info-salle">Salle {salle.no} <span>{salle.title}</span></p>}
         <div>
           {work.category && <span className="gk-tag" style={{ color: "var(--at)" }}>{work.category}</span>}
           <h2 style={{ marginTop: 10 }}>{work.title}</h2>
@@ -576,6 +777,20 @@ function Viewer({ work, ratio, neighbours, index, count, isFavorite, onToggleFav
           )}
         </div>
       </div>
+      {strip.length > 1 && (
+        <ol className="at-strip" ref={stripRef} aria-label="Pellicule">
+          {strip.map((w, i) => (
+            <li key={w.filename}>
+              <button type="button" aria-current={i === index ? "true" : undefined} onClick={() => onJump(w.filename)} aria-label={`${w.title}, œuvre ${i + 1}`}>
+                {w.url && (w.video
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={w.url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                  : <Image src={w.url} alt="" fill sizes="72px" loading="lazy" />)}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>,
     document.body
   );
