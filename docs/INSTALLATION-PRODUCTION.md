@@ -41,7 +41,7 @@ lecture seule, message clair dans l'administration).
 | `2026-12-08_awards` | `/awards` affiche son état vide et le Hall of Fame historique ; aucun vote possible. | Tables des éditions, catégories, nommés, votants, bulletins, résultats et journal ; fonction de vote verrouillée. |
 | `2026-12-09_awards_2026_categories` | Pas de catégories 2026 visibles. | Édition 2026 « annoncée », 14 catégories publiques avec « Nominations à venir », Jaïze d'Or en préparation (invisible). Aucun nommé, aucun résultat, vote fermé. |
 | `2026-12-10_home_events` | L'accueil utilise l'événement Awards intégré au code (du 1er décembre au 1er janvier, heure de Paris, puis retour automatique à l'accueil habituel). L'Otaku à l'honneur suit les anniversaires puis un tirage stable. | Gestionnaire d'événements (`/admin-accueil`) : titre, visuel, dates, couleur, boutons, priorité, prolongation ; programmation de l'Otaku à l'honneur. |
-| `2026-12-11_site_settings` | `/admin-affinites` reste en lecture seule ; les réglages par défaut s'appliquent. | Correction des familles de franchises, des titres, des poids et masquage d'affinités depuis l'administration. |
+| `2026-12-11_site_settings` | `/admin-affinites` reste en lecture seule ; les réglages par défaut s'appliquent. Les Futilités affichent l'affiche du jour et les salles automatiques. | Correction des familles de franchises, des titres, des poids et masquage d'affinités depuis l'administration ; composition de l'exposition des Futilités (œuvres à l'affiche, salles composées, salles automatiques activables) dans `/admin-atelier`. |
 
 Ordre : 07, 08, 09, 10, 11. Seule contrainte réelle : 09 après 08. 07 et 08 dépendent de `fighters`
 (déjà présente). 10 et 11 sont indépendantes. Aucune n'ajoute de compartiment Storage : les
@@ -230,6 +230,7 @@ ordinateur avec `vercel env pull`).
 | `GAME_SECRET` | non | au moins 32 caractères aléatoires | jetons des parties de jeux (sinon `ADMIN_SESSION_SECRET` sert) | P V |
 | `AWARDS_DEMO` | **ne pas définir** | | démonstration locale seulement, ignorée en production | aucun |
 | `GUILDE_EXTRAS_FIXTURE` | **ne pas définir** | | recette locale seulement | aucun |
+| `ATELIER_FIXTURE` | **ne pas définir** | | recette locale des Futilités seulement, ignorée en production | aucun |
 
 Les variables qui existent déjà (Supabase, `ADMIN_PASSWORD`, TMDB, Drive) ne changent pas. Les deux
 nouvelles pour les Awards sont `AWARDS_CODE_PEPPER` et `AWARDS_OWNER_SECRET`.
@@ -281,6 +282,9 @@ Site public
 - [ ] Hall of Fame : ouverture d'un volume, feuilletage, retour.
 - [ ] Fiche d'un membre : section « Affinités » avec ses raisons (même univers, favoris).
 - [ ] `/liens` : affinités culturelles et, une fois des liens validés, liens personnels.
+- [ ] Fiche d'un membre : sélecteur Personnage, Databook, Planche, Carte ; la carte se télécharge
+      (Post portrait, Post carré, Story, Fond mobile, Fond ordinateur, A4).
+- [ ] `/atelier` : affiche, plan de l'exposition, salles, visionneuse avec pellicule et loupe.
 - [ ] Sur téléphone : pas de défilement horizontal, menu du bas lisible.
 
 Administration
@@ -290,6 +294,12 @@ Administration
 - [ ] `/admin-accueil` : l'événement Awards 2026 apparaît et se modifie.
 - [ ] `/admin-affinites` : plus de bandeau « lecture seule » ; un enregistrement fonctionne.
 - [ ] `/admin-relations` : création d'un lien en brouillon possible.
+- [ ] `/admin-atelier` : le panneau « Exposition » s'enregistre (affiche, salle composée) ; la page
+      `/atelier` montre l'affiche choisie et la salle en tête.
+- [ ] `/admin-awards` : l'onglet « Assistant » indique les étapes faites et restantes ; il ne propose
+      jamais d'ouvrir le vote.
+- [ ] Administration sur téléphone : barre du bas (Tableau, Membres, Awards, Chercher, Rubriques) ;
+      sur ordinateur : barre latérale par familles, recherche globale avec Ctrl K.
 
 Ce qui reste volontairement fermé : nominations, votes, résultats. Tout s'ouvre plus tard depuis
 `/admin-awards`, jamais en SQL, et seulement sur ta décision.

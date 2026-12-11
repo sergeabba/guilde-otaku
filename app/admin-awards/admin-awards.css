@@ -103,3 +103,26 @@
 .aa-quick { display: inline-flex; }
 .aa-quick select { min-height: 40px; max-width: 220px; }
 .aa-help { display: block; color: var(--am-dim, inherit); opacity: 0.85; margin-top: 4px; }
+
+/* ─── Assistant de préparation ─── */
+.aa-wiz { display: grid; gap: 16px; }
+.aa-wiz-head { display: grid; gap: 12px; }
+.aa-wiz-head h2 { font: 900 italic 1.4rem var(--am-font); text-transform: uppercase; }
+.aa-wiz-bar { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.aa-wiz-bar span { height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); }
+.aa-wiz-bar span[data-level="done"] { background: var(--am-gold); }
+.aa-wiz-bar span[data-level="warn"] { background: #f59e0b; }
+.aa-wiz-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: none; }
+.aa-wiz-steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px; border-radius: 14px; border: 1px solid var(--am-line); background: var(--am-panel); }
+.aa-wiz-steps li[aria-current="step"] { border-color: var(--am-gold); box-shadow: inset 3px 0 0 var(--am-gold); }
+.aa-wiz-steps li[data-level="done"] { opacity: .78; }
+@media (max-width: 639px) { .aa-wiz-steps li { grid-template-columns: 34px minmax(0, 1fr); } .aa-wiz-steps li > .am-btn { grid-column: 2; justify-self: start; } }
+.aa-wiz-no { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--am-line); font: 900 1rem var(--am-font); }
+.aa-wiz-steps li[data-level="done"] .aa-wiz-no { background: var(--am-gold); border-color: var(--am-gold); color: #111; }
+.aa-wiz-steps li[data-level="warn"] .aa-wiz-no { border-color: #f59e0b; color: #fbbf24; }
+.aa-wiz-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font: 800 1.08rem var(--am-font); text-transform: uppercase; letter-spacing: .02em; }
+.aa-wiz-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font: 700 .74rem var(--am-body); text-transform: none; letter-spacing: 0; background: rgba(255,255,255,.06); color: var(--am-dim); }
+li[data-level="done"] .aa-wiz-tag { color: var(--am-gold); }
+li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
+.aa-wiz-line { margin-top: 4px; color: var(--am-dim); font: 500 .93rem/1.45 var(--am-body); overflow-wrap: anywhere; }
+.aa-wiz-lock { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--am-line); color: var(--am-dim); font: 600 .9rem var(--am-body); }

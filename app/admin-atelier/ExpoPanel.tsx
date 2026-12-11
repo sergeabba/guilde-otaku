@@ -65,7 +65,7 @@ export default function ExpoPanel({ works, autoSalles, confirm, notify }: {
   };
 
   return (
-    <section className="am-panel ex-expo" aria-labelledby="ex-expo-t">
+    <section id="exposition" className="am-panel ex-expo" aria-labelledby="ex-expo-t">
       <div className="ex-expo-head">
         <h2 id="ex-expo-t">Exposition</h2>
         <SaveStatus state={shownState} />

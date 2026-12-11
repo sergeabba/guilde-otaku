@@ -4,19 +4,11 @@
 // nombre réel d'éléments quand la base répond (sinon rien, pas de chiffre inventé).
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Clapperboard, ExternalLink, Gift, Image as ImageIcon, Newspaper, RefreshCw, ShieldCheck, Users, Video } from "lucide-react";
+import { ArrowRight, Award, ExternalLink, Image as ImageIcon, RefreshCw, ShieldCheck, Video } from "lucide-react";
+import { ADMIN_GROUPS } from "../admin-ui/nav";
 import { getAdminHeaders } from "../../lib/admin-fetch";
 import AdminShell from "../admin-ui/AdminShell";
 import { supabase } from "../../lib/supabase";
-
-const SECTIONS = [
-  { href: "/admin-membres", table: "fighters", label: "Membres", desc: "Ajouter, modifier, masquer ou supprimer un membre ; portraits, cadrage, grade, palmarès, favoris, musique, fiche de combat.", icon: Users },
-  { href: "/admin-biblio", table: "bibliotheque", label: "Bibliothèque", desc: "Ajouter une œuvre depuis la recherche française, modifier synopsis, verdict et bande-annonce, supprimer.", icon: BookOpen },
-  { href: "/admin-film-semaine", table: null, label: "Film de la semaine", desc: "Choisir le film mis en avant et son texte.", icon: Clapperboard },
-  { href: "/admin-atelier", table: null, label: "Futilités", desc: "Images et vidéos des futilités de la Guilde.", icon: ImageIcon },
-  { href: "/admin-actus", table: null, label: "Actualités", desc: "Relire et publier les articles récupérés chez les médias (Adala News, Journal du Japon).", icon: Newspaper },
-  { href: "/admin-bons-plans", table: "bons_plans", label: "Bons plans", desc: "Liens utiles : ajouter, modifier, supprimer.", icon: Gift },
-] as const;
 
 interface DriveStatus { configured: boolean; folderOnly?: boolean; withKey?: boolean; folderUrl?: string; collections?: { name: string; count: number }[]; error?: string }
 
@@ -95,7 +87,7 @@ function QualityPanel() {
   }
   const list = q?.issues.filter((i) => show[i.level]) ?? [];
   return (
-    <section className="am-panel" aria-labelledby="am-quality-title" style={{ marginTop: 22 }}>
+    <section id="controles" className="am-panel" aria-labelledby="am-quality-title" style={{ marginTop: 22, scrollMarginTop: 80 }}>
       <h2 id="am-quality-title" style={{ display: "flex", alignItems: "center", gap: 10, font: "900 1.2rem var(--am-font)", textTransform: "uppercase" }}><ShieldCheck size={20} aria-hidden="true" /> Contrôles des fiches</h2>
       <p className="am-intro" style={{ margin: 0 }}>Repère les portraits manquants, caractères japonais, doublons, favoris invalides et images cassées. Lecture seule : rien n&apos;est modifié, tu corriges ensuite dans Membres.</p>
       <div className="am-row">
@@ -133,26 +125,42 @@ function QualityPanel() {
 
 export default function AdminHome() {
   const [counts, setCounts] = useState<Record<string, number>>({});
+  // Décembre : les Awards passent en tête du tableau de bord.
+  const [december, setDecember] = useState(false);
   useEffect(() => {
-    for (const s of SECTIONS) {
-      if (!s.table) continue;
-      supabase.from(s.table).select("id", { count: "exact", head: true }).then(({ count, error }) => {
-        if (!error && typeof count === "number") setCounts((c) => ({ ...c, [s.table!]: count }));
+    const t = setTimeout(() => setDecember(new Date().getMonth() === 11), 0);
+    for (const l of ADMIN_GROUPS.flatMap((g) => g.links)) {
+      if (!l.table) continue;
+      supabase.from(l.table).select("id", { count: "exact", head: true }).then(({ count, error }) => {
+        if (!error && typeof count === "number") setCounts((c) => ({ ...c, [l.table!]: count }));
       });
     }
+    return () => clearTimeout(t);
   }, []);
   return (
-    <AdminShell section="tableau" title="Tableau de bord" intro="Choisis une rubrique. Chaque page indique ce qui est enregistré, en cours ou en erreur.">
-      <div className="am-hub">
-        {SECTIONS.map(({ href, table, label, desc, icon: Icon }) => (
-          <Link key={href} href={href} className="am-hub-card">
-            <Icon size={24} aria-hidden="true" />
-            <strong>{label}</strong>
-            {table && counts[table] !== undefined && <b>{counts[table]}<span className="am-sr"> éléments</span></b>}
-            <span>{desc}</span>
-          </Link>
-        ))}
-      </div>
+    <AdminShell section="tableau" title="Tableau de bord" intro="Les rubriques par grandes familles. Ctrl K (ou la loupe) retrouve une rubrique, une action ou un membre.">
+      {december && (
+        <Link href="/admin-awards?onglet=assistant" className="am-hero-card">
+          <Award size={28} aria-hidden="true" />
+          <span><small>Décembre, saison des Awards</small><strong>Préparer les Guilde Otaku Awards pas à pas</strong><span>Identité, calendrier, catégories, nommés, votants, annonces, cérémonie : l&apos;assistant indique ce qui reste à faire. Il n&apos;ouvre jamais le vote.</span></span>
+          <ArrowRight size={22} aria-hidden="true" />
+        </Link>
+      )}
+      {ADMIN_GROUPS.filter((g) => g.id !== "pilotage").map((g) => (
+        <section key={g.id} className="am-family" aria-labelledby={`fam-${g.id}`}>
+          <h2 id={`fam-${g.id}`} className="am-family-title">{g.label}</h2>
+          <div className="am-hub">
+            {g.links.map(({ href, table, label, desc, icon: Icon }) => (
+              <Link key={href} href={href} className="am-hub-card">
+                <Icon size={24} aria-hidden="true" />
+                <strong>{label}</strong>
+                {table && counts[table] !== undefined && <b>{counts[table]}<span className="am-sr"> éléments</span></b>}
+                <span>{desc}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
       <QualityPanel />
       <DrivePanel />
     </AdminShell>

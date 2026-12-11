@@ -2,7 +2,7 @@
 
 // Administration des membres : retrouver (recherche, filtres, aperçu), ajouter,
 // modifier (éditeur par onglets), masquer, supprimer, réordonner, assigner un pays.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, EyeOff, Globe, GripVertical, Pencil, Plus, User, X } from "lucide-react";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
@@ -54,6 +54,18 @@ export default function AdminMembresPage() {
     setLoading(false);
   }
   useEffect(() => { void Promise.resolve().then(load); }, []);
+  // Liens directs (recherche globale) : ?membre=ID ouvre la fiche, ?nouveau=1 un nouveau membre.
+  const deepLink = useRef(true);
+  useEffect(() => {
+    if (!deepLink.current || loading) return;
+    deepLink.current = false;
+    const sp = new URLSearchParams(window.location.search);
+    const id = Number(sp.get("membre"));
+    const row = id ? fighters.find((f) => f.id === id) : null;
+    const t = setTimeout(() => { if (row) setEditing(row); else if (sp.get("nouveau") === "1") setEditing("new"); }, 0);
+    if (sp.has("membre") || sp.has("nouveau")) window.history.replaceState({}, "", window.location.pathname);
+    return () => clearTimeout(t);
+  }, [loading, fighters]);
 
   const filtered = useMemo(() => fighters.filter((f) => {
     if (query && !norm(`${f.name} ${f.rank} ${f.badge ?? ""}`).includes(norm(query))) return false;

@@ -15,11 +15,12 @@ import { EMBLEMS, Emblem, NOMINEE_KIND_LABEL } from "../awards/parts";
 import { ApiError, adminOp, api, fromLocalInput, toLocalInput, type AdminState } from "./api";
 import Voters from "./Voters";
 import OwnerPanel from "./OwnerPanel";
+import Assistant from "./Assistant";
 import "./admin-awards.css";
 
-type Tab = "edition" | "categories" | "votants" | "resultats";
+type Tab = "assistant" | "edition" | "categories" | "votants" | "resultats";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "edition", label: "Édition" }, { key: "categories", label: "Catégories et nommés" }, { key: "votants", label: "Votants" }, { key: "resultats", label: "Résultats (propriétaire)" },
+  { key: "assistant", label: "Assistant" }, { key: "edition", label: "Édition" }, { key: "categories", label: "Catégories et nommés" }, { key: "votants", label: "Votants" }, { key: "resultats", label: "Résultats (propriétaire)" },
 ];
 const EDITION_STATUS: { key: EditionStatus; label: string; help: string }[] = [
   { key: "draft", label: "Brouillon", help: "Invisible du public." },
@@ -44,7 +45,13 @@ const CAT_HELP: Record<Category["status"], string> = {
 export default function AdminAwardsPage() {
   const [state, setState] = useState<AdminState | null>(null);
   const [editionId, setEditionId] = useState<number | null>(null);
-  const [tab, setTab] = useState<Tab>("edition");
+  const [tab, setTab] = useState<Tab>("assistant");
+  // ?onglet=… (recherche globale, tableau de bord) ouvre directement un onglet.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("onglet");
+    const id = setTimeout(() => { if (t && TABS.some((x) => x.key === t)) setTab(t as Tab); }, 0);
+    return () => clearTimeout(id);
+  }, []);
   const [members, setMembers] = useState<Member[]>([]);
   const [confirm, confirmNode] = useConfirm();
   const [notify, toasts] = useToast();
@@ -105,6 +112,7 @@ export default function AdminAwardsPage() {
                 {TABS.map((t) => <button key={t.key} role="tab" className="am-tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>{t.label}</button>)}
               </div>
               <div className="aa-tabpanel" role="tabpanel">
+                {tab === "assistant" && <Assistant e={e} state={state} onTab={setTab} run={run} confirm={confirm} />}
                 {tab === "edition" && <EditionForm key={e.id} e={e} state={state} run={run} confirm={confirm} />}
                 {tab === "categories" && <Categories e={e} state={state} members={members} run={run} confirm={confirm} />}
                 {tab === "votants" && <Voters e={e} state={state} members={members} run={run} confirm={confirm} notify={notify} />}
