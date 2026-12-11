@@ -11,7 +11,7 @@ import { ownerPublish, ownerResults, ownerValidate } from "./server";
 
 if (typeof window !== "undefined") throw new Error("Réservé au serveur.");
 
-export type DemoState = "soon" | "nominations" | "voting" | "closed" | "results";
+export type DemoState = "soon" | "nominations" | "voting" | "closed" | "results" | "edition2026";
 
 const day = 86_400_000;
 const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
@@ -19,6 +19,7 @@ const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0
 export async function seedDemo(state: DemoState, now = Date.now()): Promise<{ store: AwardsStore; codes: { label: string; code: string }[] }> {
   if (!demoEnabled()) throw new Error("Démonstration désactivée.");
   const store = resetDemoMemory();
+  if (state === "edition2026") return { store: await seedEdition2026(store), codes: [] };
   const members = (await studioMembers()).filter((m) => m.anime || m.real);
   if (members.length < 8) throw new Error("Annuaire insuffisant pour la démonstration.");
   const pick = (i: number) => members[i % members.length];
@@ -101,4 +102,28 @@ export async function seedDemo(state: DemoState, now = Date.now()): Promise<{ st
     for (const c of cats) await store.saveCategory({ id: c.id, editionId: e.id, status: "announced" });
   }
   return { store, codes };
+}
+
+/**
+ * Reproduit en mémoire ce que crée la migration 2026-12-09_awards_2026_categories.sql (édition
+ * « announced », 14 catégories publiques et Jaïze d'Or en brouillon), sans nommé, sans date, sans
+ * vote : pour vérifier l'affichage réel avant que la migration ne soit lancée.
+ */
+async function seedEdition2026(store: AwardsStore): Promise<AwardsStore> {
+  const { readFile } = await import("node:fs/promises");
+  const sql = await readFile(`${process.cwd()}/scripts/migrations/2026-12-09_awards_2026_categories.sql`, "utf8");
+  const q = (v: string) => v.replace(/''/g, "'");
+  const e = await store.saveEdition({
+    slug: "awards-2026", year: 2026, title: "Guilde Otaku Awards", tagline: "La cérémonie annuelle de la Guilde.",
+    intro: "Les catégories de l'édition 2026 sont annoncées. Les nominations et l'ouverture des votes suivront.",
+    status: "announced", accent: "#d7332b", romaji: "Hyōshō",
+  });
+  const row = /\((\d+),\s*'((?:[^']|'')+)',\s*'((?:[^']|'')+)',\s*'(\w+)',\s*'(\w+)',\s*'((?:[^']|'')+)',\s*'((?:[^']|'')+)'\)/g;
+  for (const m of sql.matchAll(row)) {
+    await store.saveCategory({
+      editionId: e.id, position: Number(m[1]), slug: m[2], title: q(m[3]), emblem: m[4], status: m[5] as Category["status"],
+      kind: "single", question: q(m[6]), description: q(m[7]), config: parseConfig("single", {}),
+    });
+  }
+  return store;
 }

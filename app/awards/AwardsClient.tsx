@@ -19,6 +19,7 @@ import HallLibrary from "./HallLibrary";
 import VoteDesk from "./VoteDesk";
 import { joinNames } from "../../lib/awards/engine";
 import { nextMilestone, phaseNotice } from "../../lib/awards/timeline";
+import { groupByFamily } from "../../lib/awards/families";
 import "./awards.css";
 
 export type HallFace = FaceData & { rank: string };
@@ -119,20 +120,34 @@ export default function AwardsClient({ data, hall, faces: hallFaces }: { data: P
                 : <AwardsSeal accent={accent} year={year} className="aw-hero-seal" spin title={`Sceau des Guilde Otaku Awards${year ? ` ${year}` : ""}`} />}
             </figure>
           </div>
-          {holder && (
-            <Link href={holder.memberIds.length === 1 ? `/membres/${holder.memberIds[0]}` : "#hall"} className="aw-holder">
-              <span className="aw-holder-art">
-                {holder.memberIds.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}
-              </span>
-              <span className="aw-holder-text">
-                <b>{joinNames(holder.memberIds.map((id) => faces.get(id)?.name ?? "Membre"))}</b>
-                <span>Ballon d&apos;Or {holder.year}</span>
-                <em>Tenant du titre</em>
-              </span>
-              <AwardsSeal accent="#c9a84c" metal="gold" ring={false} className="aw-holder-seal" />
-            </Link>
+          {cats.length > 0 && (
+            <div className="aw-ticker" aria-hidden="true">
+              <div className="aw-ticker-track">
+                {[0, 1].map((k) => <span key={k}>{cats.map((c) => <span key={c.id}><i />{c.title}</span>)}</span>)}
+              </div>
+            </div>
           )}
         </section>
+
+        {holder && (
+          <section className="aw-champ" aria-labelledby="aw-champ-title">
+            <div className="aw-wrap aw-champ-in">
+              <div className="aw-champ-art">
+                <AwardsSeal accent="#c9a84c" metal="gold" ring={false} className="aw-champ-seal" />
+                <span className="aw-champ-frame">
+                  {holder.memberIds.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}
+                </span>
+              </div>
+              <div className="aw-champ-copy">
+                <p className="aw-champ-kicker">Tenant du titre</p>
+                <h2 id="aw-champ-title" className="aw-champ-name">{joinNames(holder.memberIds.map((id) => faces.get(id)?.name ?? "Membre"))}</h2>
+                <p className="aw-champ-title"><span>Ballon d&apos;Or</span><b>{holder.year}</b></p>
+                <p className="aw-champ-text">Lauréat de la plus haute distinction de la Guilde. Le Ballon d&apos;Or {year ?? ""} sera remis lors de la prochaine cérémonie.</p>
+                {holder.memberIds.length === 1 && <Link className="aw-btn" href={`/membres/${holder.memberIds[0]}`}>Voir sa fiche</Link>}
+              </div>
+            </div>
+          </section>
+        )}
 
         {e && (
           <section className="aw-steps-band" aria-label="Étapes de l'édition">
@@ -186,9 +201,25 @@ export default function AwardsClient({ data, hall, faces: hallFaces }: { data: P
                 <p className="aw-small">L&apos;organisation les dévoilera ici, avec ce que chacune récompense et ses précédents lauréats. Les votes ouvriront ensuite.</p>
               </div>
             ) : (
-              <ol className="aw-grid">
-                {cats.map((c, i) => <CategoryCard key={c.id} c={c} i={i} hall={hall} year={year} faces={faces} face={face} onOpen={() => setOpenCat(c.id)} />)}
-              </ol>
+              <>
+                <ol className="aw-grid">
+                  <CategoryCard c={cats[0]} i={0} hall={hall} year={year} faces={faces} face={face} onOpen={() => setOpenCat(cats[0].id)} />
+                </ol>
+                {groupByFamily(cats.slice(1)).map(({ family, items }) => (
+                  <section key={family.id} className="aw-fam" aria-labelledby={`aw-fam-${family.id}`} style={{ "--fam": family.color, "--fam-ink": family.ink } as CSSProperties}>
+                    <header className="aw-fam-head">
+                      <h3 id={`aw-fam-${family.id}`}><span lang="ja-Latn">{family.romaji}</span>{family.label}</h3>
+                      <span aria-hidden="true">{items.length}</span>
+                    </header>
+                    <ol className="aw-strips">
+                      {items.map((c) => {
+                        const i = cats.indexOf(c);
+                        return <CategoryStrip key={c.id} c={c} i={i} hall={hall} year={year} faces={faces} face={face} onOpen={() => setOpenCat(c.id)} />;
+                      })}
+                    </ol>
+                  </section>
+                ))}
+              </>
             )}
           </div>
         </section>
@@ -271,6 +302,41 @@ function CategoryCard({ c, i, hall, year, faces, face, onOpen }: { c: PublicCate
             </span>
           ) : <span className="aw-card-prev is-new"><small>Première édition de cette distinction</small></span>}
           <span className="aw-card-more" aria-hidden="true">Découvrir</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Ligne du programme : numéro, intitulé, ce qu'elle récompense, état, précédent lauréat. */
+function CategoryStrip({ c, i, hall, year, faces, face, onOpen }: { c: PublicCategory; i: number; hall: HallEntry[]; year: number | null; faces: Map<number, FaceData>; face: FaceMode; onOpen: () => void }) {
+  const st = catState(c);
+  const prev = lineageOf(c.title, hall, year ?? undefined)[0] ?? null;
+  const noms = (c.nominees ?? []).slice(0, 6);
+  return (
+    <li className="aw-strip" data-tone={st.tone} id={`cat-${c.slug}`} style={{ "--i": i } as CSSProperties}>
+      <button type="button" className="aw-strip-btn" onClick={onOpen} aria-haspopup="dialog" aria-labelledby={`cat-${c.slug}-t`} aria-describedby={`cat-${c.slug}-s`}>
+        <span className="aw-strip-no" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        <span className="aw-strip-main">
+          <span className="aw-strip-emb" aria-hidden="true"><Emblem name={c.emblem} /></span>
+          <b className="aw-strip-title" id={`cat-${c.slug}-t`}>{c.title}</b>
+          {c.description && <span className="aw-strip-desc">{c.description}</span>}
+        </span>
+        <span className="aw-strip-side">
+          <span className="aw-strip-state" id={`cat-${c.slug}-s`}>{noms.length ? st.label : c.nominees === null && st.tone === "soon" ? "Nominations à venir" : st.label}</span>
+          {noms.length > 0 ? (
+            <span className="aw-strip-noms" aria-label={`${c.nominees!.length} nommés`}>
+              {noms.map((n) => <span key={n.id} className="aw-card-nom"><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></span>)}
+            </span>
+          ) : prev ? (
+            <span className="aw-strip-prev">
+              <span className="aw-strip-prev-art">{prev.memberIds.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}</span>
+              <span><small>{prev.year ? `Lauréat ${prev.year}` : "Précédent lauréat"}</small>{joinNames(prev.memberIds.map((id) => faces.get(id)?.name ?? "Membre"))}</span>
+            </span>
+          ) : <span className="aw-strip-prev is-new"><small>Première édition</small></span>}
+        </span>
+        <span className="aw-strip-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12h13m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" /></svg>
         </span>
       </button>
     </li>
