@@ -39,7 +39,7 @@
 .am-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .am-search-field { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--am-line); border-radius: 12px; color: var(--am-dim); }
 .am-search-field:focus-within { border-color: var(--am-gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.25); }
-.am-search-field input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font: 500 16px var(--am-body); }
+.am-search-field input { flex: 1; min-width: 0; align-self: stretch; min-height: 46px; background: none; border: 0; outline: none; color: #fff; font: 500 16px var(--am-body); }
 .am-search-field button { width: 36px; height: 36px; display: grid; place-items: center; background: none; border: 0; color: var(--am-dim); cursor: pointer; }
 .am-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .am-chip { min-height: 38px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--am-line); background: rgba(255,255,255,0.04); color: var(--am-dim); font: 800 0.85rem var(--am-font); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; touch-action: manipulation; }
@@ -207,7 +207,8 @@ body:has(.am-sheet) .am-toasts { bottom: calc(88px + env(safe-area-inset-bottom)
 .am-search-btn kbd, .am-cmd kbd, .am-side-kbd { padding: 1px 6px; border: 1px solid var(--am-line); border-radius: 5px; font: 700 .72rem var(--am-body); color: var(--am-dim); background: rgba(255,255,255,.04); }
 @media (hover: hover) { .am-search-btn:hover { color: #fff; border-color: rgba(255,255,255,.25); } }
 .am-crumb { font: 700 .8rem var(--am-font); letter-spacing: .08em; text-transform: uppercase; color: var(--am-dim); margin-bottom: 4px; }
-.am-crumb a { color: inherit; }
+.am-crumb a { color: inherit; display: inline-block; padding: 12px 4px; margin: -12px -4px; }
+@media (hover: hover) { .am-crumb a:hover { color: #fff; } }
 .am-show-sm { display: none; }
 .am-side, .am-dock { display: none; }
 
@@ -275,3 +276,19 @@ body:has(.am-sheet) .am-toasts { bottom: calc(88px + env(safe-area-inset-bottom)
 .am-hero-card strong { font: 900 italic 1.35rem/1.05 var(--am-font); text-transform: uppercase; }
 .am-hero-card span span { color: var(--am-dim); font: 500 .95rem/1.45 var(--am-body); }
 @media (hover: hover) { .am-hero-card:hover { border-color: var(--am-gold); } }
+
+/* Champ visuel : adresse ou envoi d'image, avec aperçu */
+.am-visual-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; }
+.am-visual-thumb { width: 92px; border: 1px dashed var(--am-line); border-radius: 10px; overflow: hidden; display: grid; place-items: center; color: var(--am-dim); background: rgba(255,255,255,0.03); }
+.am-visual-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.am-visual-main { display: grid; gap: 8px; min-width: 0; }
+.am-visual-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.am-visual-msg { color: #fca5a5; font-size: 0.86rem; }
+.am-hint { color: var(--am-dim); font-size: 0.84rem; line-height: 1.45; }
+@media (max-width: 479px) { .am-visual-row { grid-template-columns: 68px minmax(0, 1fr); } .am-visual-thumb { width: 68px; } }
+
+/* Générateur de secret (tableau de bord) */
+.am-secret > h2 { display: flex; align-items: center; gap: 8px; }
+.am-secret code { font-size: 0.85em; color: #fff; }
+.am-secret-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.am-secret-value { display: block; padding: 12px 14px; border: 1px dashed var(--am-line); border-radius: 10px; font: 500 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #fff; overflow-wrap: anywhere; user-select: all; }

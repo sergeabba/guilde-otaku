@@ -126,3 +126,22 @@ li[data-level="done"] .aa-wiz-tag { color: var(--am-gold); }
 li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
 .aa-wiz-line { margin-top: 4px; color: var(--am-dim); font: 500 .93rem/1.45 var(--am-body); overflow-wrap: anywhere; }
 .aa-wiz-lock { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--am-line); color: var(--am-dim); font: 600 .9rem var(--am-body); }
+
+/* Onglet Hall of Fame (distinctions historiques) */
+.aa-hall { display: grid; gap: 14px; }
+.aa-hall-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; color: var(--am-dim); font-size: 0.9rem; }
+.aa-hall-facts b { color: #fff; font-size: 1.05rem; }
+.aa-hall-facts .am-btn { margin-left: auto; }
+.aa-hall-year > h2 { color: var(--am-gold); }
+.aa-hall-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.aa-hall-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--am-line); }
+.aa-hall-item:first-child { border-top: 0; padding-top: 0; }
+.aa-hall-title strong { font: 800 1.02rem var(--am-font); text-transform: uppercase; letter-spacing: 0.02em; margin-right: 8px; }
+.aa-hall-title p { margin-top: 4px; color: var(--am-dim); font-size: 0.88rem; line-height: 1.45; }
+.aa-hall-tag { display: inline-block; margin: 2px 6px 0 0; padding: 2px 8px; border: 1px solid var(--am-line); border-radius: 999px; color: var(--am-dim); font-size: 0.74rem; }
+.aa-hall-members { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+@media (max-width: 639px) {
+  .aa-hall-item { grid-template-columns: 1fr; }
+  .aa-hall-members { justify-content: flex-start; }
+  .aa-hall-facts .am-btn { margin-left: 0; }
+}

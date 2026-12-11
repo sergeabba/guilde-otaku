@@ -32,7 +32,7 @@ export async function uploadPortrait(
   onStep?: (step: "compression" | "autorisation" | "envoi") => void,
 ): Promise<{ publicUrl: string; field: string }> {
   onStep?.("compression");
-  const body = opts.kind === "photo" || opts.kind === "anime" ? await shrinkImage(file) : file;
+  const body = opts.kind === "photo" || opts.kind === "anime" || opts.kind === "visuel" ? await shrinkImage(file) : file;
   const contentType = body.type || file.type;
 
   onStep?.("autorisation");
@@ -61,4 +61,10 @@ export async function uploadPortrait(
     throw new UploadError(`Le stockage a refusé le fichier${detail?.message ? ` (${detail.message})` : ""}`);
   }
   return { publicUrl: plan.publicUrl, field: plan.field };
+}
+
+/** Affiche ou visuel (Awards, événements) : même circuit, sans membre rattaché. */
+export async function uploadVisual(file: File, label: string, onStep?: (step: "compression" | "autorisation" | "envoi") => void): Promise<string> {
+  const { publicUrl } = await uploadPortrait(file, { kind: "visuel", memberId: 0, memberName: label }, onStep);
+  return publicUrl;
 }

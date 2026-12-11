@@ -8,6 +8,7 @@ import { ArrowRight, Award, ExternalLink, Image as ImageIcon, RefreshCw, ShieldC
 import { ADMIN_GROUPS } from "../admin-ui/nav";
 import { getAdminHeaders } from "../../lib/admin-fetch";
 import AdminShell from "../admin-ui/AdminShell";
+import { SecretGenerator } from "../admin-ui/SecretGenerator";
 import { supabase } from "../../lib/supabase";
 
 interface DriveStatus { configured: boolean; folderOnly?: boolean; withKey?: boolean; folderUrl?: string; collections?: { name: string; count: number }[]; error?: string }
@@ -162,6 +163,7 @@ export default function AdminHome() {
         </section>
       ))}
       <QualityPanel />
+      <SecretGenerator />
       <DrivePanel />
     </AdminShell>
   );

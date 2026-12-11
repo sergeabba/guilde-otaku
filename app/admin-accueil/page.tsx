@@ -3,6 +3,7 @@
 
 // Accueil et événements : ce qui occupe la première place de l'accueil (dates, textes, visuel,
 // boutons) et la programmation de l'Otaku mis à l'honneur. Aperçu en direct, identique au site.
+import { VisualField } from "../admin-ui/VisualField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarPlus, Copy, ExternalLink, Pencil, Plus, Save, Star, Trash2 } from "lucide-react";
 import AdminShell from "../admin-ui/AdminShell";
@@ -227,7 +228,7 @@ export default function AdminAccueilPage() {
               <label className="am-field"><span>Début <b>*</b></span><input className="am-input" type="datetime-local" value={ev.startsAt} onChange={(e) => setE({ startsAt: e.target.value })} /></label>
               <label className="am-field"><span>Fin <b>*</b></span><input className="am-input" type="datetime-local" value={ev.endsAt} onChange={(e) => setE({ endsAt: e.target.value })} /></label>
             </div>
-            <label className="am-field"><span>Visuel (facultatif)</span><input className="am-input" value={ev.imageUrl ?? ""} maxLength={400} onChange={(e) => setE({ imageUrl: e.target.value || null })} placeholder="https://… ou /images/…" /></label>
+            <VisualField label="Visuel (facultatif)" value={ev.imageUrl ?? null} onChange={(v) => setE({ imageUrl: v })} uploadName={`evenement ${ev.slug || ev.title}`} maxLength={400} ratio="16 / 9" />
             <div className="aa-two">
               <label className="am-field"><span>Couleur</span><input type="color" className="am-color" value={ev.accent} onChange={(e) => setE({ accent: e.target.value })} /></label>
               <label className="am-field"><span>Priorité</span><input className="am-input" type="number" min={-1000} max={1000} value={ev.priority} onChange={(e) => setE({ priority: Number(e.target.value) || 0 })} /></label>

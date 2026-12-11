@@ -6,7 +6,9 @@ pour la mise en production, `docs/awards/PRODUCTION.md` (qui reste valable pour 
 
 Règles qui s'appliquent à toutes les étapes :
 
-- Rien de ce guide n'a été lancé sur la vraie base. Chaque étape est à faire par toi, dans l'ordre.
+- Les cinq migrations de décembre ont été exécutées par l'administrateur le 11 décembre 2026
+  (constat en lecture seule à la section 1.1). Aucune n'est à relancer.
+- Rien de ce guide n'a été lancé sur la vraie base par l'assistant. Chaque étape est faite par toi.
 - Aucune clé, aucun mot de passe ne passe par un chat, un fichier du dépôt ou une capture d'écran.
 - On ne modifie jamais un secret déjà en place, surtout `AWARDS_CODE_PEPPER` une fois des codes de
   vote distribués : les codes déjà donnés ne seraient plus reconnus.
@@ -29,6 +31,23 @@ Relevé fait avec la clé publique, sans rien écrire :
 
 Conclusion : toutes les migrations jusqu'au 24 novembre sont passées ; les cinq de décembre restent à
 faire. Tu peux refaire ce constat toi-même avec la requête de la section 3.1.
+
+## 1.1 Constat après migrations (lecture seule, 11 décembre 2026)
+
+Relevé fait avec la clé publique et sur le site de production, sans rien écrire :
+
+| Contrôle | Résultat |
+| --- | --- |
+| `member_relations`, 8 tables `awards_*`, `home_events`, `home_spotlights`, `site_settings` | présentes (réponse 200) |
+| Lecture de ces tables avec la clé publique | aucune ligne lisible : la sécurité par ligne bloque bien le public |
+| `fighters_backup_20261211` | présente, illisible pour le public |
+| Appel de `awards_cast_ballot` avec la clé publique | refusé (`permission denied`, 401) |
+| `/awards` en production | 14 catégories « annoncées », sans nommé (`nominees: null`) ni lauréat (`winner: null`), dates vides |
+| Jaïze d'Or | absent de la page publique (catégorie en préparation) |
+| Événement Awards de l'accueil | lu en base : du 1er décembre 00:00 au 1er janvier 00:00 (heure de Paris), activé, priorité 100 |
+
+Le détail des chiffres réservés au serveur (nombre exact de lignes, règles) se contrôle avec les
+requêtes de la section 3.4, dans l'éditeur SQL de Supabase.
 
 ## 2. Ce que chaque migration débloque
 
@@ -191,6 +210,10 @@ drop table if exists public.member_relations;
 
 Le site continue de fonctionner sans ces tables (section 2).
 
+Envois d'images depuis l'administration (affiches des Awards, visuels des catégories et des
+événements) : ils vont dans le compartiment existant `guilde-images`, dossier `visuels/`. Aucun
+compartiment à créer.
+
 Restauration des fiches depuis la copie (seulement si les fiches ont été abîmées, ce que ces
 migrations ne font pas) :
 
@@ -251,6 +274,21 @@ conserver, utilise un gestionnaire de mots de passe.
 Avant d'ajouter `AWARDS_CODE_PEPPER` ou `AWARDS_OWNER_SECRET`, vérifie dans Vercel qu'elles
 n'existent pas déjà. Si elles existent, ne les remplace pas.
 
+### 4.2 Sans ordinateur personnel : tout depuis le navigateur
+
+Aucune installation. Le secret est fabriqué sur l'appareil et collé directement dans Vercel.
+
+1. Ouvre le site en production, connecte-toi à `/admin`, panneau « Préparer un secret pour
+   Vercel » (ou Ctrl K, « secret »). « Générer un secret » fabrique 64 caractères aléatoires dans
+   le navigateur (`crypto.getRandomValues`) : rien n'est envoyé ni enregistré.
+2. « Copier », puis dans un autre onglet : vercel.com > projet `guilde-otaku` > Settings >
+   Environment Variables > Add New.
+3. Key : le nom exact de la variable ; Value : colle ; coche « Sensitive » si proposé ;
+   environnements Production et Preview ; Save.
+4. Reviens à l'onglet admin, « En générer un autre » pour la variable suivante.
+5. À la fin, copie n'importe quel texte anodin pour vider le presse-papiers (appareil partagé),
+   puis ferme l'onglet admin.
+
 ## 5. Prévisualisation de la branche
 
 `vercel.json` désactive les déploiements des branches `claude/*`, sauf celles listées. La branche
@@ -296,6 +334,9 @@ Administration
 - [ ] `/admin-relations` : création d'un lien en brouillon possible.
 - [ ] `/admin-atelier` : le panneau « Exposition » s'enregistre (affiche, salle composée) ; la page
       `/atelier` montre l'affiche choisie et la salle en tête.
+- [ ] `/admin-awards`, onglet « Hall of Fame » : les distinctions historiques par année, chacune
+      menant à la fiche du membre (section Palmarès) pour la corriger.
+- [ ] `/admin-awards`, onglet « Édition » : « Envoyer une image » pour l'affiche, avec aperçu.
 - [ ] `/admin-awards` : l'onglet « Assistant » indique les étapes faites et restantes ; il ne propose
       jamais d'ouvrir le vote.
 - [ ] Administration sur téléphone : barre du bas (Tableau, Membres, Awards, Chercher, Rubriques) ;

@@ -7,6 +7,8 @@ export const UPLOAD_KINDS = {
   anime: { field: "animechar", media: "image" },
   photovideo: { field: "photovideo", media: "video" },
   animevideo: { field: "animevideo", media: "video" },
+  // Affiches et visuels (Awards, événements de l'accueil) : pas rattachés à un membre.
+  visuel: { field: "visuel", media: "image" },
 } as const;
 
 export type UploadKind = keyof typeof UPLOAD_KINDS;
@@ -42,8 +44,9 @@ export function planUpload(input: { kind: unknown; contentType: unknown; size: u
   if (type.media !== UPLOAD_KINDS[kind].media) return { error: type.media === "video" ? "une vidéo n'est pas une image" : "une image n'est pas une vidéo" };
   if (typeof input.size !== "number" || !(input.size > 0)) return { error: "fichier vide" };
   if (input.size > MAX_BYTES[type.media]) return { error: `fichier trop lourd (${MAX_BYTES[type.media] / 1024 / 1024} Mo max)` };
-  if (typeof input.memberId !== "number" || !Number.isSafeInteger(input.memberId) || input.memberId <= 0) return { error: "membre invalide" };
   const name = typeof input.memberName === "string" ? input.memberName : "";
+  if (kind === "visuel") return { path: `visuels/${slugify(name || "visuel")}_${now.toString(36)}.${type.ext}`, field: "visuel" };
+  if (typeof input.memberId !== "number" || !Number.isSafeInteger(input.memberId) || input.memberId <= 0) return { error: "membre invalide" };
   return {
     path: `fighters/${slugify(name)}_${input.memberId}_${kind}_${now.toString(36)}.${type.ext}`,
     field: UPLOAD_KINDS[kind].field,

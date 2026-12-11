@@ -3,6 +3,8 @@
 // Studio des Guilde Otaku Awards. L'admin prépare l'édition, les catégories, les nommés et les
 // votants. Il ne voit JAMAIS de décompte : les résultats sont dans l'onglet du propriétaire,
 // qui exige en plus une phrase secrète distincte (vérifiée par le serveur).
+import { VisualField } from "../admin-ui/VisualField";
+import { HallPanel } from "./HallPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Pencil, Plus, Save, Trash2, Undo2 } from "lucide-react";
 import AdminShell from "../admin-ui/AdminShell";
@@ -18,9 +20,9 @@ import OwnerPanel from "./OwnerPanel";
 import Assistant from "./Assistant";
 import "./admin-awards.css";
 
-type Tab = "assistant" | "edition" | "categories" | "votants" | "resultats";
+type Tab = "assistant" | "edition" | "categories" | "votants" | "hall" | "resultats";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "assistant", label: "Assistant" }, { key: "edition", label: "Édition" }, { key: "categories", label: "Catégories et nommés" }, { key: "votants", label: "Votants" }, { key: "resultats", label: "Résultats (propriétaire)" },
+  { key: "assistant", label: "Assistant" }, { key: "edition", label: "Édition" }, { key: "categories", label: "Catégories et nommés" }, { key: "votants", label: "Votants" }, { key: "hall", label: "Hall of Fame" }, { key: "resultats", label: "Résultats (propriétaire)" },
 ];
 const EDITION_STATUS: { key: EditionStatus; label: string; help: string }[] = [
   { key: "draft", label: "Brouillon", help: "Invisible du public." },
@@ -116,6 +118,7 @@ export default function AdminAwardsPage() {
                 {tab === "edition" && <EditionForm key={e.id} e={e} state={state} run={run} confirm={confirm} />}
                 {tab === "categories" && <Categories e={e} state={state} members={members} run={run} confirm={confirm} />}
                 {tab === "votants" && <Voters e={e} state={state} members={members} run={run} confirm={confirm} notify={notify} />}
+                {tab === "hall" && <HallPanel members={members} />}
                 {tab === "resultats" && <OwnerPanel e={e} members={members} notify={notify} confirm={confirm} />}
               </div>
             </>
@@ -173,7 +176,7 @@ function EditionForm({ e, state, run, confirm }: { e: Edition; state: AdminState
           <label className="am-field"><span>Intitulé en rōmaji</span><input className="am-input" value={d.romaji} maxLength={40} onChange={(ev) => set({ romaji: ev.target.value })} /></label>
           <label className="am-field"><span>Couleur d&apos;accent</span><input className="am-input" type="color" value={d.accent} onChange={(ev) => set({ accent: ev.target.value })} /></label>
         </div>
-        <label className="am-field"><span>Affiche (adresse https:// ou chemin du site, facultatif)</span><input className="am-input" value={d.posterUrl ?? ""} maxLength={500} onChange={(ev) => set({ posterUrl: ev.target.value || null })} placeholder="Sans affiche, le trophée de la Guilde est affiché." /></label>
+        <VisualField label="Affiche de l'édition (facultatif)" value={d.posterUrl ?? null} onChange={(v) => set({ posterUrl: v })} uploadName={`affiche ${d.year}`} placeholder="Sans affiche, le trophée de la Guilde est affiché." hint="Format portrait conseillé. Elle n'est publiée qu'à l'enregistrement." />
         <label className="am-field"><span>Identifiant d&apos;adresse</span><input className="am-input" value={d.slug} maxLength={40} onChange={(ev) => set({ slug: ev.target.value })} /></label>
       </section>
       <section className="am-panel aa-col">
@@ -281,7 +284,7 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
         <div className="am-field"><span>Emblème</span>
           <div className="am-row" role="group" aria-label="Emblème">{EMBLEMS.map((x) => <button key={x} type="button" className="aa-emb-btn" aria-pressed={d.emblem === x} aria-label={x} onClick={() => set({ emblem: x })}><Emblem name={x} /></button>)}</div>
         </div>
-        <label className="am-field"><span>Visuel ou vidéo (https:// ou chemin du site, facultatif)</span><input className="am-input" value={d.mediaUrl} maxLength={500} onChange={(ev) => set({ mediaUrl: ev.target.value })} /></label>
+        <VisualField label="Visuel de la catégorie (image, ou adresse d'une vidéo, facultatif)" value={d.mediaUrl || null} onChange={(v) => set({ mediaUrl: v ?? "" })} uploadName={`categorie ${d.slug || d.title}`} ratio="16 / 9" />
 
         <fieldset className="am-fieldset" disabled={locked}>
           <legend>Scrutin</legend>

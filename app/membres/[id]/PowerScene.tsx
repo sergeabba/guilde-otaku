@@ -9,6 +9,9 @@ import { familiesOf, FAMILY_LABEL, PALETTE, rng, type Family } from "../../../li
 import "./power-scene.css";
 
 /** Nom découpé lettre à lettre (bankai) ; lu d'un bloc par les lecteurs d'écran. */
+/** Arrondi au dixième : Math.cos/sin peuvent différer d'un chiffre entre le serveur et le navigateur (écart d'hydratation). */
+const q = (v: number) => Math.round(v * 10) / 10;
+
 function CutName({ text }: { text: string }) {
   return (
     <h2 className="ps-name" aria-label={text}>
@@ -46,7 +49,7 @@ function layer(f: Family, r: R, front: boolean, burst: boolean): ReactNode[] {
         : [<circle key="m" cx={W * .78} cy={H * .26} r={44} fill={P.glow} />, <circle key="m2" cx={W * .78 + 14} cy={H * .26 - 8} r={40} fill={P.bg} opacity={burst ? 0 : .9} />,
           ...n(60).map((i) => <circle key={i} cx={r() * W} cy={r() * H * .7} r={r() * 1.2} fill="#fff" opacity={.6} />)];
     case "lumiere":
-      return front ? [] : [...n(16).map((i) => <polygon key={i} className="ps-ray" points={`${cx},${cy} ${cx + Math.cos(i / 16 * Math.PI * 2) * 500},${cy + Math.sin(i / 16 * Math.PI * 2) * 500} ${cx + Math.cos((i + .45) / 16 * Math.PI * 2) * 500},${cy + Math.sin((i + .45) / 16 * Math.PI * 2) * 500}`} fill={P.hue} opacity={.35} />),
+      return front ? [] : [...n(16).map((i) => <polygon key={i} className="ps-ray" points={`${cx},${cy} ${q(cx + Math.cos(i / 16 * Math.PI * 2) * 500)},${q(cy + Math.sin(i / 16 * Math.PI * 2) * 500)} ${q(cx + Math.cos((i + .45) / 16 * Math.PI * 2) * 500)},${q(cy + Math.sin((i + .45) / 16 * Math.PI * 2) * 500)}`} fill={P.hue} opacity={.35} />),
         <circle key="s" cx={cx} cy={cy} r={50} fill={P.glow} opacity={.9} />];
     case "feu":
       return front ? n(18).map((i) => <circle key={i} className="ps-rise" style={{ "--d": `${r() * 3}s` } as React.CSSProperties} cx={r() * W} cy={H - r() * 40} r={1 + r() * 2.2} fill={P.glow} />)
@@ -79,7 +82,7 @@ function layer(f: Family, r: R, front: boolean, burst: boolean): ReactNode[] {
       return n(front ? 4 : 9).map((i) => { const x = r() * W, y = H - r() * (front ? 60 : 160), s = front ? 18 : 30 + r() * 30; return <polygon key={i} points={`${x},${y - s} ${x + s * .8},${y - s * .2} ${x + s * .5},${y + s * .7} ${x - s * .5},${y + s * .7} ${x - s * .8},${y - s * .2}`} fill={i % 2 ? P.hue : P.glow} opacity={.75} stroke={P.ink} />; });
     case "fete":
       return front ? n(40).map((i) => <rect key={i} className="ps-fall" style={{ "--d": `${r() * 5}s` } as React.CSSProperties} x={r() * W} y={-10} width={4} height={8} fill={["#ffd23f", "#ff5fa2", "#3ec1d3", "#fff"][i % 4]} transform={`rotate(${r() * 90})`} />)
-        : n(9).map((i) => <circle key={i} cx={i * 50} cy={24 + Math.sin(i) * 10} r={10} fill={P.hue} opacity={.85} />);
+        : n(9).map((i) => <circle key={i} cx={i * 50} cy={q(24 + Math.sin(i) * 10)} r={10} fill={P.hue} opacity={.85} />);
     case "royaute":
       return front ? [] : [...[140, 110].map((rr, k) => <circle key={k} cx={cx} cy={cy - 30} r={rr} fill="none" stroke={P.hue} strokeWidth={k ? 1 : 3} opacity={.6} />),
         ...n(6).map((i) => <rect key={`p${i}`} x={i < 3 ? 16 + i * 34 : W - 50 - (i - 3) * 34} y={60} width={20} height={H} fill={P.ink} opacity={.8} />)];
@@ -92,7 +95,7 @@ function layer(f: Family, r: R, front: boolean, burst: boolean): ReactNode[] {
     case "vide":
       return front ? [] : n(9).map((i) => <ellipse key={i} className="ps-turn" style={{ transformOrigin: `${cx}px ${cy}px` }} cx={cx} cy={cy} rx={20 + i * 26} ry={10 + i * 14} fill="none" stroke={P.hue} strokeWidth={1.5} opacity={.7 - i * .06} transform={`rotate(${i * 9} ${cx} ${cy})`} />);
     default: // force : éclat d'impact
-      return front ? [] : n(22).map((i) => { const a = (i / 22) * Math.PI * 2, l = 120 + r() * 200; return <polygon key={i} points={`${cx},${cy} ${cx + Math.cos(a - .05) * l},${cy + Math.sin(a - .05) * l} ${cx + Math.cos(a + .05) * l},${cy + Math.sin(a + .05) * l}`} fill={P.hue} opacity={.55} />; });
+      return front ? [] : n(22).map((i) => { const a = (i / 22) * Math.PI * 2, l = 120 + r() * 200; return <polygon key={i} points={`${cx},${cy} ${q(cx + Math.cos(a - .05) * l)},${q(cy + Math.sin(a - .05) * l)} ${q(cx + Math.cos(a + .05) * l)},${q(cy + Math.sin(a + .05) * l)}`} fill={P.hue} opacity={.55} />; });
   }
 }
 

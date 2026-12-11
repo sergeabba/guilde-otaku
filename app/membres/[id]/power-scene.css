@@ -70,7 +70,8 @@
 /* Téléphone : le personnage passe derrière le texte, plus petit ; texte lisible en bas. */
 @media (max-width: 699px) {
   .ps { min-height: 620px; }
-  .ps-art { height: 58%; max-width: 92%; right: 50% !important; translate: 50% 0; bottom: 34%; }
+  /* Centré par marges automatiques : l'animation au défilement (translate) ne le décale plus. */
+  .ps-art { height: 58%; max-width: 92%; left: 0 !important; right: 0 !important; margin-inline: auto; bottom: 34%; }
   .ps.is-bankai .ps-art { height: 56%; bottom: 36%; }
   .ps-text { left: 16px !important; right: 16px; bottom: 22px !important; top: auto !important; max-width: none; }
   .ps.is-bankai::before { background: linear-gradient(0deg, var(--ps-ink) 0 40%, transparent 70%); }
@@ -116,6 +117,11 @@
 @keyframes ps-impact { 0% { scale: .7; opacity: 1; } 70%, 100% { scale: 1.1; opacity: .5; } }
 @media (max-width: 699px) {
   .ps.is-special { min-height: 460px; }
-  .ps.is-special .ps-art { left: 50%; translate: -50% 0; bottom: 38%; height: 52%; max-width: 80%; }
-  .ps.is-special .ps-text { left: 16px; right: 16px; top: auto; bottom: 22px; translate: none; text-align: left; justify-items: start; max-width: none; }
+  .ps.is-special .ps-art { bottom: 38%; height: 52%; max-width: 80%; }
+  .ps.is-special .ps-text { left: 16px; right: 16px; top: auto; bottom: 56px; translate: none; text-align: left; justify-items: start; max-width: none; }
 }
+
+/* Attaque spéciale : la description repose sur un cartouche d'encre (lisible sur les familles
+   claires, lumière ou éclair, où le disque d'impact passe derrière le texte). */
+.ps.is-special .ps-effet { justify-self: end; padding: 6px 12px; background: var(--ps-ink); color: #fff; text-shadow: none; box-shadow: 4px 4px 0 var(--ps-glow); }
+@media (max-width: 699px) { .ps.is-special .ps-effet { justify-self: start; } }

@@ -41,3 +41,13 @@ describe("youtubeId", () => {
     ["pas un lien", null],
   ])("%s", (input, expected) => expect(youtubeId(input)).toBe(expected));
 });
+
+describe("planUpload visuel", () => {
+  it("accepte une affiche sans membre, dans le dossier des visuels", () => {
+    const r = planUpload({ kind: "visuel", contentType: "image/png", size: 1000, memberId: 0, memberName: "Awards 2026" }, 36);
+    expect(r).toEqual({ path: "visuels/awards_2026_10.png", field: "visuel" });
+  });
+  it("refuse une vidéo comme visuel", () => {
+    expect(planUpload({ kind: "visuel", contentType: "video/mp4", size: 1000, memberId: 0, memberName: "x" })).toEqual({ error: "une vidéo n'est pas une image" });
+  });
+});
