@@ -67,7 +67,12 @@ function AwardsTakeover({ event, t }: { event: HomeEvent; t: AwardsTeaser }) {
     : e?.phase === "paused" ? { v: "Suspendus", d: null }
     : { v: "Fermés", d: e?.voteOpensAt ? `ouverture le ${day(e.voteOpensAt)}` : "date à venir" };
   const noms = t.nomineesShown ? { v: "Annoncées", d: null } : { v: "À venir", d: e?.nominationsAt ? `le ${day(e.nominationsAt)}` : "date à venir" };
-  const buttons = t.anyOpen ? [{ label: "Voter", href: "/awards#voter" }, ...event.buttons].slice(0, 3) : event.buttons;
+  // L'événement intégré (sans table home_events) adapte son texte à l'état réel : il n'annonce
+  // pas de catégories tant qu'aucune n'est publiée.
+  const builtin = event.id == null, noCats = t.categories.length === 0;
+  const body = builtin && noCats ? `Les catégories de l'édition ${t.year} seront dévoilées ici, puis les nominations et l'ouverture des votes.` : event.body;
+  const evButtons = builtin && noCats ? event.buttons.map((b) => (b.href === "/awards#categories" ? { label: "Découvrir les Awards", href: "/awards" } : b)) : event.buttons;
+  const buttons = t.anyOpen ? [{ label: "Voter", href: "/awards#voter" }, ...evButtons].slice(0, 3) : evButtons;
   const holderNames = t.holder?.faces.map((f) => f.name.split(/\s+/)[0]).join(" et ");
   return (
     <section className="he he-awards tone-dark" aria-labelledby="he-title" style={{ "--he-acc": t.accent } as CSSProperties}>
@@ -76,7 +81,7 @@ function AwardsTakeover({ event, t }: { event: HomeEvent; t: AwardsTeaser }) {
         <div className="he-copy">
           <p className="he-kicker"><span>Hyōshō</span>{event.kicker || "À la une"}</p>
           <AwardsLogo year={t.year} as="h2" id="he-title" />
-          {event.body && <p className="he-body">{event.body}</p>}
+          {body && <p className="he-body">{body}</p>}
           <p className="he-status" role="status"><i aria-hidden="true" />{notice}</p>
           {buttons.length > 0 && (
             <div className="he-cta">
@@ -105,7 +110,7 @@ function AwardsTakeover({ event, t }: { event: HomeEvent; t: AwardsTeaser }) {
 
       <div className="gk-wrap">
         <ul className="he-facts">
-          <li><Crown aria-hidden="true" /><span><small>Catégories</small><b>{t.categories.length || "Bientôt"}</b>{t.categories.length > 0 && <em>annoncées</em>}</span></li>
+          <li><Crown aria-hidden="true" /><span><small>Catégories</small><b>{noCats ? "À venir" : t.categories.length}</b><em>{noCats ? "dévoilement prochain" : "annoncées"}</em></span></li>
           <li><CalendarDays aria-hidden="true" /><span><small>Nominations</small><b>{noms.v}</b>{noms.d && <em>{noms.d}</em>}</span></li>
           <li data-on={t.anyOpen ? "" : undefined}><Vote aria-hidden="true" /><span><small>Votes</small><b>{vote.v}</b>{vote.d && <em>{vote.d}</em>}</span></li>
           <li>

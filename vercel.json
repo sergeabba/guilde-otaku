@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "claude/*": false,
-      "claude/awards-integration": true
+      "claude/awards-integration": true,
+      "claude/consolidation-premium": true
     }
   },
   "headers": [
