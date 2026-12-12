@@ -42,7 +42,7 @@
 .at-cartel small { font: 700 .74rem var(--gk-font-ui); letter-spacing: .12em; text-transform: uppercase; color: #5b5560; }
 .at-cartel-tag { justify-self: start; margin-bottom: 4px; padding: 2px 7px; font: 900 .68rem var(--gk-font-ui); letter-spacing: .14em; text-transform: uppercase; background: var(--gk-hanko); color: #fff; }
 .at-cartel.is-small { margin: -10px 0 0 10px; padding: 5px 9px 6px; box-shadow: 3px 3px 0 #111; }
-.at-cartel.is-small span { font: 800 .66rem var(--gk-font-ui); letter-spacing: .14em; color: #7a7380; }
+.at-cartel.is-small span { font: 800 .66rem var(--gk-font-ui); letter-spacing: .14em; color: #5f5866; }
 .at-cartel.is-small strong { font-size: .95rem; }
 @media (max-width: 999px) {
   .at-affiche { grid-template-columns: 1fr 1fr; }
@@ -74,7 +74,7 @@
 @media (min-width: 900px) { .at-salle-head { grid-template-columns: auto minmax(0, 1fr) auto; } .at-salle-act { grid-column: auto; } }
 .at-salle-no { font: 400 clamp(3.6rem, 9vw, 8.4rem)/.8 var(--gk-font-display); color: var(--at, var(--gk-accent)); text-shadow: 4px 4px 0 #000; }
 .at-salle-kicker { display: flex; gap: 14px; font: 800 .8rem var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--at); }
-.at-salle-kicker span { color: var(--gk-dim); }
+.at-salle-kicker span { color: var(--gk-text); }
 .at-salle-title { margin-top: 6px; font: 900 italic clamp(2rem, 5.6vw, 4.2rem)/.9 var(--gk-font-ui); text-transform: uppercase; color: #f3eee2; overflow-wrap: anywhere; }
 .at-salle-intro { margin-top: 8px; max-width: 56ch; font: 400 1rem/1.5 var(--gk-font-body); color: var(--gk-dim); }
 .at-reserve-head { margin-top: clamp(64px, 9vw, 128px); scroll-margin-top: 80px; --at: var(--gk-accent); margin-bottom: 22px; }

@@ -66,7 +66,8 @@
   --gk-rule:      rgba(243, 238, 226, 0.16);
   --gk-border:    #f3eee2;
   --gk-shadow:    #000;
-  --gk-accent-text: var(--gk-accent);
+  /* Thème sombre : accent éclairci d'un quart pour le texte (rouge #d7332b : 4,1 -> 5,8:1 ; bleu 2025 : 3,4 -> 5,6:1). */
+  --gk-accent-text: color-mix(in srgb, var(--gk-accent) 75%, #fff);
   --gk-tone-dot:  rgba(243, 238, 226, 0.14);
   --gk-panel-shadow: color-mix(in srgb, var(--gk-accent) 85%, #000);
   --gk-btn-border: #111;
@@ -92,7 +93,7 @@ html[data-theme="light"] .tone-dark {
   --gk-bg: var(--gk-ink); --gk-surface: var(--gk-ink-2); --gk-surface-2: var(--gk-ink-3);
   --gk-text: #f3eee2; --gk-dim: rgba(243,238,226,.66); --gk-faint: rgba(243,238,226,.38);
   --gk-rule: rgba(243,238,226,.16); --gk-border: #f3eee2; --gk-shadow: #000;
-  --gk-accent-text: var(--gk-accent); --gk-tone-dot: rgba(243,238,226,.14);
+  --gk-accent-text: color-mix(in srgb, var(--gk-accent) 75%, #fff); --gk-tone-dot: rgba(243,238,226,.14);
   --gk-panel-shadow: color-mix(in srgb, var(--gk-accent) 85%, #000); --gk-btn-border: #111; --gk-btn-shadow: #f3eee2;
 }
 

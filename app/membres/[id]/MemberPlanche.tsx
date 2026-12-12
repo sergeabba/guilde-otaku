@@ -7,7 +7,7 @@ import Link from "next/link";
 import Image from "../../components/GImage";
 import type { Member } from "../../../data/members";
 import type { Pouvoirs } from "../../../data/pouvoirs";
-import { featuredWorks, memberAwards, objectPosition, workTitle } from "../../../lib/member-extras";
+import { awardYearNote, featuredWorks, memberAwards, objectPosition, workTitle } from "../../../lib/member-extras";
 import { optimizedSrc } from "../../../lib/img";
 import { rankRomaji, type Rank } from "../../config/ranks";
 import { COUNTRIES } from "../../config/countries";
@@ -93,7 +93,7 @@ export default function MemberPlanche({ member, pouvoirs, next }: { member: Memb
       {awards.length > 0 && (
         <section className="pl-p pl-awards">
           <h3>Palmarès</h3>
-          <ul>{awards.map((a, i) => <li key={i}>{a.title}<small>{[a.year, a.description].filter(Boolean).join(" · ")}</small></li>)}</ul>
+          <ul>{awards.map((a, i) => <li key={i}>{a.title}<small>{[awardYearNote(a), a.description].filter(Boolean).join(" · ")}</small></li>)}</ul>
         </section>
       )}
 

@@ -1,6 +1,8 @@
 "use client";
 
-// Invitation discrète à la première visite : « Activer l'expérience sonore de la Guilde ».
+// Invitation discrète : « Activer l'expérience sonore de la Guilde ». Elle n'apparaît que
+// là où le son a un sens (fiche d'un membre, dont le thème peut démarrer), jamais sur
+// l'accueil ni sur les rubriques où elle masquerait le contenu principal.
 // Accepter, refuser ou ignorer (la question revient à la visite suivante). Un refus
 // n'est jamais annulé automatiquement : seul le visiteur peut réactiver le son
 // (réglage du pied de page ou du lecteur).
@@ -14,7 +16,7 @@ const SESSION_KEY = "gk-sound-invite-later";
 export default function SoundInvite({ onEnable }: { onEnable: () => void }) {
   const [show, setShow] = useState(false);
   const pathname = usePathname();
-  const hidden = pathname.startsWith("/admin") || pathname.startsWith("/fighters") || pathname.includes("ceremonie");
+  const hidden = !/^\/membres\/[^/]+\/?$/.test(pathname);
 
   useEffect(() => {
     if (hidden) return;
@@ -32,7 +34,7 @@ export default function SoundInvite({ onEnable }: { onEnable: () => void }) {
       <span className="snd-invite-ic" aria-hidden="true"><Volume2 size={20} /></span>
       <div className="snd-invite-txt">
         <strong id="snd-invite-t">Activer l&apos;expérience sonore de la Guilde</strong>
-        <span id="snd-invite-d">Le thème choisi pour chaque membre démarrera à l&apos;ouverture de sa fiche. Tu peux changer d&apos;avis à tout moment.</span>
+        <span id="snd-invite-d">Le thème de chaque membre démarre à l&apos;ouverture de sa fiche.</span>
       </div>
       <div className="snd-invite-act">
         <button type="button" className="gk-btn gk-btn--sm" onClick={() => { writePrefs({ consent: "on" }); onEnable(); done(); }}>Activer</button>

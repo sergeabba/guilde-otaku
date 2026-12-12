@@ -497,7 +497,7 @@ function SalleView({ salle, index, works, onOpen }: { salle: Salle; index: numbe
       <header className="at-salle-head">
         <p className="at-salle-no" aria-hidden="true">{ROMAN[index] ?? index + 1}</p>
         <div>
-          <p className="at-salle-kicker">Salle {ROMAN[index] ?? index + 1} <span>{works.length} œuvres</span></p>
+          <p className="at-salle-kicker"><span className="gk-sr">Salle {ROMAN[index] ?? index + 1}, </span><span>{works.length} œuvres</span></p>
           <h2 id={`st-${salle.id}`} className="at-salle-title">{salle.title}</h2>
           {salle.intro && <p className="at-salle-intro">{salle.intro}</p>}
         </div>

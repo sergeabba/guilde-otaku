@@ -96,7 +96,7 @@
 .he-facts li > a:focus-visible { outline: 3px solid var(--he-acc); outline-offset: -3px; }
 .he-facts svg { width: 26px; height: 26px; flex: none; color: var(--he-acc); }
 .he-facts span { display: grid; gap: 2px; min-width: 0; }
-.he-facts small { font: 800 11px/1 var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gk-faint); }
+.he-facts small { font: 800 11px/1 var(--gk-font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gk-dim); }
 .he-facts b { font: 900 italic 20px/1.05 var(--gk-font-ui); letter-spacing: .03em; text-transform: uppercase; }
 .he-facts em { font: 600 13px/1.2 var(--gk-font-ui); font-style: normal; letter-spacing: .04em; color: var(--gk-dim); }
 .he-facts li[data-on] b { color: var(--he-acc); }
@@ -134,7 +134,7 @@
 .hs-name { margin: 0; font: 400 clamp(40px, 6.4vw, 84px)/.92 var(--gk-font-display); letter-spacing: -.02em; text-wrap: balance; }
 .hs-who { margin: 8px 0 0; font: 800 18px/1.2 var(--gk-font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .hs-rankline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 12px 0 0; font: 900 italic 18px/1.2 var(--gk-font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--gk-accent-text, var(--hs-acc)); }
-.hs-rankline i { font-style: normal; font-weight: 700; color: var(--gk-faint); }
+.hs-rankline i { font-style: normal; font-weight: 700; color: var(--gk-dim); }
 .hs-badge { padding: 4px 8px; border: 2px solid currentColor; font-style: normal; font-size: 13px; letter-spacing: .1em; }
 .hs-quote { max-width: 52ch; margin: 18px 0 0; padding-left: 16px; border-left: 4px solid var(--hs-acc); font: 500 clamp(16px, 1.8vw, 18px)/1.55 var(--gk-font-body); color: var(--gk-text); }
 

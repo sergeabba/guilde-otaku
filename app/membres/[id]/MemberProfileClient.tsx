@@ -408,9 +408,16 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
         {/* ── SON UNIVERS ─────────────────────────────────────────────── */}
         <section id="pf-univers" className="pf-section" aria-labelledby="pf-universe" data-gk-motion="">
           <SectionHead n={num("pf-univers")} id="pf-universe" romaji="Sekai" fr="Son univers" hand={`ce qui fait vibrer ${member.name.split(" ")[0]}`} />
-          <Favorites title="Suki na anime" fr="Anime préférés" works={anime} onOpen={openWorkFrom} />
-          <TrailerReel works={anime} name={member.name.split(" ")[0]} />
-          <Favorites title="Suki na manga" fr="Mangas préférés" works={manga} onOpen={openWorkFrom} />
+          {anime.length === 0 && manga.length === 0 ? (
+            /* Un seul état vide au lieu de deux cases identiques. */
+            <p className="pf-empty">Ses anime et mangas préférés arrivent bientôt.</p>
+          ) : (
+            <>
+              <Favorites title="Suki na anime" fr="Anime préférés" works={anime} onOpen={openWorkFrom} />
+              <TrailerReel works={anime} name={member.name.split(" ")[0]} />
+              <Favorites title="Suki na manga" fr="Mangas préférés" works={manga} onOpen={openWorkFrom} />
+            </>
+          )}
         </section>
 
         {hasLinks && links && (

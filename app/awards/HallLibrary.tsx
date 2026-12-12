@@ -672,7 +672,6 @@ export default function HallLibrary({ entries, faces, face }: { entries: HallEnt
                   </li>
                 ))}
               </ul>
-              <div className="aw-plank" aria-hidden="true" />
               <p className="aw-small aw-shelf-hint">Du plus ancien au plus récent. Le hors-série réunit les distinctions sans année.</p>
             </div>
           )

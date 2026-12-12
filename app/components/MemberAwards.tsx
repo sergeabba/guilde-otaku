@@ -1,5 +1,5 @@
 import { Trophy } from "lucide-react";
-import type { MemberAward } from "../../lib/member-extras";
+import { awardYearNote, type MemberAward } from "../../lib/member-extras";
 
 /** Palmarès d'un membre (distinctions, indépendantes du grade). */
 export default function MemberAwards({ awards, limit }: { awards: MemberAward[]; limit?: number }) {
@@ -12,7 +12,7 @@ export default function MemberAwards({ awards, limit }: { awards: MemberAward[];
           <span className="pf-award-icon" aria-hidden="true"><Trophy size={18} /></span>
           <div>
             <p className="pf-award-title">{a.title}</p>
-            {a.year && <p className="pf-award-year">{a.year}</p>}
+            {awardYearNote(a) && <p className="pf-award-year">{awardYearNote(a)}</p>}
             {a.description && !limit && <p className="pf-award-desc">{a.description}</p>}
           </div>
         </li>

@@ -140,7 +140,7 @@ li[style] > .lk-group { --k: inherit; }
 .lk-char-by b { color: var(--gk-text); font-weight: 700; }
 .lk-char-rank { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font: 900 italic 13px/1.1 var(--gk-font-ui); letter-spacing: .08em; text-transform: uppercase; }
 .lk-char-rank i { width: 10px; height: 10px; background: var(--acc); border: 2px solid #000; transform: rotate(45deg); flex: none; }
-.lk-char-rank small { font: 700 11px/1 var(--gk-font-ui); font-style: normal; letter-spacing: .12em; color: var(--gk-faint, var(--gk-dim)); }
+.lk-char-rank small { font: 700 11px/1 var(--gk-font-ui); font-style: normal; letter-spacing: .12em; color: var(--gk-dim); }
 .lk-char .lk-reasons { margin: 0; }
 .lk-char-same { margin: 0; font: 500 14px/1.4 var(--gk-font-body); color: var(--gk-dim); }
 

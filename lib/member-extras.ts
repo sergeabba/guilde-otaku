@@ -401,3 +401,10 @@ export function memberAwards(m: { badge?: string | null; extras?: MemberExtras |
   const legacy = m.badge?.trim();
   return legacy && !hasJapanese(legacy) ? [{ title: legacy }] : [];
 }
+
+/** Année d'une distinction à afficher sous son titre, sauf si le titre la contient déjà
+ *  (« Ballon d'Or 2025 » ne se lit pas une seconde fois « 2025 »). */
+export function awardYearNote(a: Pick<MemberAward, "title" | "year">): string | null {
+  if (!a.year) return null;
+  return String(a.title ?? "").includes(String(a.year)) ? null : String(a.year);
+}

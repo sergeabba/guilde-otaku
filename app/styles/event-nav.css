@@ -4,7 +4,8 @@
 @media (hover: hover) { .gk-nav-event:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #000; } }
 .gk-nav-event i { width: 8px; height: 8px; background: #fff; transform: rotate(45deg); animation: gk-event-blink 2.4s ease-in-out infinite; }
 .gk-nav-event[aria-current="page"] { box-shadow: inset 0 -4px 0 #000; }
-.gk-mobile-dock a.gk-dock-event { color: var(--gk-event, #d7332b); }
+/* Libellé de 10 px : l'encre de l'événement tirée vers la couleur du texte (4,5:1 dans les deux thèmes). */
+.gk-mobile-dock a.gk-dock-event { color: color-mix(in srgb, var(--gk-event, #d7332b) 80%, var(--gk-text)); }
 .gk-mobile-dock a.gk-dock-event .gi-fill { fill: var(--gk-event, #d7332b); }
 .gk-menu-event { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border: var(--gk-stroke) solid #000; background: var(--gk-event, #d7332b); color: #fff; text-decoration: none; box-shadow: 5px 5px 0 #000; }
 .gk-menu-event svg { width: 34px; height: 34px; flex: none; }

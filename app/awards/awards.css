@@ -22,7 +22,9 @@
 .aw-demo { margin: 0; padding: 8px 16px; background: var(--gk-hanko); color: #fff; font: 800 14px/1.3 var(--aw-ui); letter-spacing: .06em; text-align: center; text-transform: uppercase; }
 
 /* Typographie */
-.aw-kicker { margin: 0 0 6px; font: 800 13px/1.2 var(--aw-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--aw-acc); }
+/* Page toujours sombre : l'encre de l'édition éclaircie d'un tiers pour passer 4,5:1 en 13 px
+   (#d7332b brut sur l'encre : 4,1:1). */
+.aw-kicker { margin: 0 0 6px; font: 800 13px/1.2 var(--aw-ui); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--aw-acc) 66%, #fff); }
 .aw-small { margin: 0; font-size: 15px; line-height: 1.55; color: var(--aw-dim); }
 .aw-h2 { margin: 0 0 18px; font: 400 clamp(30px, 4.6vw, 50px)/1 var(--aw-grav); letter-spacing: -.01em; text-wrap: balance; }
 .aw-lede { max-width: 62ch; margin: 22px 0 0; font: 500 clamp(17px, 2vw, 19px)/1.55 var(--aw-body); color: var(--aw-ivory); }
@@ -171,8 +173,8 @@
 .aw-card.is-featured .aw-card-prev small { font-size: 12px; color: var(--aw-or); }
 .aw-card.is-featured .aw-card-more { align-self: end; }
 
-.aw-waiting { display: grid; justify-items: center; gap: 8px; padding: clamp(36px, 6vw, 72px) 16px; text-align: center; border: 2px dashed var(--aw-rule); }
-.aw-waiting-seal { width: 120px; margin-bottom: 12px; }
+.aw-waiting { display: grid; justify-items: center; gap: 8px; max-width: 760px; margin-inline: auto; padding: clamp(28px, 4vw, 44px) 16px; text-align: center; border: 2px dashed var(--aw-rule); }
+.aw-waiting-seal { width: 96px; margin-bottom: 8px; }
 .aw-waiting h3 { margin: 0 0 6px; font: 900 italic clamp(22px, 3vw, 30px)/1.15 var(--aw-ui); text-transform: uppercase; }
 .aw-waiting .aw-small { max-width: 52ch; }
 
@@ -341,7 +343,6 @@
 .aw-vol-pages { display: none; }
 .aw-vol-label { font: 800 14px/1.3 var(--aw-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--aw-dim); text-align: center; }
 .aw-vol-label b { color: var(--aw-ivory); }
-.aw-plank { height: 18px; margin: -4px -8px 0; background: linear-gradient(var(--aw-ink-3), var(--aw-ink)); border: var(--gk-stroke) solid var(--aw-line); box-shadow: 0 8px 0 var(--gk-shadow); }
 .aw-shelf-hint { margin-top: 18px; text-align: center; }
 
 /* Couverture d'artbook : toile à l'encre de l'édition, motif traditionnel, double filet, bande obi. */

@@ -49,9 +49,9 @@ const CHAPTERS = [
  */
 export default function ChapterStory() {
   return (
-    <section className="gk-story" aria-labelledby="gk-story-heading">
+    <section className="gk-story tone-dark" aria-labelledby="gk-story-heading">
       <div className="gk-wrap gk-story-heading">
-        <div><span className="gk-chapter"><b>✦</b><span>LA GUILDE EN TROIS ACTES</span></span>
+        <div>
           <h2 id="gk-story-heading" className="gk-display"><WordReveal>L&apos;HISTOIRE <em>CONTINUE.</em></WordReveal></h2>
         </div>
         <p>Trois portes d&apos;entrée, mille façons de vivre la passion anime.</p>
@@ -79,7 +79,7 @@ export default function ChapterStory() {
                 <Image src={c.image} alt={c.alt} fill sizes="(min-width: 900px) 44vw, 1px" />
               </figure>
               <div className="gk-stack-content">
-                <div className="gk-story-meta"><span>CHAPITRE {c.number}</span><span>0{i + 1} / 03</span></div>
+                <div className="gk-story-meta"><span>CHAPITRE {c.number}</span></div>
                 <p className="gk-story-kicker">{c.kicker}</p>
                 <h3>{c.heading}</h3>
                 <p className="gk-story-desc">{c.description}</p>
