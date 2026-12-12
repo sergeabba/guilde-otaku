@@ -527,8 +527,9 @@ export async function renderCollectorCard(m: Member, origin: string, opts: CardR
         {layer({ height: 260, backgroundImage: `linear-gradient(180deg, ${hexA(INK, 0.75)} 0%, ${hexA(INK, 0)} 100%)` })}
         {img(svg(W, H, `<polygon points="0,${ph - 160} ${W},${ph - 320} ${W},${H} 0,${H}" fill="${bg}"/><polyline points="0,${ph - 160} ${W},${ph - 320}" stroke="${INK}" stroke-width="10" fill="none"/>`))}
         {edition === "manga" && tex && layer({ ...tex, top: ph - 320, height: H - ph + 320 })}
+        {/* Placé par « left » : dans ce calque, Satori ignore « right » et le médaillon disparaissait. */}
         {second && (
-          <div style={{ position: "absolute", right: 56, top: ph - 300, display: "flex", border: `6px solid ${INK}`, transform: "rotate(3deg)", boxShadow: `10px 10px 0 ${INK}` }}>
+          <div style={{ position: "absolute", left: W - 56 - 262, top: ph - 300, display: "flex", border: `6px solid ${INK}`, transform: "rotate(3deg)", boxShadow: `10px 10px 0 ${INK}` }}>
             <Photo pic={second} w={250} h={300} focus={focusSecond} zoom={1} />
           </div>
         )}
@@ -557,8 +558,9 @@ export async function renderCollectorCard(m: Member, origin: string, opts: CardR
           <div style={T(22, { color: hexA(PAPER, 0.7), letterSpacing: 12 })}>UNE PRODUCTION GUILDE OTAKU</div>
         </div>
         {second && (
-          <div style={{ position: "absolute", right: 48, top: bar + band - 150, display: "flex", border: `4px solid ${PAPER}` }}>
-            <Photo pic={second} w={150} h={180} focus={focusSecond} zoom={1} />
+          <div style={{ position: "absolute", left: W - 48 - 208, top: bar + band - 196, display: "flex", flexDirection: "column", border: `4px solid ${PAPER}`, background: PAPER, boxShadow: `10px 10px 0 ${hexA(INK, 0.85)}` }}>
+            <Photo pic={second} w={200} h={240} focus={focusSecond} zoom={1} />
+            <div style={{ display: "flex", justifyContent: "center", padding: "4px 0 2px", fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 18, letterSpacing: 4, color: INK }}>RÉEL</div>
           </div>
         )}
         <div style={{ position: "absolute", left: 48, width: W - 96, top: bar + band + 28, height: H - 2 * bar - band - 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
