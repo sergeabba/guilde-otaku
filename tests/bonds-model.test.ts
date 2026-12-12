@@ -86,6 +86,8 @@ describe("Kizuna : exports natifs", () => {
     expect(bondSize("story", "2k")).toEqual([1440, 2560]);
     expect(bondSize("landscape", "2k")).toEqual([2560, 1440]);
     expect(bondResolutions("story")).not.toContain("uhd");
+    expect(bondResolutions("portrait23")).toEqual(["hd", "2k"]);
+    expect(bondSize("landscape", "uhd")).toEqual([3840, 2160]);
   });
   it("passe en paysage pour la double page et les grands groupes", () => {
     expect(nativeFormat("artbook", 2)).toBe("landscape");

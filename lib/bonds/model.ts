@@ -456,10 +456,12 @@ export const BOND_TYPES = ["jpeg", "png", "pdf"] as const;
 export type BondType = (typeof BOND_TYPES)[number];
 
 type Size = [number, number];
+// UHD seulement en paysage (3840 × 2160) : au-delà, le rendu dépasse la limite de 60 s des
+// fonctions Vercel (2:3 en 4096 × 6144 mesuré en échec). Les formats portrait s'arrêtent à la 2K.
 const SIZES: Record<Exclude<BondFormat, "native">, Partial<Record<BondRes, Size>>> = {
-  portrait23: { hd: [1080, 1620], "2k": [2048, 3072], uhd: [4096, 6144] },
-  portrait45: { hd: [1080, 1350], "2k": [2048, 2560], uhd: [4096, 5120] },
-  square: { hd: [1080, 1080], "2k": [2048, 2048], uhd: [4096, 4096] },
+  portrait23: { hd: [1080, 1620], "2k": [2048, 3072] },
+  portrait45: { hd: [1080, 1350], "2k": [2048, 2560] },
+  square: { hd: [1080, 1080], "2k": [2048, 2048] },
   story: { hd: [1080, 1920], "2k": [1440, 2560] },
   landscape: { hd: [1920, 1080], "2k": [2560, 1440], uhd: [3840, 2160] },
   wallpaper: { hd: [1170, 2532], "2k": [1290, 2796] },

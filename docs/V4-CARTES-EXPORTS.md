@@ -90,7 +90,7 @@ Une carte commune par lien qui existe déjà dans la Guilde. Cinq sources, jamai
 - **Identités** : 16 (Eternal Bond, Brotherhood, Sisterhood, Nakama, Best Friends, Eternal Rivals, Double Impact, Legacy, Family Bonds, Perfect Synergy, United Force, Guardian Bond, Resonance, Same Universe, Shared Glory, Custom Bond), avec des types personnalisés en plus.
 - **Compositions** : 12 (côte à côte, face-à-face, miroir, diagonale, superposés, crossover, couverture manga, affiche ciné, double page artbook, carte collector, groupe, anime et réel), filtrées selon le nombre de membres.
 - **Portraits** : anime, réel, les deux, ou mixte (un choix par membre). Une image absente est signalée (`X-Bond-Missing`) ; une personne sans fiche (Bebear) apparaît par son nom, sans portrait.
-- **Rendu** : `lib/og/bond-card.tsx` (Satori + sharp), directement à la taille finale. Formats 2:3, 4:5, carré, story, paysage, fonds d'écran mobile et ordinateur, PDF A4, UHD quand le format le permet.
+- **Rendu** : `lib/og/bond-card.tsx` (Satori + sharp), directement à la taille finale. Formats 2:3, 4:5, carré, story, paysage, fonds d'écran mobile et ordinateur, PDF A4. UHD (3840 × 2160) en paysage et fond d'écran ordinateur seulement : mesuré en production, le 2:3 en 4096 × 6144 dépasse la limite de 60 s des fonctions Vercel et le carré UHD prend 39 s.
 - **Routes** :
   - `GET /api/card/bond?id=…&format=…&res=hd|2k|uhd&type=jpeg|png|pdf[&faces=14:anime,15:real][&composition=…][&preview=1]` : public, 404 pour toute carte non publique, débit limité en 2K et UHD.
   - `POST /api/admin/bond-preview` : aperçu et téléchargement admin avec des réglages non enregistrés.

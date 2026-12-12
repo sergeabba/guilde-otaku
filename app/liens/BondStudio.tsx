@@ -244,7 +244,7 @@ export default function BondStudio({ view, open, onClose, others = [], onOpen }:
 
             <div className="ex-facts" aria-live="polite">
               <p><strong>{W} × {H} px</strong> · {TYPE_LABEL[t]} · {t === "png" ? "sans perte" : t === "jpeg" ? "qualité 92" : "impression"}{done ? ` · ${formatBytes(done.size)}${done.ms ? `, rendu en ${(done.ms / 1000).toFixed(1).replace(".", ",")} s` : ""}` : ""}</p>
-              {r !== "hd" && <p>Rendu natif en {RES_LABEL[r]} : la composition est dessinée directement à cette taille. Compte quelques secondes{r === "uhd" ? ", jusqu'à une trentaine" : ""}.</p>}
+              {r !== "hd" && <p>Rendu natif en {RES_LABEL[r]} : la composition est dessinée directement à cette taille. Compte quelques secondes{r === "uhd" ? ", jusqu'à une quinzaine" : ""}.</p>}
               {preview.state === "ready" && preview.missing.map((w) => <p key={w} className="ex-warn">{w}</p>)}
             </div>
 

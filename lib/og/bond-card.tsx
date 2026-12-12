@@ -196,7 +196,6 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   const paper = design?.background === "papier" || (design?.background ? false : art.paper === true || composition === "manga" || composition === "artbook");
   const bg = design?.bgColor ?? (paper ? "#f4efe4" : mix(mix(c1, c2, 0.5), "#06060c", 0.86));
   const ink = paper ? INK : PAPER;
-  const dim = hexA(ink, 0.72);
 
   /* Textes : uniquement ce que l'admin ou les fiches donnent. */
   const title = bondTitle(bond, design);
