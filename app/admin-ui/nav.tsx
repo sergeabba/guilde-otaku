@@ -1,8 +1,8 @@
 // Rubriques de l'administration, rangées par grandes familles (barre latérale,
 // navigation mobile, tableau de bord et recherche globale s'appuient sur cette liste).
-import { Award, BookOpen, Clapperboard, Gift, Image as ImageIcon, LayoutGrid, Megaphone, Handshake, Newspaper, Shirt, Smile, Sparkles, Users, Vote } from "lucide-react";
+import { Award, BookOpen, Clapperboard, Gift, Image as ImageIcon, LayoutGrid, Megaphone, Handshake, Palette, Newspaper, Shirt, Smile, Sparkles, Users, Vote } from "lucide-react";
 
-export type AdminSection = "tableau" | "accueil" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "relations" | "affinites" | "awards";
+export type AdminSection = "tableau" | "accueil" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "relations" | "affinites" | "awards" | "studio";
 
 export interface AdminLink { key: AdminSection; href: string; label: string; desc: string; icon: typeof Users; table?: string; shortcut?: string }
 export interface AdminGroup { id: string; label: string; links: AdminLink[] }
@@ -20,6 +20,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   { id: "evenements", label: "Événements", links: [
     { key: "accueil", href: "/admin-accueil", label: "Accueil et événements", desc: "Événement à la une, Otaku mis à l'honneur, bandeau des Awards en décembre.", icon: Megaphone, shortcut: "e" },
     { key: "awards", href: "/admin-awards", label: "Awards", desc: "Assistant de préparation, édition, catégories, nommés, votants, cérémonie.", icon: Award, shortcut: "a" },
+    { key: "studio", href: "/admin-studio", label: "Creative Studio", desc: "Affiches et carrousels (Awards, anniversaires, Weekly...) : PNG, JPEG, ZIP, PDF.", icon: Palette, shortcut: "s" },
   ] },
   { id: "contenus", label: "Contenus", links: [
     { key: "bibliotheque", href: "/admin-biblio", label: "Bibliothèque", desc: "Œuvres, synopsis, verdicts et bandes-annonces.", icon: BookOpen, table: "bibliotheque", shortcut: "b" },

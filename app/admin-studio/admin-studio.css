@@ -1,0 +1,62 @@
+/* Creative Studio (admin). Reprend les classes am-* ; ici seulement la mise en page du studio. */
+.st-strip { display: grid; gap: 10px; margin-bottom: 16px; }
+.st-slides { list-style: none; margin: 0; padding: 2px 2px 6px; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; }
+.st-slide { scroll-snap-align: start; display: grid; gap: 2px; width: 150px; min-height: 64px; padding: 8px 10px; text-align: left; border-radius: 10px; border: 1px solid var(--am-line); background: rgba(255,255,255,0.04); color: var(--am-dim); font: 600 0.82rem/1.25 var(--am-body); cursor: pointer; }
+.st-slide b { font: 900 1.1rem var(--am-font); color: #fff; }
+.st-slide small { font: 800 0.68rem var(--am-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--am-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-slide span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.st-slide[aria-current="true"] { border-color: var(--am-gold); background: rgba(201,168,76,0.14); color: #fff; }
+.st-slide:focus-visible { outline: 3px solid var(--am-gold); outline-offset: 2px; }
+.st-strip-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-strip-actions .am-btn--sm { min-height: 44px; }
+
+.st-layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) { .st-layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; } .st-stage { position: sticky; top: 120px; } }
+.st-stage, .st-controls { display: grid; gap: 14px; min-width: 0; }
+.st-frame { position: relative; width: 100%; margin-inline: auto; display: grid; place-items: center; background: #0b0a0d; border: 1px solid var(--am-line); border-radius: 12px; overflow: hidden; }
+.st-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.st-wait { color: var(--am-dim); font-size: 0.9rem; }
+.st-rendering { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,0.75); color: #fff; font: 800 0.75rem var(--am-font); letter-spacing: 0.1em; text-transform: uppercase; }
+.st-warn { margin: 0; padding: 10px 14px 10px 30px; border-radius: 10px; border: 1px solid rgba(252,211,77,0.4); background: rgba(252,211,77,0.08); color: #fde68a; font-size: 0.9rem; display: grid; gap: 4px; }
+.st-exports { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-exports .am-btn { flex: 1 1 180px; }
+.st-note { margin: 0; color: var(--am-dim); font-size: 0.86rem; line-height: 1.45; }
+.st-two { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.st-grow { flex: 1 1 180px; min-width: 0; }
+.st-year { width: auto; min-width: 110px; }
+.st-color { width: 100%; min-height: 46px; padding: 4px; border-radius: 10px; border: 1px solid var(--am-line); background: transparent; cursor: pointer; }
+
+.st-chosen { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.st-chosen > li { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--am-line); }
+.st-chosen-head { display: flex; align-items: center; gap: 10px; }
+.st-chosen-head img, .st-chosen-head .st-noface { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #222; }
+.st-chosen-head strong { flex: 1; min-width: 0; font: 800 1rem var(--am-font); text-transform: uppercase; }
+.st-chosen-head .am-btn { min-width: 44px; min-height: 44px; }
+.st-framing { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); align-items: end; }
+.st-framing label { display: grid; gap: 2px; font: 700 0.75rem var(--am-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--am-dim); }
+.st-framing input[type="range"] { width: 100%; min-height: 32px; accent-color: var(--am-gold); }
+
+.st-pick { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.st-pick-item { display: grid; gap: 4px; justify-items: center; padding: 6px 4px; min-height: 44px; border-radius: 10px; border: 1px solid var(--am-line); background: rgba(255,255,255,0.03); color: var(--am-dim); font: 700 0.78rem var(--am-font); text-transform: uppercase; cursor: pointer; }
+.st-pick-item img, .st-pick-item .st-noface { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: #222; }
+.st-pick-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-pick-item[aria-pressed="true"] { border-color: var(--am-gold); background: rgba(201,168,76,0.16); color: #fff; }
+.st-pick-item:focus-visible { outline: 3px solid var(--am-gold); outline-offset: 2px; }
+
+.st-row { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; align-items: center; }
+.st-row .am-btn { min-width: 44px; min-height: 44px; }
+@media (max-width: 479px) { .st-row { grid-template-columns: minmax(0, 1fr) auto; } .st-row input:nth-child(2) { grid-column: 1; } .st-row .am-btn { grid-row: 1 / span 2; grid-column: 2; } }
+.st-saved { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.st-saved li { display: flex; gap: 6px; }
+.st-saved .am-btn { min-height: 44px; justify-content: flex-start; }
+.st-saved small { color: var(--am-dim); }
+
+.st-gallery { position: fixed; inset: 0; z-index: 500; display: grid; grid-template-rows: auto 1fr; background: rgba(5,5,8,0.97); }
+.st-gallery-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top)); border-bottom: 1px solid var(--am-line); color: #fff; font: 800 1rem var(--am-font); }
+.st-gallery-head .am-btn { min-width: 44px; min-height: 44px; }
+.st-gallery-list { overflow-y: auto; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 18px; justify-items: center; }
+.st-gallery-list figure { margin: 0; display: grid; gap: 6px; width: min(520px, 100%); }
+.st-gallery-list img { width: 100%; height: auto; display: block; border-radius: 8px; -webkit-touch-callout: default; }
+.st-gallery-list a { color: var(--am-gold); font-size: 0.85rem; overflow-wrap: anywhere; }
+.st-layout .am-chip, .st-stage .am-chip { min-height: 44px; }
+.st-strip-actions .am-btn--sm { min-width: 44px; }
