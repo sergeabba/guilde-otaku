@@ -507,6 +507,81 @@
 .aw-pg.is-colophon .aw-pg-kicker { margin-top: 8px; }
 .aw-pg.is-colophon small { max-width: 32ch; color: #5a5562; }
 
+/* Volumes d'archive officielle : sections, oeuvres, mot, hommage, palmarès, index */
+.aw-face.is-name { display: grid; place-items: center; background: #2a2530; color: #f4efe4; }
+.aw-face.is-name b { font: 400 22px/1 var(--aw-grav); }
+.aw-pg.is-toc li.is-part button { min-height: 34px; margin-top: 6px; border-left-color: var(--vol); background: rgba(0,0,0,.035); }
+.aw-pg.is-toc li.is-part b { font-size: 13px; letter-spacing: .14em; color: #4a4552; }
+.aw-pg.is-section { justify-content: center; gap: 14px; background:
+  repeating-linear-gradient(135deg, color-mix(in srgb, var(--vol) 9%, transparent) 0 2px, transparent 2px 14px), var(--paper, #f4efe4); }
+.aw-pg.is-section .aw-pg-h { max-width: 12ch; text-wrap: balance; }
+.aw-section-intro { max-width: 34ch; margin: 0; font: 600 16px/1.45 var(--aw-body); color: #3c3744; }
+.aw-pg.is-section.g-majeure { background: radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--aw-or) 22%, transparent), transparent 55%), var(--paper, #f4efe4); }
+.aw-pg.is-section.g-majeure .aw-pg-h { color: #7a5c10; }
+.aw-pg.is-section.g-chaos { background: radial-gradient(rgba(0,0,0,.16) 1.1px, transparent 1.3px) 0 0 / 7px 7px, #efe7d6; }
+.aw-pg.is-section.g-chaos .aw-pg-h { transform: rotate(-2deg); transform-origin: left; }
+.aw-pg.is-section.g-hommage { background: #16131a; color: #f4efe4; }
+.aw-pg.is-section.g-hommage .aw-section-intro { color: #cfc8d8; }
+.aw-pg.is-section.g-hommage .aw-pg-kicker, .aw-pg.is-hommage .aw-pg-kicker { color: var(--aw-or); filter: none; }
+
+.aw-plate-works { display: grid; gap: 10px; }
+.aw-plate-works.n2 { grid-template-columns: 1fr 1fr; }
+.aw-jacket { display: flex; flex-direction: column; justify-content: space-between; aspect-ratio: 2 / 3; padding: 12px 10px; border: 2.5px solid #000; box-shadow: 5px 5px 0 var(--vol);
+  background: linear-gradient(180deg, transparent 62%, rgba(0,0,0,.08) 62% 63%, transparent 63%), #fffdf8; }
+.aw-plate-works.n1 .aw-jacket { aspect-ratio: 3 / 4; }
+.aw-jacket small { font: 800 11px/1 var(--aw-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--vol); filter: brightness(.8); }
+.aw-jacket b { font: 400 clamp(18px, 2.2vw, 28px)/1 var(--aw-grav); overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.aw-plate-works.n2 .aw-jacket b { font-size: clamp(13px, 1.35vw, 18px); }
+.aw-plate-quote { display: grid; place-items: center; aspect-ratio: 3 / 4; padding: 18px; border: 2.5px solid #000; background: #fffdf8; box-shadow: 6px 6px 0 var(--vol); }
+.aw-plate-quote b { font: 400 clamp(22px, 2.6vw, 34px)/1.05 var(--aw-grav); text-align: center; text-wrap: balance; }
+.aw-plate-quote b::before { content: "« "; color: var(--vol); } .aw-plate-quote b::after { content: " »"; color: var(--vol); }
+.aw-entry-who cite { font-style: italic; }
+.aw-entry-who q { quotes: "« " " »"; }
+.aw-entry-note { margin: 0; font: 600 italic 16px/1.35 var(--aw-body); color: #3c3744; }
+
+.aw-pg.is-hommage { background: #16131a; color: #f4efe4; }
+.aw-pg.is-hommage .aw-pg-run { color: #8f88a0; border-bottom-color: rgba(255,255,255,.14); }
+.aw-pg.is-hommage .aw-entry-title { color: var(--aw-or); }
+.aw-pg.is-hommage .aw-small { color: #cfc8d8; }
+.aw-plate-hommage { display: grid; justify-items: center; gap: 12px; aspect-ratio: 3 / 4; align-content: center; border: 1.5px solid color-mix(in srgb, var(--aw-or) 60%, transparent); outline: 1px solid color-mix(in srgb, var(--aw-or) 30%, transparent); outline-offset: -8px; }
+.aw-plate-seal { width: 62%; }
+.aw-plate-hommage b { font: 400 clamp(22px, 2.6vw, 32px)/1 var(--aw-grav); color: #f4efe4; }
+
+.aw-pg.is-champion { align-items: center; text-align: center; gap: 12px; background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--aw-or) 18%, transparent), transparent 60%), var(--paper, #f4efe4); }
+.aw-champ-plate .aw-art { width: min(46vw, 190px); aspect-ratio: 3 / 4; border-color: #000; box-shadow: 6px 6px 0 var(--aw-or); }
+.aw-champ-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.aw-champ-list li { padding: 6px 12px; border: 2px solid #000; background: #fff; font: 800 15px/1.1 var(--aw-ui); letter-spacing: .06em; text-transform: uppercase; }
+.aw-champ-list li.is-gold { box-shadow: 3px 3px 0 var(--aw-or); color: #7a5c10; }
+.aw-pg.is-champion .aw-link { align-self: center; }
+
+.aw-pg.is-list { gap: 8px; }
+.aw-pal, .aw-rankbook, .aw-index { overflow: auto; scrollbar-width: thin; min-height: 0; }
+.aw-pal { flex: 1 1 auto; columns: 2 220px; column-gap: 20px; }
+.aw-pal section { break-inside: avoid; margin-bottom: 10px; }
+.aw-rankbook, .aw-index { flex: 0 1 auto; }
+.aw-pal h5 { margin: 0 0 4px; font: 800 11px/1 var(--aw-ui); letter-spacing: .18em; text-transform: uppercase; color: var(--vol); filter: brightness(.8); }
+.aw-pal dl { margin: 0; display: grid; gap: 2px; }
+.aw-pal dl > div { display: grid; padding: 2px 0; border-bottom: 1px dotted rgba(0,0,0,.2); break-inside: avoid; }
+.aw-pal dt { font: 800 12px/1.2 var(--aw-ui); text-transform: uppercase; letter-spacing: .03em; }
+.aw-pal dd { margin: 0; font: 600 12.5px/1.25 var(--aw-body); color: #3c3744; }
+.aw-rankbook { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 14px; }
+.aw-rankbook li { display: flex; align-items: center; gap: 10px; min-height: 30px; border-bottom: 1px solid rgba(0,0,0,.12); }
+.aw-rankbook b { flex: 0 0 26px; font: 400 20px/1 var(--aw-grav); color: var(--vol); filter: brightness(.85); }
+.aw-rankbook span { font: 800 15px/1.1 var(--aw-ui); text-transform: uppercase; }
+.aw-rankbook-hon { padding-top: 8px; border-top: 2px solid #000; }
+.aw-rankbook-hon > span { display: block; margin-bottom: 4px; font: 800 11px/1 var(--aw-ui); letter-spacing: .18em; text-transform: uppercase; color: #6b5212; }
+.aw-rankbook-hon ul { list-style: none; margin: 0; padding: 0; font: 700 14px/1.35 var(--aw-body); }
+.aw-index { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.aw-index li { display: flex; align-items: center; gap: 8px; min-height: 30px; font: 800 14px/1.1 var(--aw-ui); text-transform: uppercase; }
+.aw-index .aw-toc-dots { margin-bottom: 4px; align-self: center; }
+.aw-index-pages { display: flex; gap: 4px; flex: 0 0 auto; }
+.aw-index-pages button { min-width: 30px; min-height: 30px; padding: 0 4px; border: 1.5px solid #000; background: #fff; font: 400 14px/1 var(--aw-grav); color: inherit; cursor: pointer; }
+.aw-index-pages button:hover, .aw-index-pages button:focus-visible { background: var(--vol); color: #fff; outline: none; }
+@media (max-width: 640px) {
+  .aw-plate-works, .aw-plate-quote, .aw-plate-hommage { width: min(80%, 280px); }
+  .aw-index-pages button { min-width: 36px; min-height: 36px; }
+}
+
 .aw-book-bar { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 28px; }
 .aw-book-pos { min-width: 16ch; text-align: center; font: 800 14px/1 var(--aw-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--aw-dim); }
 .aw-book-hint { margin: 10px 0 0; text-align: center; font: 600 13px/1.4 var(--aw-body); color: var(--aw-faint); }
