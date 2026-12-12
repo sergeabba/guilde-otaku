@@ -1,8 +1,8 @@
 // Rubriques de l'administration, rangées par grandes familles (barre latérale,
 // navigation mobile, tableau de bord et recherche globale s'appuient sur cette liste).
-import { Award, BookOpen, Clapperboard, Gift, Image as ImageIcon, LayoutGrid, Megaphone, Handshake, Palette, Newspaper, Shirt, Smile, Sparkles, Users, Vote } from "lucide-react";
+import { Award, BookOpen, Clapperboard, Gift, Image as ImageIcon, LayoutGrid, Megaphone, Handshake, Music2, Palette, Newspaper, Shirt, Smile, Sparkles, Users, Vote } from "lucide-react";
 
-export type AdminSection = "tableau" | "accueil" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "relations" | "affinites" | "awards" | "studio";
+export type AdminSection = "tableau" | "accueil" | "membres" | "bibliotheque" | "film" | "atelier" | "actus" | "bons-plans" | "emojis" | "votes" | "teams" | "relations" | "affinites" | "awards" | "studio" | "theme";
 
 export interface AdminLink { key: AdminSection; href: string; label: string; desc: string; icon: typeof Users; table?: string; shortcut?: string }
 export interface AdminGroup { id: string; label: string; links: AdminLink[] }
@@ -13,6 +13,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   ] },
   { id: "guilde", label: "La Guilde", links: [
     { key: "membres", href: "/admin-membres", label: "Membres", desc: "Fiches, portraits et cadrage, grade, palmarès, favoris, musique, carte, pouvoirs.", icon: Users, table: "fighters", shortcut: "m" },
+    { key: "theme", href: "/admin-theme", label: "Thème & Musiques", desc: "Identité de chaque membre : palette du portrait, ambiance, thème musical, favoris, OST, bibliothèque audio.", icon: Music2, shortcut: "u" },
     { key: "relations", href: "/admin-relations", label: "Liens", desc: "Kizuna : les liens déclarés entre membres, toujours saisis à la main.", icon: Handshake, shortcut: "l" },
     { key: "affinites", href: "/admin-affinites", label: "Affinités", desc: "Kyōmei : familles d'univers, alias, rattachements et poids du calcul.", icon: Sparkles, shortcut: "k" },
     { key: "teams", href: "/admin-teams", label: "Teams", desc: "Compositions de basket et de foot.", icon: Shirt },

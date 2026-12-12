@@ -13,8 +13,8 @@ import type { MemberTrack } from "../../../lib/member-extras";
 import { isPlayable } from "../../../lib/music";
 import { useMusicDock, type DockTrack } from "../MusicDock";
 
-export function themeTrack(t: MemberTrack, owner: { id: number; name: string }, accent?: string): DockTrack {
-  return { ...t, owner: owner.name.split(" ")[0], ownerId: owner.id, kind: "theme", accent };
+export function themeTrack(t: MemberTrack, owner: { id: number; name: string; animeChar?: string | null }, accent?: string): DockTrack {
+  return { ...t, owner: owner.name.split(" ")[0], ownerId: owner.id, kind: "theme", accent, ...(owner.animeChar ? { art: owner.animeChar } : {}) };
 }
 
 export function useCharacterTheme(track: DockTrack | null) {
@@ -43,5 +43,25 @@ export default function CharacterThemeButton({ track, className = "gk-btn gk-btn
       {playing ? <Pause size={17} aria-hidden="true" /> : on ? <Play size={17} aria-hidden="true" /> : <Music2 size={17} aria-hidden="true" />}
       {playing ? "Thème en cours" : "Écouter son thème"}
     </button>
+  );
+}
+
+/** Carte du thème de personnage dans la rubrique Musique de la fiche (pochette, œuvre, lecture). */
+export function MemberThemeCard({ track }: { track: DockTrack }) {
+  const cover = track.cover ?? (track.provider === "youtube" ? `https://i.ytimg.com/vi/${track.id}/hqdefault.jpg` : track.art);
+  return (
+    <div className="mt-card">
+      {cover
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img className="mt-card-cover" src={cover} alt="" loading="lazy" decoding="async" />
+        : <span className="mt-card-cover is-empty" aria-hidden="true"><Music2 size={28} /></span>}
+      <div className="mt-card-txt">
+        <small>Thème de personnage</small>
+        <strong>{track.title || "Thème sans titre"}</strong>
+        {(track.artist || track.work) && <span>{[track.artist, track.work].filter(Boolean).join(" · ")}</span>}
+        {track.composer && <span>Composé par {track.composer}</span>}
+      </div>
+      <CharacterThemeButton track={track} className="gk-btn mt-card-play" />
+    </div>
   );
 }

@@ -43,7 +43,7 @@ import MemberCollector from "./MemberCollector";
 import type { Pouvoirs } from "../../../data/pouvoirs";
 import "./profile.css";
 import ThemeStage from "../../components/theme/ThemeStage";
-import CharacterThemeButton, { themeTrack, useCharacterTheme } from "../../components/theme/CharacterThemeButton";
+import CharacterThemeButton, { MemberThemeCard, themeTrack, useCharacterTheme } from "../../components/theme/CharacterThemeButton";
 import { resolveTheme, type AutoPalette } from "../../../lib/member-theme";
 
 export interface ProfileNeighbor {
@@ -125,6 +125,7 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   const anime = extras.favoriteAnime ?? [];
   const manga = extras.favoriteManga ?? [];
   const music = extras.music ?? [];
+  const ost = extras.favoriteOst ?? [];
   // Thème personnel : couleurs et ambiance de la fiche (le grade garde --gk-accent).
   const theme = resolveTheme(extras.theme, accent, member.animeChar, palette);
   const charTheme = extras.characterTheme ? themeTrack(extras.characterTheme, member, theme.accent) : null;
@@ -172,12 +173,12 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
     pouvoirs && { id: "pf-pouvoirs", label: "Pouvoirs" },
     { id: "pf-univers", label: "Univers" },
     hasLinks && { id: "pf-liens", label: "Affinités" },
-    music.length > 0 && { id: "pf-musique", label: "Musique" },
+    (music.length > 0 || ost.length > 0 || !!extras.characterTheme) && { id: "pf-musique", label: "Musique" },
   ].filter(Boolean).map((t, i) => ({ ...(t as { id: string; label: string }), n: String(i + 1).padStart(2, "0") }));
   const num = (id: string) => sections.find((t) => t.id === id)?.n ?? "";
 
   return (
-    <div className="gk-page tone-dark pf-page has-mt" data-member-page={member.id} data-theme-source={theme.source} style={{ "--gk-accent": accent, "--pf-on": onColor(accent), ...theme.vars } as React.CSSProperties}>
+    <div className="gk-page tone-dark pf-page has-mt" data-member-page={member.id} data-theme-source={theme.source} data-mt-tone={theme.tone} style={{ "--gk-accent": accent, "--pf-on": onColor(accent), ...theme.vars } as React.CSSProperties}>
       <GuildeHeader activePage="membres" accentColor={accent} tone="dark" />
 
       {/* Fond de la fiche : portrait anime flouté, lueur à la couleur du rang, trame. */}
@@ -427,10 +428,18 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
           </section>
         )}
 
-        {music.length > 0 && (
+        {(music.length > 0 || ost.length > 0 || charTheme) && (
           <section id="pf-musique" className="pf-section pf-music-sec" aria-labelledby="pf-music-title" data-gk-motion="">
-            <SectionHead n={num("pf-musique")} id="pf-music-title" romaji="Ongaku" fr="Sa playlist" />
-            <MemberMusic tracks={music} owner={member.name.split(" ")[0]} />
+            <SectionHead n={num("pf-musique")} id="pf-music-title" romaji="Ongaku" fr="Sa musique" />
+            {charTheme && <MemberThemeCard track={charTheme} />}
+            {music.length > 0 && (<>
+              <h3 className="pf-music-h">Musiques favorites</h3>
+              <MemberMusic tracks={music} owner={member.name.split(" ")[0]} ownerId={member.id} accent={theme.accent} art={member.animeChar || undefined} />
+            </>)}
+            {ost.length > 0 && (<>
+              <h3 className="pf-music-h">OST favorites</h3>
+              <MemberMusic tracks={ost} owner={member.name.split(" ")[0]} ownerId={member.id} accent={theme.accent} art={member.animeChar || undefined} kind="ost" firstLabel={null} />
+            </>)}
           </section>
         )}
 

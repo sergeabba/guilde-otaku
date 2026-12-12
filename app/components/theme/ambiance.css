@@ -199,3 +199,70 @@
 /* Fiche membre : le décor vit sous l'en-tête, comme la miniature floue d'origine. */
 .pf-page.has-mt .pf-backdrop { height: min(1100px, 130vh); }
 .pf-page.has-mt .pf-backdrop-img { opacity: 0.22; }
+
+/* ─── Identité personnelle sur toute la fiche (thème sombre) ───
+   Le changement de membre doit se voir d'un coup d'œil : fond, surfaces, ombres dures,
+   titres, boutons et décor prennent la palette du membre (portrait ou admin).
+   Le grade garde son étiquette, sa marque latérale, son emblème et sa carte de collection. */
+.pf-page.has-mt[data-mt-tone="sombre"] {
+  --pf-hue: var(--mt-primary); --pf-hue-2: var(--mt-secondary); --pf-hue-text: var(--mt-primary-text); --pf-hue-on: var(--mt-on-primary);
+  --gk-bg: var(--mt-bg);
+  --gk-surface: color-mix(in srgb, var(--mt-primary) 9%, #15131a);
+  --gk-surface-2: color-mix(in srgb, var(--mt-primary) 14%, #1d1a23);
+  --gk-tone-dot: color-mix(in srgb, var(--mt-accent) 22%, transparent);
+  background-color: var(--mt-bg);
+  transition: background-color 600ms var(--gk-ease, ease);
+}
+.pf-page.has-mt[data-mt-tone="sombre"] .pf-backdrop::before {
+  background:
+    radial-gradient(var(--gk-tone-dot) 1px, transparent 1.4px) 0 0 / 9px 9px,
+    radial-gradient(55% 50% at 24% 34%, color-mix(in srgb, var(--mt-primary) 42%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 88% 12%, color-mix(in srgb, var(--mt-secondary) 26%, transparent), transparent 72%),
+    linear-gradient(180deg, transparent, var(--mt-bg) 92%);
+}
+/* Grand pan de couleur derrière les portraits (écran de sélection de personnage). */
+.pf-page.has-mt .pf-portraits { position: relative; isolation: isolate; }
+.pf-page.has-mt .pf-portraits::before {
+  content: ""; position: absolute; z-index: -1; inset: 8% -12% -6% -30vw;
+  background: var(--mt-primary); clip-path: polygon(0 12%, 100% 0, 88% 100%, 0 92%);
+  opacity: calc(0.35 + var(--mt-int, 0.75) * 0.45);
+}
+.pf-page.has-mt .pf-portraits::after {
+  content: ""; position: absolute; z-index: -1; inset: auto -4% -10% 30%; height: 26%;
+  background: var(--mt-secondary); clip-path: polygon(8% 0, 100% 22%, 92% 100%, 0 80%);
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf-page.has-mt .pf-portraits::before { animation: mt-slab 700ms cubic-bezier(.2,.9,.2,1) both; }
+  .pf-page.has-mt .pf-portraits::after { animation: mt-slab 700ms 120ms cubic-bezier(.2,.9,.2,1) both; }
+}
+@keyframes mt-slab { from { transform: translateX(-18%) skewX(-12deg); opacity: 0; } }
+.pf-page.has-mt .pf-diptych { box-shadow: 10px 10px 0 var(--mt-secondary); }
+.pf-page.has-mt .pf-name { text-shadow: 4px 4px 0 var(--mt-primary), 8px 8px 0 color-mix(in srgb, var(--mt-secondary) 80%, #000); }
+.pf-page.has-mt .pf-bio { border-left-color: var(--mt-accent); }
+.pf-page.has-mt .pf-main .gk-btn:not(.gk-btn--ghost) { background: var(--mt-primary); color: var(--mt-on-primary); }
+.pf-page.has-mt .pf-main .gk-switch button[aria-pressed="true"] { background: var(--mt-primary); color: var(--mt-on-primary); }
+.pf-page.has-mt .pf-sec-n { -webkit-text-stroke-color: var(--mt-accent); }
+.pf-page.has-mt ::selection { background: var(--mt-accent); color: var(--mt-on-accent); }
+@media (max-width: 899px) {
+  .pf-page.has-mt .pf-portraits::before { inset: 4% -16px -4% -16px; }
+}
+
+/* Rubrique Musique de la fiche : thème de personnage en tête, playlists à la couleur du membre. */
+.pf-music-h { margin: 22px 0 10px; font: 900 italic 1.05rem var(--gk-font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pf-hue-text, var(--gk-accent-text)); }
+.pf-page .mpl-play { background: var(--pf-hue, var(--gk-accent)); color: var(--pf-hue-on, #111); }
+.pf-page .mpl-item.is-on { background: color-mix(in srgb, var(--pf-hue, var(--gk-accent)) 16%, var(--gk-surface)); }
+.pf-page .mpl-item.is-on::before { background: var(--pf-hue, var(--gk-accent)); }
+.pf-page .mpl-txt small { color: var(--pf-hue-text, var(--gk-accent-text)); }
+.mt-card { position: relative; display: grid; grid-template-columns: clamp(84px, 18vw, 140px) minmax(0, 1fr); align-items: center; gap: clamp(14px, 3vw, 24px); padding: clamp(14px, 3vw, 22px);
+  background: color-mix(in srgb, var(--mt-primary, var(--gk-accent)) 22%, var(--gk-surface)); border: var(--gk-stroke) solid var(--gk-border);
+  box-shadow: 8px 8px 0 var(--mt-secondary, var(--gk-accent)); overflow: hidden; isolation: isolate; }
+.mt-card::before { content: ""; position: absolute; z-index: -1; inset: -20% 55% -20% -10%; background: var(--mt-primary, var(--gk-accent)); opacity: 0.35; transform: skewX(-16deg); }
+.mt-card-cover { width: 100%; aspect-ratio: 1; object-fit: cover; border: var(--gk-stroke) solid #0d0c10; box-shadow: 4px 4px 0 #0d0c10; background: var(--gk-surface-2); }
+.mt-card-cover.is-empty { display: grid; place-items: center; color: var(--gk-dim); }
+.mt-card-txt { display: grid; gap: 4px; min-width: 0; }
+.mt-card-txt small { font: 800 0.72rem var(--gk-font-ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--mt-accent-text, var(--gk-accent-text)); }
+.mt-card-txt strong { font: 400 clamp(1.3rem, 4vw, 2.1rem)/1 var(--gk-font-display); overflow-wrap: anywhere; }
+.mt-card-txt span { font: 500 0.95rem var(--gk-font-body); color: var(--gk-dim); }
+.mt-card-play { grid-column: 2; justify-self: start; }
+@media (max-width: 520px) { .mt-card-play { grid-column: 1 / -1; justify-self: stretch; } }

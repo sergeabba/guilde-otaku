@@ -51,3 +51,18 @@ describe("planUpload visuel", () => {
     expect(planUpload({ kind: "visuel", contentType: "video/mp4", size: 1000, memberId: 0, memberName: "x" })).toEqual({ error: "une vidéo n'est pas une image" });
   });
 });
+
+describe("planUpload audio", () => {
+  it("range un fichier audio dans audio/ sans le rattacher à un membre", () => {
+    const r = planUpload({ kind: "audio", contentType: "audio/mpeg", size: 3_000_000, memberId: 0, memberName: "Flame Alchemist" }, 36);
+    expect(r).toEqual({ path: "audio/flame_alchemist_10.mp3", field: "audio" });
+  });
+  it("refuse une image, un format inconnu et un fichier trop lourd", () => {
+    expect(planUpload({ kind: "audio", contentType: "image/png", size: 1000, memberId: 0, memberName: "x" })).toEqual({ error: "ce fichier n'est pas un fichier audio" });
+    expect("error" in planUpload({ kind: "audio", contentType: "audio/flac", size: 1000, memberId: 0, memberName: "x" })).toBe(true);
+    expect("error" in planUpload({ kind: "audio", contentType: "audio/ogg", size: MAX_BYTES.audio + 1, memberId: 0, memberName: "x" })).toBe(true);
+  });
+  it("refuse un fichier audio comme image", () => {
+    expect(planUpload({ kind: "photo", contentType: "audio/wav", size: 1000, memberId: 4, memberName: "x" })).toEqual({ error: "un fichier audio n'est pas une image" });
+  });
+});

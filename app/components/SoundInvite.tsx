@@ -1,7 +1,8 @@
 "use client";
 
 // Invitation discrète : « Activer l'expérience sonore de la Guilde ». Elle n'apparaît que
-// là où le son a un sens (fiche d'un membre, dont le thème peut démarrer), jamais sur
+// là où le son a un sens (fiche d'un membre dont le thème peut démarrer : le lecteur le
+// signale par l'évènement gk:theme-available), et s'efface dès qu'une musique joue. Jamais sur
 // l'accueil ni sur les rubriques où elle masquerait le contenu principal.
 // Accepter, refuser ou ignorer (la question revient à la visite suivante). Un refus
 // n'est jamais annulé automatiquement : seul le visiteur peut réactiver le son
@@ -13,7 +14,7 @@ import { readPrefs, writePrefs } from "../../lib/audio-bus";
 
 const SESSION_KEY = "gk-sound-invite-later";
 
-export default function SoundInvite({ onEnable }: { onEnable: () => void }) {
+export default function SoundInvite({ onEnable, suppress = false }: { onEnable: () => void; suppress?: boolean }) {
   const [show, setShow] = useState(false);
   const pathname = usePathname();
   const hidden = !/^\/membres\/[^/]+\/?$/.test(pathname);
@@ -23,11 +24,13 @@ export default function SoundInvite({ onEnable }: { onEnable: () => void }) {
     let later = false;
     try { later = sessionStorage.getItem(SESSION_KEY) === "1"; } catch { /* stockage indisponible */ }
     if (later || readPrefs().consent !== "unset") return;
-    const t = setTimeout(() => setShow(true), 2500);
-    return () => clearTimeout(t);
-  }, [hidden]);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const onTheme = () => { clearTimeout(t); t = setTimeout(() => setShow(true), 2000); };
+    window.addEventListener("gk:theme-available", onTheme);
+    return () => { clearTimeout(t); window.removeEventListener("gk:theme-available", onTheme); setShow(false); };
+  }, [hidden, pathname]);
 
-  if (!show || hidden) return null;
+  if (!show || hidden || suppress) return null;
   const done = () => setShow(false);
   return (
     <aside className="snd-invite" role="dialog" aria-labelledby="snd-invite-t" aria-describedby="snd-invite-d">

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ExternalLink, Music, Pause, Play, Search } from "lucide-react";
 import type { MemberTrack } from "../../lib/member-extras";
 import { PROVIDER_LABEL, isPlayable, openUrl, youtubeSearchUrl } from "../../lib/music";
-import { useMusicDock } from "./MusicDock";
+import { useMusicDock, type TrackKind } from "./MusicDock";
 
 /**
  * Playlist d'un membre. Un appui sur un morceau l'ouvre dans le lecteur flottant
@@ -12,12 +12,14 @@ import { useMusicDock } from "./MusicDock";
  * lecture continue pendant la navigation. Les anciens liens Apple Music ne sont
  * plus lus : un lien de recherche YouTube du même titre est proposé.
  */
-export default function MemberMusic({ tracks, owner, compact = false }: { tracks: MemberTrack[]; owner?: string; compact?: boolean }) {
+export default function MemberMusic({ tracks, owner, ownerId, accent, art, kind = "favori", firstLabel = "Musique favorite", compact = false }: {
+  tracks: MemberTrack[]; owner?: string; ownerId?: number; accent?: string; art?: string; kind?: TrackKind; firstLabel?: string | null; compact?: boolean;
+}) {
   const dock = useMusicDock();
   const list = compact ? tracks.slice(0, 1) : tracks;
   const playable = tracks.filter(isPlayable);
   if (!list.length) return null;
-  const queue = playable.map((t) => ({ ...t, owner }));
+  const queue = playable.map((t) => ({ ...t, owner, ownerId, accent, kind, ...(art ? { art } : {}) }));
 
   return (
     <div className={`mpl${compact ? " is-compact" : ""}`}>
@@ -37,7 +39,8 @@ export default function MemberMusic({ tracks, owner, compact = false }: { tracks
               <span className="mpl-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <TrackCover t={t} />
               <div className="mpl-txt">
-                {i === 0 && !compact && <small>Musique favorite</small>}
+                {i === 0 && !compact && firstLabel && <small>{firstLabel}</small>}
+                {kind === "ost" && t.work && <small>{t.work}</small>}
                 <strong>{t.title || "Morceau sans titre"}</strong>
                 {t.artist && <span>{t.artist}</span>}
                 {!canPlay && <span className="mpl-legacy">Apple Music n&apos;est plus lu sur le site</span>}

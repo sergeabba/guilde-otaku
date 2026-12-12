@@ -27,6 +27,8 @@ export interface DockTrack extends MemberTrack {
   kind?: TrackKind;
   /** Couleur du thème du membre : le lecteur s'en habille discrètement. */
   accent?: string;
+  /** Portrait anime du membre : pochette de repli quand la piste n'en a pas. */
+  art?: string;
 }
 
 export type ThemeOffer = "started" | "same" | "skipped" | "needs-tap";
@@ -237,11 +239,17 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   }, [getEls, stopEl, targetVol]);
 
   // Suivi de la lecture : progression, point de fin, boucle, piste suivante.
+  // Les deux éléments sont écoutés : le fondu enchaîné change l'élément actif juste après
+  // ce rendu (startFile), et seuls les évènements de l'élément actif comptent.
   useEffect(() => {
     if (!current || current.provider !== "file") return;
-    const el = getEls()[active.current];
+    const pair = getEls();
+    const live = (e: Event) => e.currentTarget === pair[active.current];
+    const elNow = () => pair[active.current];
     let last = 0;
-    const onTime = () => {
+    const onTime = (e: Event) => {
+      if (!live(e)) return;
+      const el = elNow();
       const now = performance.now();
       const t = fileTrack.current;
       if (!t) return;
@@ -249,7 +257,9 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
       if (end && el.currentTime >= end - 0.15) { onEnd(); return; }
       if (now - last > 250) { last = now; setTime(el.currentTime); if (Number.isFinite(el.duration)) setDuration(t.end ?? el.duration); }
     };
-    const onEnd = () => {
+    const onEnd = (e?: Event) => {
+      if (e && !live(e)) return;
+      const el = elNow();
       const t = fileTrack.current;
       if (!t) return;
       if (t.loop || loopModeRef.current === "one" || (queueRef.current.length < 2 && loopModeRef.current === "all" && t.loop)) {
@@ -260,15 +270,12 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
       if (queueRef.current.length > 1 && (loopModeRef.current === "all" || indexRef.current < queueRef.current.length - 1)) step(1);
       else { el.pause(); setPlaying(false); setTime(t.start ?? 0); try { el.currentTime = t.start ?? 0; } catch { /* rien */ } }
     };
-    const onPause = () => { if (!el.ended) setPlaying(false); };
-    const onPlay = () => setPlaying(true);
-    const onErr = () => { if (el.getAttribute("src")) { setPlaying(false); setError("Ce fichier audio est indisponible."); } };
-    el.addEventListener("timeupdate", onTime);
-    el.addEventListener("ended", onEnd);
-    el.addEventListener("pause", onPause);
-    el.addEventListener("play", onPlay);
-    el.addEventListener("error", onErr);
-    return () => { el.removeEventListener("timeupdate", onTime); el.removeEventListener("ended", onEnd); el.removeEventListener("pause", onPause); el.removeEventListener("play", onPlay); el.removeEventListener("error", onErr); };
+    const onPause = (e: Event) => { if (live(e) && !elNow().ended) setPlaying(false); };
+    const onPlay = (e: Event) => { if (live(e)) setPlaying(true); };
+    const onErr = (e: Event) => { if (live(e) && elNow().getAttribute("src") && elNow().getAttribute("src") !== SILENT) { setPlaying(false); setError("Ce fichier audio est indisponible."); } };
+    const events: [string, (e: Event) => void][] = [["timeupdate", onTime], ["ended", onEnd], ["pause", onPause], ["play", onPlay], ["error", onErr]];
+    for (const el of pair) for (const [n, f] of events) el.addEventListener(n, f);
+    return () => { for (const el of pair) for (const [n, f] of events) el.removeEventListener(n, f); };
   }, [current, getEls, step]);
 
   useEffect(() => {
@@ -313,6 +320,8 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   }, [getEls]);
 
   const offerTheme = useCallback((t: DockTrack): ThemeOffer => {
+    // La fiche a un thème qui peut démarrer seul : l'invitation sonore a désormais un sens.
+    if (t.autoplay !== false && isPlayable(t)) window.dispatchEvent(new CustomEvent("gk:theme-available", { detail: { file: t.provider === "file" } }));
     const cur = queueRef.current[indexRef.current];
     if (cur && key(cur) === key(t)) return "same";
     if (t.autoplay === false || audioClaimed()) return "skipped";
@@ -450,7 +459,7 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={api}>
       {children}
-      <SoundInvite onEnable={() => getEls().forEach((el) => { if (!el.getAttribute("src")) { el.src = SILENT; void el.play().catch(() => {}); } })} />
+      <SoundInvite suppress={playing} onEnable={() => getEls().forEach((el) => { if (!el.getAttribute("src")) { el.src = SILENT; void el.play().catch(() => {}); } })} />
       {current && (
         <aside
           ref={dockRef}
@@ -608,7 +617,7 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
 
 function Cover({ t, size = 44 }: { t: DockTrack; size?: number }) {
   const [failed, setFailed] = useState(false);
-  const src = t.cover ?? (t.provider === "youtube" ? `https://i.ytimg.com/vi/${t.id}/mqdefault.jpg` : undefined);
+  const src = t.cover ?? (t.provider === "youtube" ? `https://i.ytimg.com/vi/${t.id}/mqdefault.jpg` : t.art);
   if (!src || failed) return <span className={`mdock-cover is-empty${size > 44 ? " is-big" : ""}`} aria-hidden="true"><Music size={size > 44 ? 64 : 18} /></span>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img className={`mdock-cover${size > 44 ? " is-big" : ""}`} src={src} alt="" width={size} height={size} loading="lazy" onError={() => setFailed(true)} />;

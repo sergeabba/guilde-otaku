@@ -68,3 +68,9 @@ export async function uploadVisual(file: File, label: string, onStep?: (step: "c
   const { publicUrl } = await uploadPortrait(file, { kind: "visuel", memberId: 0, memberName: label }, onStep);
   return publicUrl;
 }
+
+/** Fichier audio (thème, OST, bibliothèque) : envoyé tel quel, jamais recompressé. */
+export async function uploadAudio(file: File, label: string, onStep?: (step: "compression" | "autorisation" | "envoi") => void): Promise<string> {
+  const { publicUrl } = await uploadPortrait(file, { kind: "audio", memberId: 0, memberName: label }, onStep);
+  return publicUrl;
+}

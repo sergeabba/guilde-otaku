@@ -9,11 +9,13 @@ export const UPLOAD_KINDS = {
   animevideo: { field: "animevideo", media: "video" },
   // Affiches et visuels (Awards, événements de l'accueil) : pas rattachés à un membre.
   visuel: { field: "visuel", media: "image" },
+  // Musiques importées (thèmes, OST, bibliothèque) : dossier audio/, jamais rattachées à une ligne.
+  audio: { field: "audio", media: "audio" },
 } as const;
 
 export type UploadKind = keyof typeof UPLOAD_KINDS;
 
-const TYPES: Record<string, { ext: string; media: "image" | "video" }> = {
+const TYPES: Record<string, { ext: string; media: "image" | "video" | "audio" }> = {
   "image/jpeg": { ext: "jpg", media: "image" },
   "image/png": { ext: "png", media: "image" },
   "image/webp": { ext: "webp", media: "image" },
@@ -21,9 +23,20 @@ const TYPES: Record<string, { ext: string; media: "image" | "video" }> = {
   "video/mp4": { ext: "mp4", media: "video" },
   "video/webm": { ext: "webm", media: "video" },
   "video/quicktime": { ext: "mov", media: "video" },
+  // Audio : formats lus par Safari iOS et Chrome (le WAV est accepté mais lourd).
+  "audio/mpeg": { ext: "mp3", media: "audio" },
+  "audio/mp3": { ext: "mp3", media: "audio" },
+  "audio/mp4": { ext: "m4a", media: "audio" },
+  "audio/x-m4a": { ext: "m4a", media: "audio" },
+  "audio/aac": { ext: "aac", media: "audio" },
+  "audio/ogg": { ext: "ogg", media: "audio" },
+  "audio/opus": { ext: "opus", media: "audio" },
+  "audio/wav": { ext: "wav", media: "audio" },
+  "audio/x-wav": { ext: "wav", media: "audio" },
+  "audio/webm": { ext: "webm", media: "audio" },
 };
 
-export const MAX_BYTES = { image: 8 * 1024 * 1024, video: 50 * 1024 * 1024 } as const;
+export const MAX_BYTES = { image: 8 * 1024 * 1024, video: 50 * 1024 * 1024, audio: 20 * 1024 * 1024 } as const;
 
 export function slugify(name: string): string {
   return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -40,11 +53,13 @@ export function planUpload(input: { kind: unknown; contentType: unknown; size: u
   const kind = input.kind as UploadKind;
   if (typeof input.kind !== "string" || !Object.hasOwn(UPLOAD_KINDS, kind)) return { error: "type de portrait inconnu" };
   const type = typeof input.contentType === "string" ? TYPES[input.contentType] : undefined;
-  if (!type) return { error: "format non pris en charge (jpg, png, webp, avif, mp4, webm, mov)" };
-  if (type.media !== UPLOAD_KINDS[kind].media) return { error: type.media === "video" ? "une vidéo n'est pas une image" : "une image n'est pas une vidéo" };
+  if (!type) return { error: kind === "audio" ? "format audio non pris en charge (mp3, m4a, aac, ogg, opus, wav, webm)" : "format non pris en charge (jpg, png, webp, avif, mp4, webm, mov)" };
+  const want = UPLOAD_KINDS[kind].media;
+  if (type.media !== want) return { error: want === "audio" ? "ce fichier n'est pas un fichier audio" : type.media === "video" ? "une vidéo n'est pas une image" : type.media === "audio" ? "un fichier audio n'est pas une image" : "une image n'est pas une vidéo" };
   if (typeof input.size !== "number" || !(input.size > 0)) return { error: "fichier vide" };
   if (input.size > MAX_BYTES[type.media]) return { error: `fichier trop lourd (${MAX_BYTES[type.media] / 1024 / 1024} Mo max)` };
   const name = typeof input.memberName === "string" ? input.memberName : "";
+  if (kind === "audio") return { path: `audio/${slugify(name || "musique")}_${now.toString(36)}.${type.ext}`, field: "audio" };
   if (kind === "visuel") return { path: `visuels/${slugify(name || "visuel")}_${now.toString(36)}.${type.ext}`, field: "visuel" };
   if (typeof input.memberId !== "number" || !Number.isSafeInteger(input.memberId) || input.memberId <= 0) return { error: "membre invalide" };
   return {
