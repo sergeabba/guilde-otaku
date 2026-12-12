@@ -1,6 +1,6 @@
-import { hallOfFame } from "../lib/awards/hall";
+import { hallOfFame, multiWinners } from "../lib/awards/hall";
 import { lineageKey, lineageOf, titleHolder } from "../lib/awards/lineage";
-import { correctAwards, correctField } from "../lib/historical-corrections";
+import { correctAwards, correctField, withHistoricalAdditions } from "../lib/historical-corrections";
 
 // Distinctions telles qu'elles figurent sur les fiches (intitulés d'origine).
 const members = [
@@ -49,5 +49,36 @@ describe("filiation des catégories", () => {
     expect(lineageOf("Recrue de l'année", hall).map((h) => h.year)).toEqual([2025, 2024]);
     expect(lineageOf("Sous-coté de l'année", hall).flatMap((h) => h.memberIds).sort()).toEqual([27, 52]);
     expect(lineageOf("Catégorie sans histoire", hall)).toEqual([]);
+  });
+});
+
+describe("ajout historique : Roys Homme de l'année 2025", () => {
+  const ballon = { title: "BALLON D'OR 2025", year: 2025 };
+  const homme = { title: "HOMME DE L'ANNÉE 2025", year: 2025 };
+  test("ajoute la distinction sans retirer ni écraser les autres", () => {
+    expect(withHistoricalAdditions(5, [ballon])).toEqual([ballon, homme]);
+    expect(withHistoricalAdditions(5, undefined, "BALLON D'OR 2025")).toEqual([{ title: "BALLON D'OR 2025" }, homme]);
+  });
+  test("ne double jamais une distinction déjà inscrite en base", () => {
+    const already = [ballon, { title: "Homme de l'année 2025" }];
+    expect(withHistoricalAdditions(5, already)).toBe(already);
+    const withYear = [ballon, { title: "Homme de l'année", year: 2025 }];
+    expect(withHistoricalAdditions(5, withYear)).toBe(withYear);
+  });
+  test("ne touche à aucun autre membre", () => {
+    const bash = [{ title: "HOMME DE L'ANNÉE 2024", year: 2024 }];
+    expect(withHistoricalAdditions(14, bash)).toBe(bash);
+  });
+  test("Hall of Fame : Roys double lauréat 2025, Bash garde 2024, Roys tient le titre", () => {
+    const h = hallOfFame([
+      { id: 5, name: "Roys", awards: withHistoricalAdditions(5, [ballon])! },
+      { id: 14, name: "Bash", awards: [{ title: "HOMME DE L'ANNÉE 2024", year: 2024 }] },
+    ]);
+    expect(h.filter((e) => e.year === 2025 && e.memberIds.includes(5))).toHaveLength(2);
+    expect(multiWinners(h.filter((e) => e.year === 2025))).toEqual([{ memberId: 5, titles: ["BALLON D'OR 2025", "HOMME DE L'ANNÉE 2025"] }]);
+    expect(titleHolder("Homme de l'année", h)?.memberIds).toEqual([5]);
+    expect(lineageOf("Homme de l'année", h).map((e) => [e.year, e.memberIds[0]])).toEqual([[2025, 5], [2024, 14]]);
+    // Une seconde application n'ajoute rien.
+    expect(hallOfFame([{ id: 5, name: "Roys", awards: withHistoricalAdditions(5, withHistoricalAdditions(5, [ballon]))! }])).toHaveLength(2);
   });
 });

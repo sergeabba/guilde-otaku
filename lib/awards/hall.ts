@@ -79,3 +79,16 @@ export function hallFamilies(entries: HallEntry[]): { family: string; label: str
   }
   return [...out.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fr"));
 }
+
+/**
+ * Membres primés plusieurs fois dans un même lot de distinctions (un volume = une année) :
+ * « double lauréat », « triple lauréat »... Calculé, jamais saisi.
+ */
+export function multiWinners(entries: HallEntry[]): { memberId: number; titles: string[] }[] {
+  const by = new Map<number, string[]>();
+  for (const e of entries) for (const id of e.memberIds) by.set(id, [...(by.get(id) ?? []), e.title]);
+  return [...by.entries()].filter(([, t]) => t.length > 1).map(([memberId, titles]) => ({ memberId, titles }))
+    .sort((a, b) => b.titles.length - a.titles.length || a.memberId - b.memberId);
+}
+
+export const multiLabel = (n: number) => (n === 2 ? "Double lauréat" : n === 3 ? "Triple lauréat" : `${n} fois lauréat`);

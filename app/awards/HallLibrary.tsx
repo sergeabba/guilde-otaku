@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
 import { ChevronLeft, ChevronRight, LibraryBig, ListOrdered } from "lucide-react";
-import { hallYears, type HallEntry } from "../../lib/awards/hall";
+import { hallYears, multiLabel, multiWinners, type HallEntry } from "../../lib/awards/hall";
 import { lineageKey, lineageOf } from "../../lib/awards/lineage";
 import { editionInk } from "../../lib/awards/seal";
 import { AwardsSeal } from "./identity";
@@ -112,6 +112,9 @@ function BookPage({ p, idx, v, pages, all, faces, face, byMember, goto }: PagePr
         <h4 className="aw-pg-h">Hall of Fame</h4>
         <p className="aw-pg-sub">{volLabel(v)}{v.year ? ` · Édition ${v.year}` : " · Distinctions non datées"}</p>
         {star && <p className="aw-pg-star"><span>À la une</span><Names ids={star.memberIds} faces={faces} />, {star.title.replace(/\s+/g, " ")}</p>}
+        {v.year != null && multiWinners(v.entries).map((mw) => (
+          <p key={mw.memberId} className="aw-pg-star is-multi"><span>{multiLabel(mw.titles.length)}</span><Names ids={[mw.memberId]} faces={faces} /> : {mw.titles.map((t) => t.replace(/\s+/g, " ")).join(" et ")}</p>
+        ))}
         {folio}
       </div>
     );
@@ -152,13 +155,14 @@ function BookPage({ p, idx, v, pages, all, faces, face, byMember, goto }: PagePr
   }
   const h = p.h;
   const gold = isBallon(h);
+  const multi = v.year != null && h.memberIds.length === 1 ? multiWinners(v.entries).find((m) => m.memberId === h.memberIds[0]) : undefined;
   const line = lineageOf(h.title, all).filter((o) => o.key !== h.key);
   const others = [...new Map(h.memberIds.flatMap((id) => byMember.get(id) ?? []).filter((o) => o.key !== h.key).map((o) => [o.key, o])).values()]
     .sort((a, b) => (b.year ?? -1) - (a.year ?? -1));
   return (
     <div className={`aw-pg is-entry${gold ? " is-gold" : ""}`}>
       {running}
-      <p className="aw-pg-kicker">Distinction {String(p.n).padStart(2, "0")}</p>
+      <p className="aw-pg-kicker">Distinction {String(p.n).padStart(2, "0")}{multi ? ` · ${multiLabel(multi.titles.length)} ${v.year}` : ""}</p>
       <div className="aw-pg-plate"><Portraits ids={h.memberIds} faces={faces} face={face} /></div>
       <div className="aw-pg-text">
         <h4 className="aw-entry-title">{h.title}</h4>

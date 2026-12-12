@@ -4,7 +4,7 @@ import { supabase } from "../../lib/supabase";
 import type { SupabaseMemberRow, FighterStats, SpecialAttack } from "../types";
 import { COUNTRIES } from "../config/countries";
 import { parseMemberExtras } from "../../lib/member-extras";
-import { correctAwards, correctField } from "../../lib/historical-corrections";
+import { correctAwards, correctField, withHistoricalAdditions } from "../../lib/historical-corrections";
 
 const countryLabelToCode = new Map(COUNTRIES.map(c => [c.label.toLowerCase(), c.code]));
 
@@ -38,8 +38,11 @@ export function invalidateMembersCache(): void {
   membersCacheTime = 0;
 }
 
-function withCorrectedAwards(id: number, x: ReturnType<typeof parseMemberExtras>) {
-  return x?.awards ? { ...x, awards: correctAwards(id, x.awards) } : x;
+function withCorrectedAwards(id: number, x: ReturnType<typeof parseMemberExtras>, badge?: string | null) {
+  const corrected = x?.awards ? correctAwards(id, x.awards) : undefined;
+  const awards = withHistoricalAdditions(id, corrected, badge);
+  if (awards && awards !== corrected) return { ...(x ?? {}), awards };
+  return x?.awards ? { ...x, awards: corrected } : x;
 }
 
 // ─── MAPPER SUPABASE → MEMBER ─────────────────────────────────────────────────
@@ -63,7 +66,7 @@ function mapRowToMember(row: SupabaseMemberRow): Member {
     photoVideo: row.photovideo ?? undefined,
     animeVideo: row.animevideo ?? undefined,
     country:    normalizeCountryCode(row.country),
-    extras:     withCorrectedAwards(row.id, parseMemberExtras(row.extras)),
+    extras:     withCorrectedAwards(row.id, parseMemberExtras(row.extras), correctField(row.id, "badge", row.badge)),
   };
 }
 
@@ -114,7 +117,7 @@ function fallbackMembers(): Member[] {
   const snap = readSnapshot();
   if (snap) { membersFromLocal = false; return snap.map((m) => ({ ...m })); }
   membersFromLocal = true;
-  return process.env.NEXT_PUBLIC_SUPABASE_URL ? [] : localMembers.map((m) => ({ ...m }));
+  return process.env.NEXT_PUBLIC_SUPABASE_URL ? [] : localMembers.map((m) => ({ ...m, extras: withCorrectedAwards(m.id, m.extras, m.badge) }));
 }
 
 export async function fetchMembers(): Promise<Member[]> {

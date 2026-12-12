@@ -13,7 +13,7 @@ import { codeHash, codeHint, ballotKey, digest, newCode, normalizeCode, votingCo
 import { awardsStore, CastFailure, type AwardsStore, type ResultRow, type Voter } from "./store";
 import { withAward } from "./palmares";
 import { podiumFromRows, podiumPlaces } from "./podium";
-import { correctAwards, correctField } from "../historical-corrections";
+import { correctAwards, correctField, withHistoricalAdditions } from "../historical-corrections";
 import { NOMINEE_KINDS, type Answer, type Category, type Edition, type Nominee, type NomineeKind } from "./types";
 import type { PublicAwards, PublicCategory, PublicMember, PublicNominee, PublicWinner } from "./public";
 
@@ -606,7 +606,7 @@ export async function ownerSyncPalmares(b: Record<string, unknown>, store: Award
       if (error || !data) { report.push({ memberId: id, added: false, error: error?.message ?? "Fiche introuvable" }); continue; }
       const extras = data.extras && typeof data.extras === "object" && !Array.isArray(data.extras) ? (data.extras as Record<string, unknown>) : {};
       try {
-        const { awards, added } = withAward(correctAwards(id, Array.isArray(extras.awards) ? (extras.awards as never) : undefined), correctField(id, "badge", data.badge as string | null), award);
+        const { awards, added } = withAward(withHistoricalAdditions(id, correctAwards(id, Array.isArray(extras.awards) ? (extras.awards as never) : undefined), correctField(id, "badge", data.badge as string | null)), correctField(id, "badge", data.badge as string | null), award);
         if (added) {
           const { error: upErr } = await db.from("fighters").update({ extras: { ...extras, awards } }).eq("id", id);
           if (upErr) { report.push({ memberId: id, added: false, error: upErr.message }); continue; }

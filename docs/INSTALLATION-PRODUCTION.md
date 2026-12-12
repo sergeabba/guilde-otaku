@@ -62,6 +62,16 @@ Sans ce script, le site fonctionne : la page publique affiche alors le lauréat 
 reste visible. Alternative sans SQL pour le MVP : /admin-awards?onglet=categories, « MVP »,
 bouton Supprimer.
 
+## 1.3 Roys, Homme de l'année 2025 (script du 12 décembre, à lancer une fois)
+
+Correction historique autorisée : Roys est Ballon d'Or 2025 et Homme de l'année 2025. Le site
+l'affiche déjà (correction à la lecture, `lib/historical-corrections.ts`) : fiche, carte,
+databook, visuels, Hall of Fame 2025, précédent lauréat de la catégorie Homme de l'année.
+Pour l'inscrire aussi dans la base, lancer `scripts/migrations/2026-12-12_roys_homme_annee_2025.sql`
+dans Supabase > SQL Editor. Il crée la liste du palmarès de Roys à partir de son badge actuel
+(Ballon d'Or 2025, conservé) et y ajoute l'Homme de l'année 2025, sans doublon. Autre voie :
+/admin-membres, Roys, Palmarès, ajouter « HOMME DE L'ANNÉE 2025 », année 2025.
+
 ## 2. Ce que chaque migration débloque
 
 Le site fonctionne déjà sans elles : chaque fonction concernée se désactive proprement (page vide ou
