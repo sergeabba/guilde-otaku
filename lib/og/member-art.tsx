@@ -83,10 +83,18 @@ export async function portraitData(src: string | undefined, origin: string, widt
     try {
       const res = await fetch(url, { headers: { Accept: "image/jpeg,image/png" }, signal: AbortSignal.timeout(8000) });
       const type = res.headers.get("content-type") ?? "";
-      if (!res.ok || !/^image\/(jpeg|png)/.test(type)) continue;
+      if (!res.ok || !/^image\/(jpeg|png|webp|avif|gif)/.test(type)) continue;
       const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length > 6_000_000) continue;
-      return `data:${type.split(";")[0]};base64,${buf.toString("base64")}`;
+      if (buf.length > 12_000_000) continue;
+      if (/^image\/(jpeg|png)/.test(type) && buf.length <= 6_000_000) return `data:${type.split(";")[0]};base64,${buf.toString("base64")}`;
+      // Le moteur de rendu ne lit que JPEG et PNG. Si l'optimiseur d'images Vercel est indisponible
+      // (quota : réponse 402), on convertit ici le fichier d'origine (WebP, AVIF, GIF ou très lourd),
+      // sans agrandir : la largeur demandée est un plafond.
+      const sharp = (await import("sharp")).default;
+      const img = sharp(buf, { animated: false }).rotate().resize({ width, withoutEnlargement: true });
+      const alpha = (await sharp(buf).metadata()).hasAlpha;
+      const out = alpha ? await img.png({ compressionLevel: 6 }).toBuffer() : await img.jpeg({ quality: 90 }).toBuffer();
+      return `data:image/${alpha ? "png" : "jpeg"};base64,${out.toString("base64")}`;
     } catch {
       /* essai suivant */
     }

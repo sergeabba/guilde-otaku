@@ -27,6 +27,13 @@
 .ex-switch button small { font: 600 0.68rem/1 var(--gk-font-ui); letter-spacing: 0.04em; opacity: 0.7; text-transform: none; font-style: normal; }
 .ex-go { width: 100%; justify-content: center; }
 .ex-switch--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Grille : séparateurs réguliers (l'espace de 2 px laisse voir la couleur du cadre) au lieu
+   des bordures gauches pensées pour une rangée ; un dernier élément seul prend toute la ligne. */
+.ex-switch--grid { gap: 2px; background: var(--gk-border); }
+.ex-switch--grid button { background: var(--gk-surface); }
+.ex-switch--grid button + button { border-left: 0; }
+.ex-switch--grid button[aria-pressed="true"] { background: var(--gk-accent); }
+.ex-switch--grid button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* V4 : représentations, éditions, résolutions, informations du fichier, repli iPhone. */
 .ex-preview--port { aspect-ratio: 2 / 3; }
 .ex-preview--tall { aspect-ratio: 9 / 16; }

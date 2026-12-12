@@ -86,7 +86,8 @@ export async function renderPersonnageSignature(m: Member, origin: string, face:
   const theme = m.extras?.characterTheme;
   const bg = mix(primary, INK, 0.88);
   const nameText = UPPER[NF] ? m.name.toUpperCase() : m.name;
-  const ns = fitName(m.name, NF, 560, 140, d.tracking, 3);
+  // Le portrait (incliné, bord gauche vers x = 464) borne la colonne du titre à 390 px.
+  const ns = fitName(m.name, NF, 390, 140, d.tracking, 4);
   const orn = ornamentSvg(d.ornament, W, H, mix(primary, "#ffffff", 0.3), secondary, 0.22, m.id * 31, W * 0.66, H * 0.34);
   const focus = d.focus ? `${d.focus.x}% ${d.focus.y}%` : objectPosition(c.mainIsAnime ? m.extras?.animeFocus : m.extras?.photoFocus, "50% 16%");
 
@@ -107,7 +108,7 @@ export async function renderPersonnageSignature(m: Member, origin: string, face:
         </div>
       )}
       {/* Colonne gauche : titre de présentation. */}
-      <div style={{ position: "absolute", left: 56, top: 70, width: 520, display: "flex", flexDirection: "column" }}>
+      <div style={{ position: "absolute", left: 56, top: 70, width: 390, display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", alignItems: "center" }}>
           <div style={{ display: "flex", padding: "6px 14px", background: INK, color: PAPER, fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 24, letterSpacing: 4 }}>FICHE PERSONNAGE</div>
           <div style={{ display: "flex", marginLeft: 12, fontFamily: "Dela Gothic One", fontSize: 30, color: onAccent(primary) }}>{`N°${String(m.id).padStart(3, "0")}`}</div>
@@ -311,11 +312,12 @@ export async function renderDatabook(m: Member, origin: string, face: "anime" | 
       <img src={grain} width={W} height={H} alt="" style={{ position: "absolute", top: 0, left: 0, width: W, height: H }} />
       <div style={{ position: "absolute", top: 0, left: 0, width: 26, height: H, display: "flex", background: primary }} />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 70, marginLeft: M, marginRight: M, paddingBottom: 18, borderBottom: `4px solid ${INK}` }}>
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 900, fontSize: 26, letterSpacing: 6 }}>GUILDE OTAKU · DOSSIER OFFICIEL</div>
-          <div style={{ display: "flex", fontFamily: "Dela Gothic One", fontSize: 76, lineHeight: 1.05, marginTop: 8 }}>{cut(m.name, 22)}</div>
+          {/* Nom complet sur deux lignes au plus : on réduit la taille plutôt que de couper. */}
+          <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Dela Gothic One", fontSize: m.name.length <= 16 ? 76 : m.name.length <= 28 ? 58 : 48, lineHeight: 1.05, marginTop: 8 }}>{cut(m.name, 56)}</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", flexShrink: 0, marginLeft: 28 }}>
           <div style={{ display: "flex", fontFamily: "Barlow Condensed", fontWeight: 700, fontSize: 22, letterSpacing: 3, color: hexA(INK, 0.6) }}>MATRICULE</div>
           <div style={{ display: "flex", fontFamily: "Dela Gothic One", fontSize: 44 }}>{`N°${String(m.id).padStart(3, "0")}`}</div>
         </div>
