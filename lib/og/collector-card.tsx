@@ -546,8 +546,8 @@ export async function renderCollectorCard(m: Member, origin: string, opts: CardR
       </>
     );
   } else if (composition === "cinema") {
-    const bar = Math.round(H * 0.11), band = Math.round(H * (ratio === "23" ? 0.58 : 0.5));
-    const ns = Math.round(fitName(m.name, NF, inner, 150, d.tracking, 1) * d.size);
+    const bar = Math.round(H * 0.1), band = Math.round(H * (ratio === "23" ? 0.53 : 0.47));
+    const ns = Math.round(fitName(m.name, NF, inner, 128, d.tracking, 1) * d.size);
     body = (
       <>
         {layer({ background: "#050507" })}
@@ -561,7 +561,7 @@ export async function renderCollectorCard(m: Member, origin: string, opts: CardR
             <Photo pic={second} w={150} h={180} focus={focusSecond} zoom={1} />
           </div>
         )}
-        <div style={{ position: "absolute", left: 48, width: W - 96, top: bar + band + 34, display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ position: "absolute", left: 48, width: W - 96, top: bar + band + 28, height: H - 2 * bar - band - 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
           {show.name && <div style={{ ...nameStyle(ns), color: d.typoColor ?? PAPER, justifyContent: "center", textAlign: "center" }}>{nameText}</div>}
           <div style={{ display: "flex", height: 3, width: 180, background: primary, marginTop: 18, marginBottom: 18 }} />
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center" }}>
