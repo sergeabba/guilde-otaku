@@ -43,6 +43,8 @@ export interface PublicPodiumPlace { place: number; nomineeIds: number[]; member
 export interface PublicCategory {
   id: number; position: number; slug: string; title: string; description: string; question: string; emblem: string;
   mediaUrl: string | null; kind: BallotKind; rules: PublicRules; status: CategoryStatus; opensAt: string | null; closesAt: string | null;
+  /** Famille d'affichage choisie par l'admin, distinction honorifique (sans scrutin). */
+  config?: { family?: string; honorary?: boolean };
   /** Ouverte au vote à l'instant du rendu. */
   open: boolean;
   /** null tant que les nominations ne sont pas annoncées. */

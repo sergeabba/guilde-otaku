@@ -66,10 +66,10 @@ describe("affinités", () => {
 import { familyOfCategory, groupByFamily } from "../lib/awards/families";
 describe("familles de catégories des Awards", () => {
   it("classe les 15 catégories 2026 et range l'inconnu à part", () => {
-    expect(familyOfCategory("ballon-d-or").id).toBe("prestige");
-    expect(familyOfCategory("duo-de-l-annee").id).toBe("duels");
+    expect(familyOfCategory("ballon-d-or").id).toBe("majeure");
+    expect(familyOfCategory("duo-de-l-annee").id).toBe("relations");
     expect(familyOfCategory("inconnue").id).toBe("autres");
     const g = groupByFamily([{ slug: "fantome-de-l-annee" }, { slug: "mvp" }, { slug: "x" }]);
-    expect(g.map((x) => x.family.id)).toEqual(["prestige", "omake", "autres"]);
+    expect(g.map((x) => x.family.id)).toEqual(["majeure", "chaos", "autres"]);
   });
 });

@@ -41,7 +41,21 @@ export interface CategoryConfig {
   choices: ChoiceOption[];
   /** Longueur maximale d'une réponse libre (free). */
   maxLength: number;
+  /** Famille d'affichage (majeure, communaute, chaos, relations, culture, hommage) ; vide = d'après l'identifiant. */
+  family: string;
+  /** Distinction honorifique : remise sans nomination, sans scrutin, sans classement. */
+  honorary: boolean;
+  /** Type de candidature attendu (aide de l'admin et contrôle des nommés). */
+  candidate: CandidateType;
+  /** Taille d'un nommé collectif (groupe, drama) ; un duo ou un couple compte toujours deux membres. */
+  groupMin: number;
+  groupMax: number;
+  /** Plusieurs gagnants indépendants possibles (co-lauréats). */
+  coLaureates: boolean;
 }
+
+export const CANDIDATE_TYPES = ["membre", "duo", "couple", "groupe", "oeuvre", "expression", "libre"] as const;
+export type CandidateType = (typeof CANDIDATE_TYPES)[number];
 
 export interface Edition {
   id: number;

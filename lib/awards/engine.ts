@@ -1,9 +1,10 @@
 // Guilde Otaku Awards : configuration des catégories, phases et validation des réponses.
 // Fonctions pures, partagées par le serveur (qui fait foi) et l'interface (qui guide).
 import {
-  BALLOT_KINDS, CATEGORY_STATUSES, EDITION_STATUSES, TIE_BREAKS,
+  BALLOT_KINDS, CANDIDATE_TYPES, CATEGORY_STATUSES, EDITION_STATUSES, TIE_BREAKS,
   type Answer, type BallotKind, type Category, type CategoryConfig, type ChoiceOption, type Edition, type Nominee,
 } from "./types";
+import { FAMILY_IDS } from "./families";
 
 export const KIND_LABEL: Record<BallotKind, string> = {
   single: "Choix unique",
@@ -60,6 +61,7 @@ export function parseConfig(kind: BallotKind, raw: unknown): CategoryConfig {
     // Un barème doit couvrir chaque place, ne jamais augmenter et donner des points à la 1re place.
     if (p.length === max && p[0] > 0 && p.every((x, i) => i === 0 || x <= p[i - 1])) points = p;
   }
+  const gMax = int(o.groupMax, 2, 16, 8), gMin = int(o.groupMin, 2, 16, 2);
   const tieBreak = TIE_BREAKS.includes(o.tieBreak as never) ? (o.tieBreak as CategoryConfig["tieBreak"]) : "ex_aequo";
   return {
     min, max,
@@ -72,6 +74,12 @@ export function parseConfig(kind: BallotKind, raw: unknown): CategoryConfig {
     tieBreak: tieBreak === "first_places" && kind !== "ranked" ? "ex_aequo" : tieBreak,
     choices,
     maxLength: kind === "free" ? int(o.maxLength, 20, 1000, 280) : 0,
+    family: typeof o.family === "string" && FAMILY_IDS.includes(o.family) ? o.family : "",
+    honorary: bool(o.honorary, false),
+    candidate: CANDIDATE_TYPES.includes(o.candidate as never) ? (o.candidate as CategoryConfig["candidate"]) : "libre",
+    groupMin: Math.min(gMin, gMax),
+    groupMax: gMax,
+    coLaureates: bool(o.coLaureates, false),
   };
 }
 
@@ -79,6 +87,7 @@ export function parseConfig(kind: BallotKind, raw: unknown): CategoryConfig {
 export function categoryIssues(c: Pick<Category, "kind" | "config" | "question" | "title">, nominees: Pick<Nominee, "withdrawn" | "memberIds">[]): string[] {
   const out: string[] = [];
   const live = nominees.filter((n) => !n.withdrawn);
+  if (c.config.honorary) { out.push("Distinction honorifique : elle se remet sans nomination ni scrutin."); return out; }
   if (!c.title.trim()) out.push("La catégorie n'a pas de titre.");
   if (!c.question.trim()) out.push("La question de vote est vide.");
   if (["single", "multi", "ranked"].includes(c.kind) && live.length < 2) out.push("Il faut au moins deux nommés.");

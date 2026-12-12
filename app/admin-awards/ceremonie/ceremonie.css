@@ -254,3 +254,7 @@
 .cer-podium li { opacity: 0; transform: translateY(10px); animation: cer-podium-in 420ms var(--aw-ease, ease-out) forwards; animation-delay: calc(1700ms + (var(--p) - 2) * 260ms); }
 @keyframes cer-podium-in { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cer-podium li { opacity: 1; transform: none; animation: none; } }
+/* Hommage (Jaïze d'Or) : remise sobre, sans numéro de compétition ni nommés. */
+.cer-cat.is-hommage .cer-cat-no { display: none; }
+.cer-cat.is-hommage .cer-cat-title { color: var(--fam); letter-spacing: .01em; }
+.cer-cat.is-hommage .cer-cat-body { padding: 28px clamp(20px, 4vw, 48px); border: 1px solid color-mix(in srgb, var(--fam) 55%, transparent); outline: 1px solid color-mix(in srgb, var(--fam) 25%, transparent); outline-offset: 8px; }

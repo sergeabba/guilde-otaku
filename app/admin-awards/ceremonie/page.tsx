@@ -23,7 +23,7 @@ import "./ceremonie.css";
 
 type CerWinner = PublicWinner & { published: boolean };
 /** ready : un résultat est validé. Le lauréat lui-même n'est jamais dans la séquence chargée. */
-interface CerCategory { id: number; slug: string; title: string; question: string; description: string; emblem: string; kind: string; nominees: Nominee[]; ready: boolean }
+interface CerCategory { id: number; slug: string; title: string; question: string; description: string; emblem: string; kind: string; nominees: Nominee[]; ready: boolean; config?: { family?: string; honorary?: boolean } }
 interface CerReveal { winner: CerWinner | null; members: PublicMember[] }
 interface CerData { edition: { slug: string; title: string; year: number; accent: string; romaji: string; tagline: string }; categories: CerCategory[]; members: PublicMember[] }
 
@@ -42,6 +42,8 @@ function slidesOf(d: CerData): Slide[] {
   d.categories.forEach((c, i) => {
     const n = i + 1;
     out.push({ t: "cat", c, n });
+    // Hommage : une seule page de remise, sans nommés ni enveloppe.
+    if (c.config?.honorary) return;
     for (let k = 1; k <= c.nominees.length; k++) out.push({ t: "noms", c, n, shown: k });
     if (c.ready) out.push({ t: "suspense", c, n }, { t: "reveal", c, n });
     else out.push({ t: "pending", c, n });
@@ -217,15 +219,16 @@ function Ceremony() {
         )}
 
         {s.t === "cat" && (
-          <section className="cer-cat" style={{ "--fam": familyOfCategory(s.c.slug).color } as CSSProperties}>
+          <section className={`cer-cat${s.c.config?.honorary ? " is-hommage" : ""}`} style={{ "--fam": familyOfCategory(s.c.slug, s.c.config?.family).color } as CSSProperties}>
             <span className="cer-cat-no" aria-hidden="true">{String(s.n).padStart(2, "0")}</span>
             <div className="cer-cat-body">
               <p className="cer-count">Catégorie {s.n} sur {total}</p>
-              <p className="cer-fam"><b>{familyOfCategory(s.c.slug).romaji}</b> {familyOfCategory(s.c.slug).label}</p>
+              <p className="cer-fam"><b>{familyOfCategory(s.c.slug, s.c.config?.family).romaji}</b> {familyOfCategory(s.c.slug, s.c.config?.family).label}</p>
               <span className="cer-cat-emb"><Emblem name={s.c.emblem} /></span>
               <h2 className="cer-cat-title">{s.c.title}</h2>
               {s.c.description && <p className="cer-q">{s.c.description}</p>}
-              {!s.c.description && s.c.question && <p className="cer-q">{s.c.question}</p>}
+              {!s.c.description && s.c.question && !s.c.config?.honorary && <p className="cer-q">{s.c.question}</p>}
+              {s.c.config?.honorary && <p className="cer-count">Hommage annuel de la Guilde · hors compétition</p>}
             </div>
           </section>
         )}

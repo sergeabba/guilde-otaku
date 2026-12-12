@@ -116,7 +116,8 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
     return {
       id: c.id, position: c.position, slug: c.slug, title: c.title, description: c.description, question: c.question, emblem: c.emblem,
       mediaUrl: c.mediaUrl, kind: c.kind, rules: { min, max, points, allowAbstain, required, allowSelfVote, allowChange, tieBreak, choices, maxLength },
-      status: c.status, opensAt: c.opensAt, closesAt: c.closesAt, open: categoryOpen(e, c, now),
+      status: c.status, opensAt: c.opensAt, closesAt: c.closesAt, open: !c.config.honorary && categoryOpen(e, c, now),
+      config: { family: c.config.family || undefined, honorary: c.config.honorary || undefined },
       nominees: nomineesVisible(e, c) ? ns.map((n): PublicNominee => ({ id: n.id, kind: n.kind, memberIds: n.memberIds, title: n.title, subtitle: n.subtitle, description: n.description, imageUrl: n.imageUrl, linkUrl: n.linkUrl })) : null,
       winner: r ? winnerOf(r, c, ns) : null,
     };
@@ -339,6 +340,9 @@ export async function adminSaveCategory(b: Record<string, unknown>, store: Award
   if (!current && patch.position === undefined) patch.position = cats.reduce((m, c) => Math.max(m, c.position + 1), 0);
   if (current && LOCKED_CAT.has(current.status) && patch.status && !LOCKED_CAT.has(patch.status))
     throw new AwardsError("Cette catégorie a été ouverte au vote : elle ne peut plus qu'être ouverte ou close (ses bulletins sont conservés).", 409);
+  const honorary = (patch.config ?? current?.config)?.honorary;
+  if (honorary && (patch.status === "open" || patch.status === "nominations" || patch.status === "closed"))
+    throw new AwardsError("Distinction honorifique : pas de nomination ni de scrutin. Elle s'annonce et se remet pendant la cérémonie.", 409);
   if (patch.status === "open") {
     const merged = { ...(current ?? {}), ...patch } as Category;
     const issues = categoryIssues(merged, (await store.nominees(current ? [current.id] : [])).filter((n) => n.categoryId === current?.id));
@@ -405,6 +409,13 @@ export async function adminSaveNominee(b: Record<string, unknown>, store: Awards
     if (!current) throw new AwardsError("Le scrutin a commencé : on n'ajoute plus de nommé.", 409);
     if (patch.kind !== current.kind || JSON.stringify(patch.memberIds) !== JSON.stringify(current.memberIds)) throw new AwardsError("Le scrutin a commencé : la composition d'un nommé ne change plus.", 409);
     if (current.withdrawn && patch.withdrawn === false) throw new AwardsError("Un nommé retiré pendant le scrutin ne revient pas.", 409);
+  }
+  if (c.config.honorary) throw new AwardsError("Distinction honorifique : elle n'a pas de nommés.", 409);
+  const cand = c.config.candidate;
+  if ((cand === "duo" || cand === "couple") && patch.kind && patch.kind !== "duo") throw new AwardsError(cand === "couple" ? "Un couple se présente comme un duo de deux membres." : "Cette catégorie attend des duos.");
+  if (cand === "groupe" && (patch.kind === "group" || patch.kind === "team") && patch.memberIds) {
+    const n = patch.memberIds.length;
+    if (n < c.config.groupMin || n > c.config.groupMax) throw new AwardsError(`Un nommé de cette catégorie réunit de ${c.config.groupMin} à ${c.config.groupMax} membres.`);
   }
   if (!current && list.length >= 40) throw new AwardsError("40 nommés au maximum par catégorie.");
   if (!current && patch.position === undefined) patch.position = list.reduce((m, n) => Math.max(m, n.position + 1), 0);
@@ -640,7 +651,7 @@ export async function ownerCeremony(editionId: number, store: AwardsStore = awar
     edition: { slug: e.slug, title: e.title, year: e.year, accent: e.accent, romaji: e.romaji, tagline: e.tagline },
     categories: cats.map((c) => {
       const mine = ns.filter((n) => n.categoryId === c.id);
-      return { id: c.id, slug: c.slug, title: c.title, question: c.question, description: c.description, emblem: c.emblem, kind: c.kind, nominees: mine, ready: rs.some((x) => x.categoryId === c.id) };
+      return { id: c.id, slug: c.slug, title: c.title, question: c.question, description: c.description, emblem: c.emblem, kind: c.kind, nominees: mine, ready: rs.some((x) => x.categoryId === c.id), config: { family: c.config.family || undefined, honorary: c.config.honorary || undefined } };
     }),
     members: [...members.values()].filter((m) => ids.has(m.id)).map(toPublicMember),
   };
