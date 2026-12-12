@@ -107,6 +107,17 @@ const SAFE_ASSET = /^(\/[\w\-./%]+|https:\/\/[\w-]+\.supabase\.(co|in)\/storage\
 
 /* ------------------------------------------------------------------ Rendu */
 
+/** Texte du dos (couverture manga) : tient sur la hauteur, sinon perd le préfixe puis se coupe. */
+function spineText(title: string, room: number): string {
+  const per = 34; // largeur moyenne (prudente) d'un caractère à 30 px avec l'espacement de 10 px (unités de base)
+  const max = Math.floor(room / per);
+  const full = `Guilde Otaku · Kizuna · ${title}`;
+  if (full.length <= max) return full;
+  const short = `Kizuna · ${title}`;
+  if (short.length <= max) return short;
+  return cut(short, Math.max(8, max));
+}
+
 export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buffer; info: BondRenderInfo }> {
   const { bond, design, members, origin } = input;
   const people = orderedPeople(bond, design);
@@ -569,7 +580,7 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
       const titleW = landscape ? W * 0.42 - x0 - 30 * u : w;
       main = <>
         {abs(0, 0, spine, H, { background: c1, borderRight: `${stroke * 0.6}px solid ${INK}`, alignItems: "center", justifyContent: "center" },
-          <div style={{ display: "flex", transform: "rotate(-90deg)", width: H * 0.8, flexShrink: 0, whiteSpace: "nowrap", overflow: "hidden", justifyContent: "center", ...ui(30, inkOn(c1), { letterSpacing: 10 * u }) }}>{`Guilde Otaku · Kizuna · ${cut(title, 40)}`}</div>)}
+          <div style={{ position: "absolute", left: spine / 2 - H * 0.4, top: H / 2 - 22 * u, width: H * 0.8, height: 44 * u, display: "flex", alignItems: "center", justifyContent: "center", transform: "rotate(-90deg)", whiteSpace: "nowrap", ...ui(30, inkOn(c1), { letterSpacing: 10 * u }) }}>{spineText(title, H * 0.8 / u)}</div>)}
         {panels.map((c, i) => list[i] ? abs(c.bx, c.by, c.bw, c.bh, { clipPath: c.clip, background: INK }, <Portrait p={list[i]} w={c.bw} h={c.bh} />, `p${i}`) : null)}
         {img(svg(W, H, panels.map((c) => { const m = /polygon\((.*)\)/.exec(c.clip)![1]; const pts = m.split(",").map((s2) => s2.trim().split(" ").map((v) => parseFloat(v))); return `<polygon points="${pts.map(([x, y]) => `${c.bx + x},${c.by + y}`).join(" ")}" fill="none" stroke="${INK}" stroke-width="${stroke * 0.9}"/>`; }).join("")))}
         {abs(x0, landscape ? M : M * 0.7, titleW, landscape ? H * 0.5 : top - M * 0.9, { flexDirection: "column", justifyContent: "flex-end" }, <>
