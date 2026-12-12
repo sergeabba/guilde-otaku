@@ -31,6 +31,7 @@ import { seedOf } from "../../../lib/card/design";
 import MemberAwards from "../../components/MemberAwards";
 import MemberLinks from "../../liens/MemberLinks";
 import type { MemberLinksData } from "../../../lib/liens";
+import type { BondView } from "../../../lib/bonds/view";
 import MemberMusic from "../../components/MemberMusic";
 import TrailerEmbed from "../../components/works/TrailerEmbed";
 import { trailerLangLabel } from "../../../lib/works/favorite";
@@ -60,12 +61,14 @@ export type ProfileMode = "personnage" | "fiche" | "planche" | "carte";
 
 const STAT_LABELS: [keyof Member["stats"], string][] = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]];
 
-export default function MemberProfileClient({ member, prev, next, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, links = null, palette = null }: {
+export default function MemberProfileClient({ member, prev, next, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, links = null, palette = null, cards = [] }: {
   /** Palette du portrait anime calculée sur le serveur (thème automatique). */
   palette?: AutoPalette | null;
   member: Member;
   /** Liens publiés et affinités culturelles (lib/liens.ts) */
   links?: MemberLinksData | null;
+  /** Cartes de relation publiques du membre (Kizuna). */
+  cards?: BondView[];
   /** Miniature floue du portrait (lib/tiny-image.ts), agrandie en fond de page. */
   backdrop?: string | null;
   /** Bankai et extension du territoire (data/pouvoirs.ts) */
@@ -167,7 +170,7 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   const shown = view === "duo" || panels.length < 2 ? panels : panels.filter((p) => p.key === view);
 
   // Sommaire : seulement les rubriques présentes, numérotées dans l'ordre.
-  const hasLinks = !!links && (links.bonds.length > 0 || links.affinities.length > 0 || (links.universe?.members.length ?? 0) > 0);
+  const hasLinks = !!links && (cards.length > 0 || links.bonds.length > 0 || links.affinities.length > 0 || (links.universe?.members.length ?? 0) > 0);
   const character = portraitCharacter(member);
   const sections = [
     awards.length > 0 && { id: "pf-palmares", label: "Palmarès" },
@@ -427,7 +430,7 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
         {hasLinks && links && (
           <section id="pf-liens" className="pf-section" aria-labelledby="pf-liens-title" data-gk-motion="">
             <SectionHead n={num("pf-liens")} id="pf-liens-title" romaji="Kyōmei" fr="Affinités et liens" />
-            <MemberLinks id={member.id} name={member.name} data={links} />
+            <MemberLinks id={member.id} name={member.name} slug={fileSlug(member.name)} data={links} cards={cards} />
           </section>
         )}
 

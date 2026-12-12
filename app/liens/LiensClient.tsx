@@ -10,12 +10,22 @@ import { SPORT_LABEL, type Sport } from "../../lib/teams-logic";
 import type { LiensData, LinkMember } from "../../lib/liens-view";
 import { AffinityCard, BondCard, LinkFaceImg } from "./LiensParts";
 import UniverseExplorer from "./UniverseExplorer";
+import BondStudio from "./BondStudio";
+import { BondCollection } from "./BondGallery";
+import type { BondView } from "../../lib/bonds/view";
 import { REASON_FAMILY } from "../../lib/affinity";
 import "./liens.css";
 
 const TOP_PAIRS = 24;
 
-export default function LiensClient({ data }: { data: LiensData }) {
+export default function LiensClient({ data, cards = [] }: { data: LiensData; cards?: BondView[] }) {
+  const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+  const [card, setCard] = useState<BondView | null>(null);
+  const cardOthers = useMemo(() => {
+    if (!card) return [];
+    const ids = new Set(card.people.map((p) => p.id));
+    return cards.filter((o) => o.id !== card.id && o.people.some((p) => p.id != null && ids.has(p.id)));
+  }, [card, cards]);
   const byId = useMemo(() => new Map(data.members.map((m) => [m.id, m])), [data.members]);
   const [who, setWho] = useState(0);
   const sorted = useMemo(() => [...data.members].sort((a, b) => a.name.localeCompare(b.name, "fr")), [data.members]);
@@ -36,6 +46,7 @@ export default function LiensClient({ data }: { data: LiensData }) {
           <p className="lk-lede">Ce qui relie les membres de la Guilde, en trois familles qui ne se mélangent pas : les liens déclarés par les intéressés, les goûts réellement partagés, et la vie d&apos;équipe.</p>
           <nav className="lk-toc" aria-label="Familles de liens">
             <a href="#kizuna"><RomajiLabel romaji="Kizuna" fr="Liens personnels" /></a>
+            {cards.length > 0 && <a href="#collection"><RomajiLabel romaji="Korekushon" fr="Cartes de relation" /></a>}
             <a href="#univers"><RomajiLabel romaji="Sekai" fr="Par univers" /></a>
             <a href="#kyomei"><RomajiLabel romaji="Kyōmei" fr="Affinités culturelles" /></a>
             <a href="#nakama"><RomajiLabel romaji="Nakama" fr="Vie de communauté" /></a>
@@ -49,11 +60,21 @@ export default function LiensClient({ data }: { data: LiensData }) {
             <p>Amitiés, duos, rivalités, mentors : chaque lien est déclaré par l&apos;administration et n&apos;apparaît qu&apos;avec l&apos;accord des deux membres.</p>
           </div>
           {data.bonds.length ? (
-            <div className="lk-bonds">{data.bonds.map((r) => <BondCard key={r.id} r={r} byId={byId} />)}</div>
+            <div className="lk-bonds">{data.bonds.map((r) => <BondCard key={r.id} r={r} byId={byId} onCard={cardById.has(`r-${r.id}`) ? () => setCard(cardById.get(`r-${r.id}`)!) : undefined} />)}</div>
           ) : (
             <p className="lk-empty">Aucun lien publié pour l&apos;instant. Ils apparaîtront ici une fois déclarés et acceptés par les deux membres concernés.</p>
           )}
         </section>
+
+        {cards.length > 0 && (
+          <section id="collection" className="gk-wrap lk-sec" aria-labelledby="lk-collection-title">
+            <div className="lk-sec-head">
+              <h2 id="lk-collection-title" className="gk-display gk-h3">Cartes de relation</h2>
+              <p>Une carte commune par lien : liens personnels confirmés, distinctions partagées, univers communs et affinités relevées sur les fiches. Les affinités et les univers restent des rapprochements, jamais des relations déclarées.</p>
+            </div>
+            <BondCollection views={cards} members={sorted} />
+          </section>
+        )}
 
         {data.universes.length > 0 && <UniverseExplorer universes={data.universes} byId={byId} affinities={data.affinities} />}
 
@@ -112,6 +133,7 @@ export default function LiensClient({ data }: { data: LiensData }) {
           )}
         </section>
       </main>
+      {card && <BondStudio view={card} open onClose={() => setCard(null)} others={cardOthers} onOpen={setCard} />}
     </div>
   );
 }

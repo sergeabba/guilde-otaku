@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getPublicMembers } from "../../lib/members-server";
 import { liensData } from "../../lib/liens";
+import { publicBondViews } from "../../lib/bonds/server";
 import LiensClient from "./LiensClient";
 
 export const metadata: Metadata = {
@@ -12,5 +13,6 @@ export const revalidate = 600;
 
 export default async function LiensPage() {
   const members = await getPublicMembers();
-  return <LiensClient data={await liensData(members)} />;
+  const [data, cards] = await Promise.all([liensData(members), publicBondViews(members).catch(() => [])]);
+  return <LiensClient data={data} cards={cards} />;
 }

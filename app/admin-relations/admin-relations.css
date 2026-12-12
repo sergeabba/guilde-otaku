@@ -5,3 +5,24 @@
 .rl-pick select { flex: 1; min-width: 0; }
 .rl-moment { display: grid; grid-template-columns: minmax(0, 1fr) 92px 48px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .rl-preview { min-height: 0; padding: 16px; border: 1px solid var(--am-line); border-radius: 12px; pointer-events: none; }
+
+/* Studio des cartes de relation (Kizuna). */
+.kz-admin { display: grid; gap: 14px; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--am-line); }
+.kz-admin-head { display: grid; gap: 10px; }
+.kz-admin-title { margin: 0; font: 800 1.35rem/1.1 var(--am-font); }
+.kz-kind-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+.kz-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 340px; overflow-y: auto; }
+.kz-pick li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.kz-consent { color: var(--am-dim); font-size: 0.9em; }
+.kz-editor { gap: 16px; }
+.kz-preview { display: grid; gap: 10px; justify-items: center; padding: 12px; border: 1px solid var(--am-line); border-radius: 12px; background: #0d0c10; }
+.kz-preview img { display: block; width: auto; max-width: 100%; max-height: min(70dvh, 620px); box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.6); }
+.kz-preview .am-alert { width: 100%; margin: 0; }
+.kz-dl { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.kz-dl select { flex: 1 1 140px; min-width: 0; }
+.kz-person { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--am-line); }
+.kz-person:last-child { border-bottom: 0; padding-bottom: 0; }
+.kz-move { display: flex; gap: 6px; }
+.kz-color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kz-color input[type="color"] { width: 48px; height: 44px; padding: 2px; border: 1px solid var(--am-line); border-radius: 8px; background: none; }
+.kz-shows { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; }

@@ -29,7 +29,7 @@ function BondName({ m, role, link }: { m: LinkMember | undefined; role: string |
 }
 
 /** Carte d'un lien personnel (Kizuna). `link` = false dans l'aperçu de l'admin. */
-export function BondCard({ r, byId, link = true }: { r: MemberRelation; byId: Map<number, LinkMember>; link?: boolean }) {
+export function BondCard({ r, byId, link = true, onCard }: { r: MemberRelation; byId: Map<number, LinkMember>; link?: boolean; onCard?: () => void }) {
   const a = byId.get(r.member_a), b = byId.get(r.member_b);
   const info = KIND_INFO[r.kind];
   const ra = roleOf(r, r.member_a), rb = roleOf(r, r.member_b);
@@ -58,6 +58,7 @@ export function BondCard({ r, byId, link = true }: { r: MemberRelation; byId: Ma
             {r.moments.map((m, i) => <li key={i}>{m.year && <time>{m.year}</time>}<span>{m.title}</span></li>)}
           </ol>
         )}
+        {onCard && <button type="button" className="gk-btn gk-btn--sm lk-card-btn" onClick={onCard}>Télécharger la carte de relation</button>}
       </div>
     </article>
   );

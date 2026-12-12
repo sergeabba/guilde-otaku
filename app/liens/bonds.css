@@ -1,0 +1,50 @@
+/* Collection Kizuna : galerie des cartes de relation et studio (s'appuie sur export-sheet.css). */
+.kz-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+@media (min-width: 900px) { .kz-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kz-filter { display: grid; gap: 4px; min-width: 0; }
+.kz-filter span { font: 800 0.74rem/1 var(--gk-font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gk-dim); }
+.kz-filter select { width: 100%; min-height: 44px; }
+.kz-count { margin: 0 0 14px; font: 600 0.9rem/1.3 var(--gk-font-ui); color: var(--gk-dim); }
+.kz-reset { background: none; border: 0; padding: 8px 2px; min-height: 44px; color: var(--gk-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.kz-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; grid-auto-flow: dense; }
+@media (min-width: 700px) { .kz-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 24px 18px; } }
+.kz-tile.is-land { grid-column: span 2; }
+.kz-tile-btn { all: unset; box-sizing: border-box; display: grid; gap: 10px; width: 100%; cursor: pointer; }
+.kz-thumb { display: block; border: var(--gk-stroke) solid var(--gk-ink); box-shadow: 5px 5px 0 var(--k, var(--gk-gold)); background: var(--gk-surface-2); aspect-ratio: 2 / 3; overflow: hidden; transition: transform var(--gk-fast) var(--gk-ease), box-shadow var(--gk-fast) var(--gk-ease); }
+.kz-tile.is-land .kz-thumb { aspect-ratio: 16 / 9; }
+.kz-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (hover: hover) { .kz-tile-btn:hover .kz-thumb { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--k, var(--gk-gold)); } }
+.kz-tile-btn:active .kz-thumb { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--k, var(--gk-gold)); }
+.kz-tile-btn:focus-visible { outline: 3px solid var(--gk-text); outline-offset: 4px; }
+.kz-tile-text { display: grid; gap: 3px; min-width: 0; }
+.kz-tile-text small { font: 800 0.7rem/1.15 var(--gk-font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gk-dim); overflow-wrap: anywhere; }
+.kz-tile-text b { font: 900 italic 1.02rem/1.1 var(--gk-font-ui); text-transform: uppercase; overflow-wrap: anywhere; }
+.kz-tile-names { font: 500 0.85rem/1.3 var(--gk-font-body); color: var(--gk-dim); }
+.kz-more { margin-top: 18px; }
+
+.kz-member { display: grid; gap: 12px; }
+.kz-member-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.kz-member-head .lk-member-sub { margin: 0; }
+.kz-grid--member { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+.kz-sheet .sh-head h2 { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.kz-kicker { font: 800 0.72rem/1 var(--gk-font-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gk-accent); font-style: normal; }
+.kz-who { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; font: 600 0.9rem/1.5 var(--gk-font-body); color: var(--gk-dim); }
+.kz-who a { color: var(--gk-text); text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
+.kz-who b { color: var(--gk-text); }
+.kz-kind { flex-basis: 100%; font: 800 0.78rem/1.2 var(--gk-font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gk-text); }
+.kz-mixte { display: grid; gap: 10px; padding-left: 12px; border-left: 3px solid var(--gk-accent); }
+.kz-others { display: grid; gap: 6px; margin-top: 6px; }
+.kz-others ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kz-other { display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; background: var(--gk-surface); color: var(--gk-text); border: 2px solid var(--gk-rule); border-left: 6px solid var(--k); font: 800 italic 0.95rem/1.15 var(--gk-font-ui); text-transform: uppercase; cursor: pointer; }
+.kz-other small { font: 700 0.68rem/1 var(--gk-font-ui); letter-spacing: 0.12em; color: var(--gk-dim); font-style: normal; }
+.kz-other:focus-visible { outline: 3px solid var(--gk-text); outline-offset: 2px; }
+
+.kz-manual { overflow-y: auto; align-content: start; }
+.kz-manual-list { display: grid; gap: 16px; width: min(520px, 100%); }
+.kz-manual-list img { width: 100%; max-height: none; }
+
+.lk-card-btn { justify-self: start; margin-top: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .kz-thumb { transition: none; } }

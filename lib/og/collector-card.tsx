@@ -150,7 +150,7 @@ export function effectSvg(kind: string, w: number, h: number, c: string, alpha: 
   return null;
 }
 
-function textureStyle(kind: string, ink: string, intensity: number): React.CSSProperties | null {
+export function textureStyle(kind: string, ink: string, intensity: number): React.CSSProperties | null {
   const k = 0.5 + intensity / 4;
   switch (kind) {
     case "trame": return { backgroundImage: `radial-gradient(circle, ${hexA(ink, 0.22 * k)} 2.4px, transparent 3px)`, backgroundSize: "16px 16px" };
@@ -261,7 +261,7 @@ export function fitName(name: string, font: CardFont, width: number, max: number
   return Math.round(Math.max(40, Math.min(max, byWord, byTotal)));
 }
 
-function outlineShadow(color: string, px: number, drop: string | null): string {
+export function outlineShadow(color: string, px: number, drop: string | null): string {
   const o = [[px, 0], [-px, 0], [0, px], [0, -px], [px, px], [-px, -px], [px, -px], [-px, px]].map(([x, y]) => `${x}px ${y}px 0 ${color}`);
   return [...o, ...(drop ? [drop] : [])].join(", ");
 }

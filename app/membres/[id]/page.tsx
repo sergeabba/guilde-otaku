@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import MemberProfileClient, { type ProfileNeighbor } from "./MemberProfileClient";
 import { getPublicMember, getPublicMembers, parseMemberId } from "../../../lib/members-server";
+import { publicBondViews, bondViewsOf } from "../../../lib/bonds/server";
 import { memberLinks } from "../../../lib/liens";
 import { memberCardUrl, memberOgUrl, memberProfilePath } from "../../../lib/share";
 import { DOSSIER_BASH_DATA, normalizeDossierBashKey } from "../../../lib/dossier-bash";
@@ -84,10 +85,12 @@ export default async function MemberPage({ params, searchParams }: Props) {
   if (!found) notFound();
 
   const { member, prev, next } = found;
-  const [backdrop, links, palette] = await Promise.all([
+  const all = getPublicMembers();
+  const [backdrop, links, palette, cards] = await Promise.all([
     tinyImage(member.animeChar || member.photo),
-    getPublicMembers().then((all) => memberLinks(member.id, all)).catch(() => null),
+    all.then((list) => memberLinks(member.id, list)).catch(() => null),
     member.extras?.theme?.locked ? Promise.resolve(null) : portraitAutoPalette(member.animeChar).catch(() => null),
+    all.then((list) => publicBondViews(list)).then((v) => bondViewsOf(member.id, v)).catch(() => []),
   ]);
   const works = [...(member.extras?.favoriteAnime ?? []), ...(member.extras?.favoriteManga ?? [])];
 
@@ -102,6 +105,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
       initialMode={mode}
       backdrop={backdrop}
       links={links}
+      cards={cards}
       palette={palette}
     />
   );

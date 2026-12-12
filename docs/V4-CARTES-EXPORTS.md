@@ -73,3 +73,28 @@ Non testé sur un vrai iPhone (Chromium en émulation seulement). Procédure : o
 « Carte », « Télécharger la carte », choisir 2K puis « Télécharger » ; si Safari ouvre l'image au
 lieu de l'enregistrer, l'appui long sur l'image proposée dans le studio permet « Enregistrer
 dans Photos ». Vérifier aussi l'admin Membres, onglet Portraits, aperçu de carte.
+
+## Kizuna, Bonds Collection (cartes de relation)
+
+Une carte commune par lien qui existe déjà dans la Guilde. Cinq sources, jamais mélangées :
+
+| Identifiant | Source | Visible publiquement si |
+| --- | --- | --- |
+| `r-<id>` | Relation personnelle (`member_relations`) | publiée avec l'accord des deux membres, aucun membre masqué |
+| `g-<slug>` | Groupe (trio, fratrie, famille, équipe) saisi dans l'admin | publié avec l'accord coché de chaque membre ; un membre masqué fait repasser le groupe en brouillon |
+| `a-<entrée>` | Distinction collective ou co-lauréats de l'archive des Awards | carte non masquée par l'admin |
+| `u-<univers>` | Membres qui incarnent un personnage du même univers | carte non masquée |
+| `k-<a>-<b>` | Affinité culturelle calculée (favoris partagés) | carte non masquée ; jamais présentée comme une relation |
+
+- **Stockage** : réglages des cartes, groupes et types personnalisés dans `site_settings`, clé `kizuna-cards`. Aucune migration. Modifier une carte ne modifie jamais la relation.
+- **Identités** : 16 (Eternal Bond, Brotherhood, Sisterhood, Nakama, Best Friends, Eternal Rivals, Double Impact, Legacy, Family Bonds, Perfect Synergy, United Force, Guardian Bond, Resonance, Same Universe, Shared Glory, Custom Bond), avec des types personnalisés en plus.
+- **Compositions** : 12 (côte à côte, face-à-face, miroir, diagonale, superposés, crossover, couverture manga, affiche ciné, double page artbook, carte collector, groupe, anime et réel), filtrées selon le nombre de membres.
+- **Portraits** : anime, réel, les deux, ou mixte (un choix par membre). Une image absente est signalée (`X-Bond-Missing`) ; une personne sans fiche (Bebear) apparaît par son nom, sans portrait.
+- **Rendu** : `lib/og/bond-card.tsx` (Satori + sharp), directement à la taille finale. Formats 2:3, 4:5, carré, story, paysage, fonds d'écran mobile et ordinateur, PDF A4, UHD quand le format le permet.
+- **Routes** :
+  - `GET /api/card/bond?id=…&format=…&res=hd|2k|uhd&type=jpeg|png|pdf[&faces=14:anime,15:real][&composition=…][&preview=1]` : public, 404 pour toute carte non publique, débit limité en 2K et UHD.
+  - `POST /api/admin/bond-preview` : aperçu et téléchargement admin avec des réglages non enregistrés.
+  - `GET` et `PUT /api/admin/bond-cards` : lecture et enregistrement du document (contrôle de version, 409 en cas de conflit).
+- **Site** : galerie « Cartes de relation » sur `/liens` (filtres type, membre, univers, origine), bouton « Télécharger la carte de relation » sur chaque lien personnel, bloc des cartes sur chaque fiche avec « Tout télécharger (ZIP) ». Sur iPhone, les images restent affichées pour un appui long.
+- **Musique** : facultative, choisie par l'admin dans la bibliothèque musicale. Proposée selon les préférences du visiteur (elle ne coupe jamais un morceau en cours) et lancée sur appui.
+- **Admin** : `/admin-relations`, section « Cartes de relation » (Cartes, Groupes, Types personnalisés).

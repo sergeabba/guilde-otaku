@@ -6,9 +6,11 @@ import Link from "next/link";
 import { useMemo } from "react";
 import type { MemberLinksData } from "../../lib/liens";
 import { AffinityCard, BondCard, CharacterCard } from "./LiensParts";
+import { MemberBonds } from "./BondGallery";
+import type { BondView } from "../../lib/bonds/view";
 import "./liens.css";
 
-export default function MemberLinks({ id, name, data }: { id: number; name: string; data: MemberLinksData }) {
+export default function MemberLinks({ id, name, slug = String(id), data, cards = [] }: { id: number; name: string; slug?: string; data: MemberLinksData; cards?: BondView[] }) {
   const byId = useMemo(() => new Map(data.people.map((m) => [m.id, m])), [data.people]);
   const u = data.universe;
   const me = byId.get(id);
@@ -49,7 +51,8 @@ export default function MemberLinks({ id, name, data }: { id: number; name: stri
           <div className="lk-bonds">{data.bonds.map((r) => <BondCard key={r.id} r={r} byId={byId} />)}</div>
         </div>
       )}
-      {!data.affinities.length && !data.bonds.length && !u?.members.length && <p className="lk-empty">Pas encore de point commun relevé pour {name} : il apparaîtra dès qu&apos;un favori, une musique ou un univers sera partagé.</p>}
+      <MemberBonds name={name} slug={slug} views={cards} />
+      {!data.affinities.length && !data.bonds.length && !cards.length && !u?.members.length && <p className="lk-empty">Pas encore de point commun relevé pour {name} : il apparaîtra dès qu&apos;un favori, une musique ou un univers sera partagé.</p>}
       <Link href="/liens" className="gk-btn gk-btn--ghost lk-member-more">Tous les liens de la Guilde</Link>
     </div>
   );

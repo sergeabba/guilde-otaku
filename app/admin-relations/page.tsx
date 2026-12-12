@@ -13,6 +13,7 @@ import type { Member } from "../../data/members";
 import { linkMember, worksOf } from "../../lib/liens-view";
 import { culturalAffinities, KIND_INFO, kindLabel, RELATION_KINDS, type MemberRelation, type RelationKind, type RelationMoment, type RelationStatus } from "../../lib/relations-logic";
 import { BondCard, LinkFaceImg } from "../liens/LiensParts";
+import BondCardsAdmin from "./BondCardsAdmin";
 import "../liens/liens.css";
 import "../admin-accueil/admin-accueil.css";
 import "./admin-relations.css";
@@ -162,6 +163,8 @@ export default function AdminRelationsPage() {
           ))}
         </ul>
       )}
+
+      <BondCardsAdmin members={members} confirm={confirm} notify={notify} />
 
       {draft && (
         <EditorSheet kicker={draft.id ? "Modifier le lien" : "Nouveau lien"} title={draft.member_a && draft.member_b ? `${nameOf(draft.member_a)} et ${nameOf(draft.member_b)}` : "Deux membres"} dirty={dirty}

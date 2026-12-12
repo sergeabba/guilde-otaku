@@ -54,6 +54,9 @@ const nextConfig: NextConfig = {
     // Cartes de collection et fiches téléchargeables : polices des familles artistiques.
     "/api/card/member": ["./assets/fonts/**"],
     "/api/admin/card-preview": ["./assets/fonts/**"],
+    // Cartes de relation Kizuna : mêmes polices.
+    "/api/card/bond": ["./assets/fonts/**"],
+    "/api/admin/bond-preview": ["./assets/fonts/**"],
   },
   // Compression activée
   compress: true,
