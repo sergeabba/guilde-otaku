@@ -1,0 +1,102 @@
+/* Scénographie des salles des Futilités : chaque salle a son mur, sa lumière et son accrochage.
+   - musee : mur clair de musée, cimaises, éclairage de tableau au-dessus de chaque œuvre ;
+   - nuit : salle sombre, œuvres sous un faisceau ;
+   - velours : cabinet de velours, cadres dorés, accrochage serré ;
+   - membre : thème personnel du membre (--mt-*), médaillon de son portrait, grade à sa couleur. */
+
+.at-main { overflow-x: clip; }
+.at-salle { position: relative; isolation: isolate; padding-block: clamp(40px, 6vw, 80px) clamp(36px, 5vw, 64px); }
+.at-scene { position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); pointer-events: none; }
+
+/* ── Musée : mur crème, cimaise, lumière de tableau ─────────────────── */
+.at-salle[data-scene="musee"] { color: #17141a; --gk-text: #17141a; --gk-dim: #4a4450; }
+.at-salle[data-scene="musee"] .at-scene {
+  background:
+    linear-gradient(#0000 calc(100% - 18px), #c9bfa9 calc(100% - 18px), #c9bfa9 calc(100% - 12px), #0000 calc(100% - 12px)),
+    #ece4d2;
+  border-block: var(--gk-stroke) solid #000;
+}
+.at-salle[data-scene="musee"] .at-scene::before { /* trame de plâtre */
+  content: ""; position: absolute; inset: 0; opacity: .5;
+  background-image: radial-gradient(rgba(60, 40, 20, .09) 1px, transparent 1.4px); background-size: 6px 6px;
+}
+.at-salle[data-scene="musee"] .at-salle-title { color: #17141a; }
+.at-salle[data-scene="musee"] .at-salle-no { text-shadow: 4px 4px 0 #17141a; }
+.at-salle[data-scene="musee"] .at-salle-kicker span { color: #17141a; }
+.at-salle[data-scene="musee"] .at-hang { border-color: #fffdf8; outline-color: #2a2420; box-shadow: 0 22px 30px -18px rgba(40, 25, 10, .55), 0 2px 0 #2a2420; }
+.at-salle[data-scene="musee"] .at-rail-item, .at-salle[data-scene="musee"] .at-hangwall-item { position: relative; }
+.at-salle[data-scene="musee"] :is(.at-rail-item, .at-hangwall-item)::before { /* rampe lumineuse au-dessus du cadre */
+  content: ""; position: absolute; z-index: 2; top: -12px; left: 50%; width: 34%; max-width: 120px; height: 6px; transform: translateX(-50%);
+  background: #2a2420; border-radius: 0 0 3px 3px; box-shadow: 0 2px 0 #000;
+}
+.at-salle[data-scene="musee"] :is(.at-rail-item, .at-hangwall-item)::after { /* halo de la rampe sur le mur */
+  content: ""; position: absolute; z-index: -1; top: -10px; left: 50%; width: 120%; height: 70%; transform: translateX(-50%);
+  background: radial-gradient(ellipse 50% 60% at 50% 0, rgba(255, 236, 190, .9), transparent 70%);
+}
+.at-salle[data-scene="musee"] .gk-btn--ghost { color: #17141a; border-color: #17141a; }
+.at-salle[data-scene="musee"] .gk-icon-btn { color: #17141a; border-color: #17141a; background: #fffdf8; }
+
+/* ── Nuit : salle sombre, faisceau sur chaque œuvre ─────────────────── */
+.at-salle[data-scene="nuit"] .at-scene { background: #08080b; }
+.at-salle[data-scene="nuit"] :is(.at-rail-item, .at-hangwall-item) { position: relative; }
+.at-salle[data-scene="nuit"] :is(.at-rail-item, .at-hangwall-item)::after {
+  content: ""; position: absolute; z-index: -1; inset: -60px -12% 30%;
+  background: radial-gradient(ellipse 46% 64% at 50% 0, color-mix(in oklab, var(--at) 30%, transparent), transparent 72%);
+}
+.at-salle[data-scene="nuit"] .at-hang { border-color: #1b1a20; outline-color: #000; box-shadow: 0 30px 40px -24px #000; }
+
+/* ── Velours : mur profond, cadres dorés moulurés ───────────────────── */
+.at-salle[data-scene="velours"] .at-scene {
+  background: repeating-linear-gradient(90deg, #2a0f18 0 3px, #2f121c 3px 7px);
+  border-block: var(--gk-stroke) solid #000;
+}
+.at-salle[data-scene="velours"] .at-salle-no { color: #d9b45a; }
+.at-salle[data-scene="velours"] .at-salle-head { border-bottom-color: #d9b45a; }
+.at-salle[data-scene="velours"] .at-hang {
+  border: 10px solid #b8913a; outline: 2px solid #3a2a0c;
+  box-shadow: inset 0 0 0 3px #f1d27a, inset 0 0 0 6px #6b4e14, 0 18px 26px -14px #000;
+}
+.at-salle[data-scene="velours"] .at-hang img { padding: 0; }
+.at-salle[data-scene="velours"] .at-cartel { background: #f1e4bf; }
+
+/* ── Membre : thème personnel ───────────────────────────────────────── */
+.at-salle[data-scene="membre"] { color: var(--mt-text, #f4efe4); }
+.at-salle[data-scene="membre"] .at-scene { background: var(--mt-bg, #101014); border-block: var(--gk-stroke) solid #000; overflow: hidden; }
+.at-salle[data-scene="membre"] .at-scene::before { /* grande dalle à la couleur du membre */
+  content: ""; position: absolute; inset: 0 0 0 auto; width: 46%;
+  background: var(--mt-primary, #c9a84c); clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+}
+.at-salle[data-scene="membre"] .at-scene::after {
+  content: ""; position: absolute; inset: 0 0 0 auto; width: 46%;
+  background: var(--mt-secondary, #7a5cff); clip-path: polygon(20% 0, 22% 0, 0 100%, -2% 100%); transform: translateX(-16px);
+}
+.at-salle[data-scene="membre"] .at-salle-no { color: var(--mt-primary); text-shadow: 4px 4px 0 #000; }
+.at-salle[data-scene="membre"] .at-salle-head { border-bottom-color: var(--mt-accent, var(--at)); }
+.at-salle[data-scene="membre"] .at-salle-title { color: var(--mt-text, #f3eee2); text-shadow: 3px 3px 0 var(--mt-primary), 6px 6px 0 #000; }
+.at-salle[data-scene="membre"] .at-salle-kicker { color: var(--mt-accent-text, var(--mt-accent)); }
+.at-salle[data-scene="membre"] .at-hang { border-color: var(--mt-surface, #1b1a20); box-shadow: 8px 8px 0 var(--mt-secondary, #000); }
+@media (hover: hover) { .at-salle[data-scene="membre"] .at-hang:hover { box-shadow: 12px 14px 0 var(--mt-secondary, #000); } }
+.at-salle[data-scene="membre"] .gk-btn:not(.gk-btn--ghost) { background: var(--mt-primary); color: var(--mt-on-primary, #000); }
+
+/* Médaillon du membre dans l'en-tête de sa salle. */
+.at-medal { position: relative; display: block; width: clamp(76px, 9vw, 120px); aspect-ratio: 1; align-self: end; }
+.at-medal img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 4px solid var(--mt-primary, #c9a84c); outline: 3px solid #000; box-shadow: 6px 6px 0 var(--mt-secondary, #000); background: var(--mt-surface); }
+.at-medal i { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); white-space: nowrap; padding: 3px 8px; background: var(--at-rank, #c9a84c); color: #000; border: 2px solid #000; font: 800 .62rem/1 var(--gk-font-ui); font-style: normal; letter-spacing: .1em; text-transform: uppercase; }
+.at-salle[data-scene="membre"] .at-salle-head { grid-template-columns: auto auto minmax(0, 1fr); }
+@media (min-width: 900px) { .at-salle[data-scene="membre"] .at-salle-head { grid-template-columns: auto auto minmax(0, 1fr) auto; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .at-salle.gk-motion-visible .at-scene::before { animation: at-slab 800ms var(--gk-ease) both; }
+  .at-salle.gk-motion-visible .at-medal { animation: at-medal 620ms 160ms cubic-bezier(.2, .9, .25, 1.2) both; }
+}
+@keyframes at-slab { from { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); } }
+@keyframes at-medal { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
+
+@media (max-width: 899px) {
+  .at-salle[data-scene="membre"] .at-scene::before, .at-salle[data-scene="membre"] .at-scene::after { width: 70%; height: 44%; top: auto; }
+  .at-salle[data-scene="membre"] .at-salle-head { grid-template-columns: auto minmax(0, 1fr); }
+  .at-salle[data-scene="membre"] .at-salle-head > div:not(.at-salle-act) { grid-column: 1 / -1; }
+  .at-medal { width: 72px; }
+}
+/* Boutons secondaires et flèches lisibles sur la dalle du membre. */
+.at-salle[data-scene="membre"] :is(.gk-btn--ghost, .gk-icon-btn) { background: var(--mt-bg, #101014); color: var(--mt-text, #fff); border-color: #000; box-shadow: 3px 3px 0 #000; }

@@ -13,7 +13,14 @@ import { useFavorites } from "../hooks/useFavorites";
 import { useShare } from "../hooks/useShare";
 import { viewTransition } from "../../lib/view-transition";
 import { applyPalette, paletteOf } from "../../lib/palette";
+import { fetchMembers } from "../utils/dataAdapter";
+import type { Member } from "../../data/members";
+import { loadPortraitPalette } from "../../lib/palette";
+import { resolveTheme, type AutoPalette } from "../../lib/member-theme";
+import { objectPosition } from "../../lib/member-extras";
+import { rankAccents, rankRomaji } from "../config/ranks";
 import "./atelier.css";
+import "./atelier-salles.css";
 
 interface AtelierImage {
   id: string | number | null;
@@ -86,6 +93,8 @@ const pick = <T,>(list: T[], n: number) => [...list].sort(() => Math.random() - 
 export default function AtelierClient() {
   const [images, setImages] = useState<AtelierImage[] | null>(null);
   const [salles, setSalles] = useState<Salle[]>([]);
+  // Membres des salles personnelles : leur thème habille la salle (portrait, couleurs, grade).
+  const [roomMembers, setRoomMembers] = useState<Map<number, Member>>(new Map());
   const [afficheKeys, setAfficheKeys] = useState<string[]>([]);
   /** Salle parcourue dans la visionneuse (null : toute la galerie). */
   const [scope, setScope] = useState<string | null>(null);
@@ -112,6 +121,13 @@ export default function AtelierClient() {
         setAfficheKeys(Array.isArray(data.affiche) && data.affiche.length ? data.affiche : pick(list, 3).map(keyOf)); })
       .catch(() => { setError(true); setImages([]); });
   }, []);
+
+  useEffect(() => {
+    if (!salles.some((sa) => sa.memberId)) return;
+    let live = true;
+    void fetchMembers().then((list) => { if (live) setRoomMembers(new Map(list.map((m) => [m.id, m]))); }).catch(() => {});
+    return () => { live = false; };
+  }, [salles]);
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -258,7 +274,7 @@ export default function AtelierClient() {
     <div className="gk-page tone-dark at-page">
       <GuildeHeader activePage="atelier" accentColor="#dfb75b" bgColor="#101014" tone="dark" />
 
-      <main className="gk-wrap" style={{ maxWidth: 1560, paddingBottom: "clamp(56px, 9vw, 110px)" }}>
+      <main className="gk-wrap at-main" style={{ maxWidth: 1560, paddingBottom: "clamp(56px, 9vw, 110px)" }}>
         <section className="at-expo" aria-labelledby="at-title">
           <div className="at-expo-head gk-reveal">
             <div className="gk-hero-kicker">
@@ -329,7 +345,7 @@ export default function AtelierClient() {
               </ol>
             </nav>
             {salles.map((sa, i) => (
-              <SalleView key={sa.id} salle={sa} index={i} works={salleWorks(sa)} onOpen={(w, img) => openWork(w, img, sa.id)} />
+              <SalleView key={sa.id} salle={sa} index={i} works={salleWorks(sa)} member={sa.memberId ? roomMembers.get(sa.memberId) : undefined} sceneIndex={salles.filter((x) => !x.memberId).indexOf(sa)} onOpen={(w, img) => openWork(w, img, sa.id)} />
             ))}
           </>
         )}
@@ -484,8 +500,27 @@ export default function AtelierClient() {
  * d'œuvres à hauteur égale, qu'on fait défiler) et le mur d'accrochage (une grande
  * œuvre et ses voisines). Le cartel donne le numéro et le titre de chaque œuvre.
  */
-function SalleView({ salle, index, works, onOpen }: { salle: Salle; index: number; works: AtelierImage[]; onOpen: (w: AtelierImage, img: HTMLImageElement | null) => void }) {
+// Trois scénographies qui alternent (mur de musée clair, salle de nuit, cabinet de velours) ;
+// une salle de membre prend son thème personnel. Chaque salle se reconnaît au premier regard.
+const SCENES = ["musee", "nuit", "velours"] as const;
+
+function useMemberTheme(member: Member | undefined) {
+  const [pal, setPal] = useState<AutoPalette | null>(null);
+  const src = member?.animeChar || null;
+  const rank = member ? rankAccents[member.rank] ?? "#c9a84c" : "#c9a84c";
+  useEffect(() => {
+    if (!src || member?.extras?.theme?.locked) return;
+    let live = true;
+    void loadPortraitPalette(src, rank).then((p) => { if (live && p) setPal({ src, ...p }); });
+    return () => { live = false; };
+  }, [src, rank, member?.extras?.theme?.locked]);
+  return member ? resolveTheme(member.extras?.theme, member.extras?.card?.color ?? rank, src, pal) : null;
+}
+
+function SalleView({ salle, index, works, member, sceneIndex = index, onOpen }: { salle: Salle; index: number; works: AtelierImage[]; member?: Member; sceneIndex?: number; onOpen: (w: AtelierImage, img: HTMLImageElement | null) => void }) {
   const rail = index % 2 === 0;
+  const theme = useMemberTheme(member);
+  const scene = theme ? "membre" : SCENES[Math.max(0, sceneIndex) % SCENES.length];
   const railRef = useRef<HTMLOListElement>(null);
   const MAX_WALL = 7;
   const shown = rail ? works : works.slice(0, MAX_WALL);
@@ -493,9 +528,18 @@ function SalleView({ salle, index, works, onOpen }: { salle: Salle; index: numbe
   const scrollBy = (dir: 1 | -1) => railRef.current?.scrollBy({ left: dir * railRef.current.clientWidth * 0.8, behavior: "smooth" });
   const first = works[0];
   return (
-    <section id={`salle-${salle.id}`} className={`at-salle ${rail ? "is-rail" : "is-wall"}`} aria-labelledby={`st-${salle.id}`} data-gk-motion style={{ "--at": safeColor(first?.accent) } as React.CSSProperties}>
+    <section id={`salle-${salle.id}`} className={`at-salle ${rail ? "is-rail" : "is-wall"}`} data-scene={scene} aria-labelledby={`st-${salle.id}`} data-gk-motion
+      style={{ "--at": theme ? theme.primary : safeColor(first?.accent), ...(theme?.vars ?? {}), ...(member ? { "--at-rank": rankAccents[member.rank] ?? "#c9a84c" } : {}) } as React.CSSProperties}>
+      <span className="at-scene" aria-hidden="true" />
       <header className="at-salle-head">
         <p className="at-salle-no" aria-hidden="true">{ROMAN[index] ?? index + 1}</p>
+        {member?.animeChar && (
+          <span className="at-medal" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={member.animeChar} alt="" loading="lazy" decoding="async" style={{ objectPosition: objectPosition(member.extras?.animeFocus, "50% 18%") }} />
+            <i>{member.rank}{rankRomaji[member.rank] ? ` · ${rankRomaji[member.rank]}` : ""}</i>
+          </span>
+        )}
         <div>
           <p className="at-salle-kicker"><span className="gk-sr">Salle {ROMAN[index] ?? index + 1}, </span><span>{works.length} œuvres</span></p>
           <h2 id={`st-${salle.id}`} className="at-salle-title">{salle.title}</h2>
