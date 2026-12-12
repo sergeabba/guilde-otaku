@@ -3,6 +3,7 @@
 // Le contenu vient de la base : il est validé et borné ici avant tout affichage.
 import { isValidMusicId, type MusicProvider } from "./music";
 import { safeCover } from "./music-search";
+import { parseTheme, type MemberTheme } from "./member-theme";
 
 export interface FocusPoint {
   /** 0 à 100, position horizontale du point focal en pourcentage */
@@ -49,8 +50,25 @@ export interface MemberTrack {
   title?: string;
   artist?: string;
   album?: string;
-  /** Pochette renvoyée par le service (Apple, Spotify, YouTube). */
+  /** Pochette renvoyée par le service (Apple, Spotify, YouTube), ou importée. */
   cover?: string;
+  /** Réglages de lecture (thème personnel, OST, musiques favorites) : tous facultatifs. */
+  composer?: string;
+  /** Œuvre associée (anime, jeu, film). */
+  work?: string;
+  /** Durée en secondes (affichage). */
+  duration?: number;
+  /** Volume par défaut, 0 à 1. */
+  volume?: number;
+  /** Point de départ et de fin facultatif, en secondes. */
+  start?: number;
+  end?: number;
+  loop?: boolean;
+  /** Fondus d'entrée et de sortie, en secondes. */
+  fadeIn?: number;
+  fadeOut?: number;
+  /** Faux : ne démarre jamais seul, même si le visiteur a activé le son. */
+  autoplay?: boolean;
 }
 
 /** Une distinction du palmarès (distincte du grade). */
@@ -74,6 +92,12 @@ export interface MemberExtras {
   card?: CardStyle;
   /** Série dont vient le personnage du portrait anime (son logo remplace celui du grade). */
   animeSeries?: AnimeSeries;
+  /** Thème personnel (couleurs, ambiance, mouvement) : voir lib/member-theme.ts. */
+  theme?: MemberTheme;
+  /** Musique de présentation choisie par l'administrateur (Character Theme). */
+  characterTheme?: MemberTrack;
+  /** OST favorites du membre (indépendantes de son thème). Les musiques favorites restent dans `music`. */
+  favoriteOst?: MemberTrack[];
 }
 
 /** Série d'un portrait anime : titre affiché et identifiant TMDB (« tv:57041 »). */
@@ -102,7 +126,7 @@ const SUPABASE_HOST = /\.supabase\.(co|in)$/;
 
 const MAX_WORKS = 30;
 /** Rubriques de `extras` gérées par l'admin (toute autre clé est conservée telle quelle). */
-export const EXTRAS_KEYS = ["displayNameRomaji", "favoriteAnime", "favoriteManga", "music", "awards", "photoFocus", "animeFocus", "card", "animeSeries"] as const;
+export const EXTRAS_KEYS = ["displayNameRomaji", "favoriteAnime", "favoriteManga", "music", "awards", "photoFocus", "animeFocus", "card", "animeSeries", "theme", "characterTheme", "favoriteOst"] as const;
 
 const MAX_TRACKS = 10;
 const MAX_AWARDS = 20;
@@ -221,25 +245,48 @@ function works(v: unknown, kind: "ANIME" | "MANGA"): FavoriteWork[] | undefined 
   return out.length ? out : undefined;
 }
 
+const num = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v * 100) / 100 : undefined);
+const SUPA_IMG = /^https:\/\/[\w-]+\.supabase\.(co|in)\/storage\/v1\/object\/public\/[\w./%-]+\.(png|jpe?g|webp|avif)$/i;
+
+/** Un morceau validé (service reconnu, textes sans écriture japonaise, réglages bornés). */
+export function parseTrack(item: unknown): MemberTrack | undefined {
+  if (!item || typeof item !== "object") return undefined;
+  const o = item as Record<string, unknown>;
+  const id = str(o.id, 600);
+  if (!id || !isValidMusicId(o.provider, id)) return undefined;
+  const t: MemberTrack = { provider: o.provider as MusicProvider, id };
+  const title = latinText(o.title, 160), artist = latinText(o.artist, 120), album = latinText(o.album, 160);
+  const composer = latinText(o.composer, 120), work = latinText(o.work, 160);
+  if (title) t.title = title;
+  if (artist) t.artist = artist;
+  if (album) t.album = album;
+  if (composer) t.composer = composer;
+  if (work) t.work = work;
+  const cover = safeCover(o.cover) ?? (typeof o.cover === "string" && SUPA_IMG.test(o.cover) ? o.cover : undefined);
+  if (cover) t.cover = cover;
+  const duration = num(o.duration, 1, 7200), volume = num(o.volume, 0, 1), start = num(o.start, 0, 7200), end = num(o.end, 1, 7200);
+  const fadeIn = num(o.fadeIn, 0, 15), fadeOut = num(o.fadeOut, 0, 15);
+  if (duration !== undefined) t.duration = duration;
+  if (volume !== undefined) t.volume = volume;
+  if (start !== undefined) t.start = start;
+  if (end !== undefined && end > (start ?? 0)) t.end = end;
+  if (fadeIn !== undefined) t.fadeIn = fadeIn;
+  if (fadeOut !== undefined) t.fadeOut = fadeOut;
+  if (o.loop === true) t.loop = true;
+  if (o.autoplay === false) t.autoplay = false;
+  return t;
+}
+
 function tracks(v: unknown): MemberTrack[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out: MemberTrack[] = [];
   const seen = new Set<string>();
   for (const item of v.slice(0, MAX_TRACKS)) {
-    if (!item || typeof item !== "object") continue;
-    const o = item as Record<string, unknown>;
-    const id = str(o.id, 200);
-    if (!id || !isValidMusicId(o.provider, id)) continue;
-    const key = `${o.provider}:${id}`;
+    const t = parseTrack(item);
+    if (!t) continue;
+    const key = `${t.provider}:${t.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const t: MemberTrack = { provider: o.provider as MusicProvider, id };
-    const title = latinText(o.title, 160), artist = latinText(o.artist, 120), album = latinText(o.album, 160);
-    if (title) t.title = title;
-    if (artist) t.artist = artist;
-    if (album) t.album = album;
-    const cover = safeCover(o.cover);
-    if (cover) t.cover = cover;
     out.push(t);
   }
   return out.length ? out : undefined;
@@ -295,6 +342,9 @@ export function parseMemberExtras(raw: unknown): MemberExtras | undefined {
     animeFocus: focus(o.animeFocus),
     card: cardStyle(o.card),
     animeSeries: animeSeries(o.animeSeries),
+    theme: parseTheme(o.theme),
+    characterTheme: parseTrack(o.characterTheme),
+    favoriteOst: tracks(o.favoriteOst),
   };
   const clean = Object.fromEntries(Object.entries(extras).filter(([, val]) => val !== undefined)) as MemberExtras;
   return Object.keys(clean).length ? clean : undefined;

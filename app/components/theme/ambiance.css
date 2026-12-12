@@ -1,0 +1,201 @@
+/* ─── Ambiances personnelles des membres (thème personnel, distinct du grade) ───
+   Chaque famille a sa propre structure (calque 1), son propre mouvement (calque 2)
+   et ses propres formes : ce ne sont pas des recolorations d'un même effet.
+   Couleurs : --mt-primary / --mt-secondary / --mt-accent (portrait ou admin).
+   Intensité : --mt-int (0,25 à 1). Formes en SVG utilisées comme masques, pour être
+   teintées par les couleurs du membre. Animations sur transform et opacity seulement. */
+.mt-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; contain: strict; opacity: var(--mt-int, 0.75); }
+.mt-stage > span { position: absolute; inset: 0; will-change: auto; }
+.mt-stage .mt-img { background-size: cover; background-position: 50% 30%; opacity: 0.38; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.mt-stage[data-motion="calme"] > span { animation-duration: calc(var(--mt-dur, 20s) * 2) !important; }
+.mt-stage[data-motion="fixe"] > span, .mt-stage.is-off > span, .mt-stage.is-hidden > span { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .mt-stage > span { animation: none !important; } }
+
+/* Apparition du décor (réglage « animation d'apparition »). */
+@media (prefers-reduced-motion: no-preference) {
+  .mt-stage[data-entrance="fondu"] { animation: mt-in-fade 900ms ease both; }
+  .mt-stage[data-entrance="glisse"] { animation: mt-in-slide 900ms cubic-bezier(.2,.8,.2,1) both; }
+  .mt-stage[data-entrance="eclat"] { animation: mt-in-burst 700ms cubic-bezier(.2,.9,.3,1.2) both; }
+  .mt-stage[data-entrance="rideau"] { animation: mt-in-curtain 900ms cubic-bezier(.7,0,.2,1) both; }
+}
+@keyframes mt-in-fade { from { opacity: 0; } }
+@keyframes mt-in-slide { from { opacity: 0; transform: translateY(40px); } }
+@keyframes mt-in-burst { from { opacity: 0; transform: scale(1.08); filter: brightness(1.8); } }
+@keyframes mt-in-curtain { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Mouvements partagés (chaque famille choisit le sien, sa durée et sa direction). */
+@keyframes mt-rise { to { transform: translateY(-50%); } }
+@keyframes mt-fall { to { transform: translate(-12%, 50%); } }
+@keyframes mt-sweep { from { transform: translateX(-60%) skewX(-20deg); } to { transform: translateX(160%) skewX(-20deg); } }
+@keyframes mt-spin { to { transform: rotate(1turn); } }
+@keyframes mt-pulse { 0% { transform: scale(0.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes mt-drift { to { transform: translateX(-50%); } }
+@keyframes mt-gust { to { transform: translateX(-50%); } }
+@keyframes mt-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes mt-float { 0% { transform: translate(0, 0); } 50% { transform: translate(2%, -6%); } 100% { transform: translate(0, -12%); } }
+@keyframes mt-flash { 0%, 86%, 90%, 100% { opacity: 0; } 87% { opacity: 0.9; } 88% { opacity: 0.2; } 89% { opacity: 0.7; } }
+@keyframes mt-breathe { 0%, 100% { transform: scale(0.96); opacity: 0.75; } 50% { transform: scale(1.04); opacity: 1; } }
+@keyframes mt-scan { from { transform: translateY(-20%); } to { transform: translateY(120%); } }
+@keyframes mt-bleed { from { transform: scale(0.7); opacity: 0; } }
+@keyframes mt-flicker { 0%, 100% { opacity: 0.85; } 40% { opacity: 1; } 70% { opacity: 0.7; } }
+
+/* Fond commun : lavis des deux couleurs du membre (aucun dégradé décoratif au-delà). */
+.mt-stage::before { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(70% 60% at 78% 18%, color-mix(in srgb, var(--mt-primary) 30%, transparent), transparent 70%),
+              radial-gradient(55% 45% at 10% 85%, color-mix(in srgb, var(--mt-secondary) 22%, transparent), transparent 72%); }
+
+/* Flammes : langues de feu au pied de la page, braises qui montent. */
+[data-amb="flammes"] .mt-l1 { inset: auto 0 0; height: 55%; background: var(--mt-primary); opacity: 0.55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cpath d='M0 200V120c20-40 30 10 50-50s25 40 45 10 20-70 40-30 15 60 35 20 25-80 45-40 15 50 35 10 30-60 45-20 25 50 45 0 20 40 30 30V200Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'%3E%3Cpath d='M0 200V120c20-40 30 10 50-50s25 40 45 10 20-70 40-30 15 60 35 20 25-80 45-40 15 50 35 10 30-60 45-20 25 50 45 0 20 40 30 30V200Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+  animation: mt-flicker 2.4s ease-in-out infinite; }
+[data-amb="flammes"] .mt-l2 { height: 200%; --mt-dur: 14s; animation: mt-rise var(--mt-dur) linear infinite;
+  background: radial-gradient(circle, var(--mt-accent) 0 1.5px, transparent 2.5px) 0 0 / 90px 130px,
+              radial-gradient(circle, var(--mt-primary) 0 2px, transparent 3px) 40px 60px / 140px 170px; }
+
+/* Glace : facettes cristallines fines, reflet qui traverse en biais. */
+[data-amb="glace"] .mt-l1 { background:
+  repeating-linear-gradient(60deg, transparent 0 46px, color-mix(in srgb, var(--mt-accent) 40%, transparent) 46px 47px),
+  repeating-linear-gradient(-60deg, transparent 0 46px, color-mix(in srgb, var(--mt-accent) 28%, transparent) 46px 47px);
+  -webkit-mask-image: radial-gradient(80% 70% at 80% 20%, #000, transparent); mask-image: radial-gradient(80% 70% at 80% 20%, #000, transparent); }
+[data-amb="glace"] .mt-l2 { inset: 0 auto 0 0; width: 30%; --mt-dur: 9s; animation: mt-sweep var(--mt-dur) ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 26%, transparent), transparent); }
+
+/* Foudre : éclair brisé en travers, éclats irréguliers. */
+[data-amb="foudre"] .mt-l1 { inset: -5% 5% 20% 45%; background: var(--mt-accent); opacity: 0.45;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cpath d='M62 0 30 88h22L20 200l60-120H56L80 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 200'%3E%3Cpath d='M62 0 30 88h22L20 200l60-120H56L80 0Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-amb="foudre"] .mt-l2 { --mt-dur: 6s; animation: mt-flash var(--mt-dur) steps(1) infinite; background: color-mix(in srgb, var(--mt-accent) 30%, transparent); opacity: 0; }
+
+/* Énergie : ondes concentriques qui partent du personnage. */
+[data-amb="energie"] .mt-l1 { background: repeating-radial-gradient(circle at 72% 32%, transparent 0 34px, color-mix(in srgb, var(--mt-primary) 35%, transparent) 34px 36px);
+  -webkit-mask-image: radial-gradient(60% 60% at 72% 32%, #000, transparent); mask-image: radial-gradient(60% 60% at 72% 32%, #000, transparent); }
+[data-amb="energie"] .mt-l2 { inset: -20% -10% auto auto; width: 90vmin; height: 90vmin; border-radius: 50%; border: 3px solid var(--mt-accent); --mt-dur: 3.6s; animation: mt-pulse var(--mt-dur) ease-out infinite; }
+
+/* Lumière : rayons qui tombent d'en haut et tournent lentement. */
+[data-amb="lumiere"] .mt-l1 { inset: -60% -30% auto; height: 160%; --mt-dur: 70s; animation: mt-spin var(--mt-dur) linear infinite;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, color-mix(in srgb, var(--mt-accent) 30%, transparent) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent); }
+[data-amb="lumiere"] .mt-l2 { background: radial-gradient(40% 30% at 70% 0%, color-mix(in srgb, #fff 30%, transparent), transparent 70%); }
+
+/* Ténèbres : vignette lourde et fumée qui dérive. */
+[data-amb="tenebres"] .mt-l1 { background: radial-gradient(90% 80% at 60% 30%, transparent 30%, rgba(0,0,0,0.75)); }
+[data-amb="tenebres"] .mt-l2 { width: 200%; --mt-dur: 40s; animation: mt-drift var(--mt-dur) linear infinite; opacity: 0.6;
+  background: radial-gradient(18% 30% at 10% 70%, color-mix(in srgb, var(--mt-secondary) 45%, transparent), transparent 70%),
+              radial-gradient(20% 26% at 35% 40%, color-mix(in srgb, var(--mt-primary) 30%, transparent), transparent 70%),
+              radial-gradient(18% 30% at 60% 70%, color-mix(in srgb, var(--mt-secondary) 45%, transparent), transparent 70%),
+              radial-gradient(20% 26% at 85% 40%, color-mix(in srgb, var(--mt-primary) 30%, transparent), transparent 70%); }
+
+/* Nature : feuilles qui tombent en diagonale. */
+[data-amb="nature"] .mt-l1 { background: radial-gradient(60% 50% at 0% 100%, color-mix(in srgb, var(--mt-primary) 30%, transparent), transparent 70%); }
+[data-amb="nature"] .mt-l2 { inset: -50% 0 0 0; height: 150%; --mt-dur: 22s; animation: mt-fall var(--mt-dur) linear infinite; background: var(--mt-accent); opacity: 0.55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M20 30c10-14 26-14 30 0-10 10-22 10-30 0Z'/%3E%3Cpath d='M110 90c8-16 26-18 32-4-10 12-24 14-32 4Z'/%3E%3Cpath d='M60 130c6-12 20-12 22-2-8 8-16 8-22 2Z'/%3E%3C/svg%3E") 0 0 / 160px 160px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M20 30c10-14 26-14 30 0-10 10-22 10-30 0Z'/%3E%3Cpath d='M110 90c8-16 26-18 32-4-10 12-24 14-32 4Z'/%3E%3Cpath d='M60 130c6-12 20-12 22-2-8 8-16 8-22 2Z'/%3E%3C/svg%3E") 0 0 / 160px 160px; }
+
+/* Océan : houle à deux vitesses au pied de la page. */
+[data-amb="ocean"] .mt-l1, [data-amb="ocean"] .mt-l2 { inset: auto 0 0 0; height: 38%; width: 200%;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 40c50-30 50 30 100 0s50 30 100 0 50 30 100 0 50 30 100 0V100H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 40c50-30 50 30 100 0s50 30 100 0 50 30 100 0 50 30 100 0V100H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x; }
+[data-amb="ocean"] .mt-l1 { background: var(--mt-primary); opacity: 0.35; --mt-dur: 18s; animation: mt-drift var(--mt-dur) linear infinite; }
+[data-amb="ocean"] .mt-l2 { height: 28%; background: var(--mt-accent); opacity: 0.3; --mt-dur: 11s; animation: mt-drift var(--mt-dur) linear infinite reverse; }
+
+/* Vent : traits de vitesse horizontaux qui filent. */
+[data-amb="vent"] .mt-l1 { background: radial-gradient(50% 40% at 90% 40%, color-mix(in srgb, var(--mt-primary) 28%, transparent), transparent 70%); }
+[data-amb="vent"] .mt-l2 { width: 200%; --mt-dur: 5s; animation: mt-gust var(--mt-dur) linear infinite;
+  background: linear-gradient(90deg, transparent 0 20%, color-mix(in srgb, var(--mt-accent) 60%, transparent) 20% 32%, transparent 32%) 0 18% / 50% 2px no-repeat,
+              linear-gradient(90deg, transparent 0 55%, color-mix(in srgb, #fff 40%, transparent) 55% 63%, transparent 63%) 0 41% / 50% 1px no-repeat,
+              linear-gradient(90deg, transparent 0 8%, color-mix(in srgb, var(--mt-accent) 50%, transparent) 8% 22%, transparent 22%) 0 63% / 50% 2px no-repeat,
+              linear-gradient(90deg, transparent 0 70%, color-mix(in srgb, #fff 35%, transparent) 70% 80%, transparent 80%) 0 82% / 50% 1px no-repeat; background-repeat: repeat-x; }
+
+/* Espace : champ d'étoiles qui scintille, nébuleuse aux couleurs du membre. */
+[data-amb="espace"] .mt-l1 { background:
+  radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 70px 90px,
+  radial-gradient(circle, color-mix(in srgb, #fff 70%, transparent) 0 0.8px, transparent 1.2px) 30px 40px / 50px 60px,
+  radial-gradient(45% 35% at 70% 30%, color-mix(in srgb, var(--mt-secondary) 40%, transparent), transparent 70%); }
+[data-amb="espace"] .mt-l2 { --mt-dur: 4s; animation: mt-twinkle var(--mt-dur) ease-in-out infinite; background: radial-gradient(circle, var(--mt-accent) 0 1.5px, transparent 2px) 15px 25px / 130px 110px; }
+
+/* Céleste : constellations reliées, grande orbite qui tourne. */
+[data-amb="celeste"] .mt-l1 { background: var(--mt-accent); opacity: 0.45;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M20 40 70 60 110 30 160 80 210 60M60 180l40-30 50 20 40-40'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='20' cy='40' r='3'/%3E%3Ccircle cx='70' cy='60' r='2'/%3E%3Ccircle cx='110' cy='30' r='3'/%3E%3Ccircle cx='160' cy='80' r='2'/%3E%3Ccircle cx='210' cy='60' r='3'/%3E%3Ccircle cx='60' cy='180' r='2'/%3E%3Ccircle cx='100' cy='150' r='3'/%3E%3Ccircle cx='150' cy='170' r='2'/%3E%3Ccircle cx='190' cy='130' r='3'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 240px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M20 40 70 60 110 30 160 80 210 60M60 180l40-30 50 20 40-40'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='20' cy='40' r='3'/%3E%3Ccircle cx='70' cy='60' r='2'/%3E%3Ccircle cx='110' cy='30' r='3'/%3E%3Ccircle cx='160' cy='80' r='2'/%3E%3Ccircle cx='210' cy='60' r='3'/%3E%3Ccircle cx='60' cy='180' r='2'/%3E%3Ccircle cx='100' cy='150' r='3'/%3E%3Ccircle cx='150' cy='170' r='2'/%3E%3Ccircle cx='190' cy='130' r='3'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 240px;
+  -webkit-mask-composite: source-in; }
+[data-amb="celeste"] .mt-l2 { inset: -30% -30% auto auto; width: 120vmin; height: 120vmin; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--mt-accent) 60%, transparent); --mt-dur: 120s; animation: mt-spin var(--mt-dur) linear infinite; }
+
+/* Spirituel : orbes pâles qui flottent vers le haut. */
+[data-amb="spirituel"] .mt-l1 { background: radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--mt-secondary) 30%, transparent), transparent 70%); }
+[data-amb="spirituel"] .mt-l2 { height: 130%; --mt-dur: 16s; animation: mt-float var(--mt-dur) ease-in-out infinite alternate;
+  background: radial-gradient(circle, color-mix(in srgb, #fff 55%, var(--mt-accent)) 0 5px, transparent 9px) 10% 70% / 220px 240px,
+              radial-gradient(circle, color-mix(in srgb, #fff 40%, var(--mt-accent)) 0 3px, transparent 7px) 60% 30% / 180px 200px; }
+
+/* Magie : cercle runique à droite, anneau intérieur qui tourne. */
+[data-amb="magie"] .mt-l1, [data-amb="magie"] .mt-l2 { inset: 4% -14% auto auto; width: min(90vmin, 760px); aspect-ratio: 1; background: var(--mt-accent); }
+[data-amb="magie"] .mt-l1 { opacity: 0.32; --mt-dur: 90s; animation: mt-spin var(--mt-dur) linear infinite;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23000'%3E%3Ccircle cx='100' cy='100' r='96' stroke-width='1.5'/%3E%3Ccircle cx='100' cy='100' r='86' stroke-width='0.8' stroke-dasharray='3 5'/%3E%3Cpath d='M100 14 174 143H26Z M100 186 26 57h148Z' stroke-width='0.9'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23000'%3E%3Ccircle cx='100' cy='100' r='96' stroke-width='1.5'/%3E%3Ccircle cx='100' cy='100' r='86' stroke-width='0.8' stroke-dasharray='3 5'/%3E%3Cpath d='M100 14 174 143H26Z M100 186 26 57h148Z' stroke-width='0.9'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-amb="magie"] .mt-l2 { opacity: 0.4; transform: scale(0.55); --mt-dur: 40s; animation: mt-spin var(--mt-dur) linear infinite reverse;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='100' cy='100' r='70' stroke-dasharray='1 9'/%3E%3Ccircle cx='100' cy='100' r='50'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='100' cy='100' r='70' stroke-dasharray='1 9'/%3E%3Ccircle cx='100' cy='100' r='50'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* Cyberpunk : grille en perspective, lignes de balayage, barre qui descend. */
+[data-amb="cyberpunk"] .mt-l1 { inset: 45% -20% -10%; transform: perspective(500px) rotateX(58deg); transform-origin: top;
+  background: linear-gradient(color-mix(in srgb, var(--mt-accent) 55%, transparent) 1px, transparent 1px) 0 0 / 46px 46px,
+              linear-gradient(90deg, color-mix(in srgb, var(--mt-secondary) 55%, transparent) 1px, transparent 1px) 0 0 / 46px 46px;
+  -webkit-mask-image: linear-gradient(#000, transparent 85%); mask-image: linear-gradient(#000, transparent 85%); }
+[data-amb="cyberpunk"] .mt-l2 { height: 14%; --mt-dur: 7s; animation: mt-scan var(--mt-dur) linear infinite;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--mt-accent) 22%, transparent), transparent), repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,0.25) 2px 3px); }
+
+/* Urbain : trame offset et bandes de chantier en coin. */
+[data-amb="urbain"] .mt-l1 { background: radial-gradient(circle, color-mix(in srgb, var(--mt-primary) 55%, transparent) 0 3px, transparent 3.5px) 0 0 / 14px 14px;
+  -webkit-mask-image: linear-gradient(120deg, #000 0 30%, transparent 60%); mask-image: linear-gradient(120deg, #000 0 30%, transparent 60%); }
+[data-amb="urbain"] .mt-l2 { inset: auto -10% 6% auto; width: 70%; height: 46px; transform: rotate(-8deg);
+  background: repeating-linear-gradient(45deg, var(--mt-accent) 0 18px, #111 18px 36px); opacity: 0.55; }
+
+/* Encre : éclaboussures de pinceau qui s'étendent à l'ouverture. */
+[data-amb="encre"] .mt-l1 { inset: -6% -6% auto auto; width: min(80vmin, 640px); aspect-ratio: 1; background: var(--mt-primary); opacity: 0.4; animation: mt-bleed 1.4s cubic-bezier(.2,.8,.2,1) both;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M100 20c30 0 18 30 46 34s40 30 20 50 6 46-28 52-30 30-60 14-50-6-48-40-22-30-6-60 46-50 76-50Z'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3Ccircle cx='180' cy='170' r='6'/%3E%3Ccircle cx='170' cy='24' r='4'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M100 20c30 0 18 30 46 34s40 30 20 50 6 46-28 52-30 30-60 14-50-6-48-40-22-30-6-60 46-50 76-50Z'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3Ccircle cx='180' cy='170' r='6'/%3E%3Ccircle cx='170' cy='24' r='4'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-amb="encre"] .mt-l2 { inset: auto auto 10% -4%; width: 70%; height: 18%; background: var(--mt-secondary); opacity: 0.35; animation: mt-bleed 1.8s 200ms cubic-bezier(.2,.8,.2,1) both;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30C60 10 120 50 200 26s140-20 200 4c-60 24-130 24-200 20S50 54 0 30Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30C60 10 120 50 200 26s140-20 200 4c-60 24-130 24-200 20S50 54 0 30Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+
+/* Manga classique : lignes de concentration vers le personnage, trame qui respire. */
+[data-amb="manga"] .mt-l1 { background: repeating-conic-gradient(from 0deg at 72% 34%, color-mix(in srgb, var(--mt-text, #fff) 22%, transparent) 0 1.2deg, transparent 1.2deg 7deg);
+  -webkit-mask-image: radial-gradient(circle at 72% 34%, transparent 18%, #000 60%); mask-image: radial-gradient(circle at 72% 34%, transparent 18%, #000 60%); }
+[data-amb="manga"] .mt-l2 { --mt-dur: 5s; animation: mt-twinkle var(--mt-dur) ease-in-out infinite; background: radial-gradient(circle, color-mix(in srgb, var(--mt-primary) 60%, transparent) 0 1.6px, transparent 2px) 0 0 / 8px 8px;
+  -webkit-mask-image: linear-gradient(200deg, transparent 50%, #000); mask-image: linear-gradient(200deg, transparent 50%, #000); }
+
+/* Fantastique : éclats en losange qui scintillent en dérivant. */
+[data-amb="fantastique"] .mt-l1 { background: radial-gradient(50% 40% at 30% 20%, color-mix(in srgb, var(--mt-secondary) 32%, transparent), transparent 70%); }
+[data-amb="fantastique"] .mt-l2 { height: 140%; --mt-dur: 18s; animation: mt-float var(--mt-dur) ease-in-out infinite alternate; background: var(--mt-accent); opacity: 0.6;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M30 20l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z'/%3E%3Cpath d='M140 90l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z'/%3E%3Cpath d='M80 160l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z'/%3E%3C/svg%3E") 0 0 / 200px 200px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M30 20l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z'/%3E%3Cpath d='M140 90l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z'/%3E%3Cpath d='M80 160l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z'/%3E%3C/svg%3E") 0 0 / 200px 200px; }
+
+/* Cristaux : grands éclats taillés, reflet qui les parcourt. */
+[data-amb="cristaux"] .mt-l1 { inset: 0 -5% 0 40%; background: linear-gradient(160deg, color-mix(in srgb, var(--mt-accent) 50%, transparent), color-mix(in srgb, var(--mt-primary) 30%, transparent));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'%3E%3Cpath d='M120 0 160 90 130 160ZM40 60l50 80-60 40ZM170 150l30 90-60 60ZM70 200l40 50-50 50Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300' preserveAspectRatio='none'%3E%3Cpath d='M120 0 160 90 130 160ZM40 60l50 80-60 40ZM170 150l30 90-60 60ZM70 200l40 50-50 50Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+[data-amb="cristaux"] .mt-l2 { inset: 0 auto 0 30%; width: 20%; --mt-dur: 7s; animation: mt-sweep var(--mt-dur) ease-in-out infinite; background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 35%, transparent), transparent); }
+
+/* Aura : flamme d'énergie autour du personnage, qui respire. */
+[data-amb="aura"] .mt-l1 { inset: -10% -10% 10% 35%; --mt-dur: 3.2s; animation: mt-breathe var(--mt-dur) ease-in-out infinite;
+  background: radial-gradient(38% 46% at 50% 55%, transparent 50%, color-mix(in srgb, var(--mt-accent) 55%, transparent) 62%, transparent 78%); }
+[data-amb="aura"] .mt-l2 { inset: auto -10% -5% 35%; height: 70%; width: 200%; --mt-dur: 6s; animation: mt-rise var(--mt-dur) linear infinite; opacity: 0.5;
+  background: radial-gradient(4px 20px at 50% 50%, var(--mt-accent), transparent) 0 0 / 60px 90px; }
+
+/* Combat martial : impact en éclat derrière le personnage, coup de pinceau tranchant. */
+[data-amb="martial"] .mt-l1 { background: repeating-conic-gradient(from 8deg at 70% 38%, color-mix(in srgb, var(--mt-primary) 45%, transparent) 0 4deg, transparent 4deg 22deg);
+  -webkit-mask-image: radial-gradient(circle at 70% 38%, #000 0 20%, transparent 55%); mask-image: radial-gradient(circle at 70% 38%, #000 0 20%, transparent 55%); }
+[data-amb="martial"] .mt-l2 { inset: 30% -5% auto 0; height: 16%; background: var(--mt-accent); opacity: 0.4; transform: rotate(-12deg); animation: mt-in-curtain 700ms 300ms cubic-bezier(.7,0,.2,1) both;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22C80 4 200 0 400 14 300 26 160 40 0 22Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22C80 4 200 0 400 14 300 26 160 40 0 22Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+
+/* Textures, par-dessus l'ambiance. */
+.mt-stage .mt-tex { opacity: 0; }
+[data-texture="grain"] .mt-tex { opacity: 0.16; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); mix-blend-mode: overlay; }
+[data-texture="papier"] .mt-tex { opacity: 0.22; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.9 0 0 0 0 0.8 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; }
+[data-texture="trame"] .mt-tex { opacity: 0.2; background: radial-gradient(circle, currentColor 0 1px, transparent 1.4px) 0 0 / 6px 6px; color: var(--mt-text, #fff); }
+[data-texture="toile"] .mt-tex { opacity: 0.12; background: repeating-linear-gradient(45deg, var(--mt-text, #fff) 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, var(--mt-text, #fff) 0 1px, transparent 1px 7px); }
+
+/* Fiche membre : le décor vit sous l'en-tête, comme la miniature floue d'origine. */
+.pf-page.has-mt .pf-backdrop { height: min(1100px, 130vh); }
+.pf-page.has-mt .pf-backdrop-img { opacity: 0.22; }

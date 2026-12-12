@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Pause, Play, Shuffle } from "lucide-react";
 import type { AnimeSong } from "../../lib/anime-song";
 import { useMusicDock } from "./MusicDock";
+import { claimAudio, releaseAudio } from "../../lib/audio-bus";
 
 export default function SongOfTheDay({ initial, today = true }: { initial: AnimeSong; today?: boolean }) {
   const [song, setSong] = useState(initial);
@@ -25,7 +26,7 @@ export default function SongOfTheDay({ initial, today = true }: { initial: Anime
     a.removeAttribute("src");
     a.load();
   };
-  useEffect(() => { const a = audio.current; return () => release(a); }, []);
+  useEffect(() => { const a = audio.current; return () => { release(a); releaseAudio("extrait"); }; }, []);
   // Le lecteur global reprend la main : l'extrait s'arrête.
   useEffect(() => { if (dock?.playing) audio.current?.pause(); }, [dock?.playing]);
 
@@ -33,7 +34,7 @@ export default function SongOfTheDay({ initial, today = true }: { initial: Anime
   async function start(url: string) {
     const a = audio.current;
     if (!a) return;
-    if (dock?.playing) dock.minimize();
+    claimAudio("extrait"); // le lecteur global se met en pause et reprendra après l'extrait
     if (a.getAttribute("src") !== url) { release(a); a.src = url; a.load(); }
     try { await a.play(); setError(null); }
     catch (e) {
@@ -102,7 +103,7 @@ export default function SongOfTheDay({ initial, today = true }: { initial: Anime
                 <audio
                   ref={audio} preload="none"
                   onError={() => { if (audio.current?.getAttribute("src")) { setPlaying(false); setError("Cet extrait ne se charge pas. Touche Lecture pour réessayer ou tire-en un autre."); release(audio.current); } }}
-                  onPlay={() => setPlaying(true)} onPlaying={() => setError(null)} onPause={() => setPlaying(false)}
+                  onPlay={() => setPlaying(true)} onPlaying={() => setError(null)} onPause={() => { setPlaying(false); releaseAudio("extrait"); }}
                   onEnded={() => { setPlaying(false); setProgress(0); }}
                   onTimeUpdate={(e) => { const a = e.currentTarget; setProgress(a.duration ? a.currentTime / a.duration : 0); }}
                 />

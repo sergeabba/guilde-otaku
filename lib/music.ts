@@ -5,7 +5,23 @@
 // (lien de recherche YouTube à la place). Seuls les lecteurs officiels sont
 // utilisés, et uniquement après un appui du visiteur.
 
-export type MusicProvider = "youtube" | "spotify" | "apple";
+export type MusicProvider = "youtube" | "spotify" | "apple" | "file";
+
+/**
+ * Fichier audio importé par l'administrateur dans le stockage de la Guilde (Supabase
+ * Storage, dossier audio/) ou servi par le site lui-même (/audio/...). Seul ce type
+ * permet fondus, point de départ, boucle et contrôles d'écran verrouillé.
+ */
+const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|webm)$/i;
+export function isAudioFileUrl(id: string): boolean {
+  if (id.length > 600) return false;
+  if (/^\/(audio|_opt)\/[\w./-]+$/.test(id) && !id.includes("..")) return AUDIO_EXT.test(id);
+  try {
+    const u = new URL(id);
+    return u.protocol === "https:" && /\.supabase\.(co|in)$/.test(u.hostname)
+      && u.pathname.startsWith("/storage/v1/object/public/") && AUDIO_EXT.test(u.pathname);
+  } catch { return false; }
+}
 
 export interface MusicRef {
   provider: MusicProvider;
@@ -68,23 +84,26 @@ export function isValidMusicId(provider: unknown, id: unknown): provider is Musi
   if (provider === "youtube") return /^[\w-]{11}$/.test(id);
   if (provider === "spotify") return /^(track|album|playlist)\/[A-Za-z0-9]{22}$/.test(id);
   if (provider === "apple") return apple(new URL(`https://music.apple.com/${id}`)) === id;
+  if (provider === "file") return isAudioFileUrl(id);
   return false;
 }
 
 export function embedUrl(t: MusicRef): string {
   if (t.provider === "youtube") return `https://www.youtube-nocookie.com/embed/${t.id}?autoplay=1&rel=0`;
   if (t.provider === "spotify") return `https://open.spotify.com/embed/${t.id}?utm_source=generator`;
+  if (t.provider === "file") return t.id;
   return `https://embed.music.apple.com/${t.id}`;
 }
 
 export function openUrl(t: MusicRef): string {
   if (t.provider === "youtube") return `https://www.youtube.com/watch?v=${t.id}`;
   if (t.provider === "spotify") return `https://open.spotify.com/${t.id}`;
+  if (t.provider === "file") return t.id;
   return `https://music.apple.com/${t.id}`;
 }
 
 /** Plateformes jouées dans le lecteur flottant du site. */
-export const PLAYABLE: MusicProvider[] = ["youtube", "spotify"];
+export const PLAYABLE: MusicProvider[] = ["youtube", "spotify", "file"];
 export const isPlayable = (t: MusicRef) => PLAYABLE.includes(t.provider);
 
 /** Recherche YouTube du même titre (aucun lien de morceau inventé). */
@@ -93,14 +112,15 @@ export function youtubeSearchUrl(t: { title?: string; artist?: string }): string
   return q ? `https://www.youtube.com/results?search_query=${encodeURIComponent(q.slice(0, 120))}` : null;
 }
 
-export const PROVIDER_LABEL: Record<MusicProvider, string> = { youtube: "YouTube", spotify: "Spotify", apple: "Apple Music" };
+export const PROVIDER_LABEL: Record<MusicProvider, string> = { youtube: "YouTube", spotify: "Spotify", apple: "Apple Music", file: "Fichier audio" };
 
 /** Ce que le visiteur entendra, selon la plateforme (à afficher près du lecteur). */
 export const PROVIDER_LIMIT: Record<MusicProvider, string> = {
   youtube: "Lecture complète, avec publicités possibles.",
   spotify: "Extrait de 30 secondes, ou morceau complet si tu es connecté à Spotify dans ce navigateur.",
   apple: "Apple Music n'est plus lu sur le site : écoute ce titre sur YouTube.",
+  file: "Lecture complète sur le site.",
 };
 
 /** Hauteur du lecteur intégré officiel. */
-export const EMBED_HEIGHT: Record<MusicProvider, number> = { youtube: 0, spotify: 152, apple: 175 };
+export const EMBED_HEIGHT: Record<MusicProvider, number> = { youtube: 0, spotify: 152, apple: 175, file: 0 };

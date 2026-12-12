@@ -42,6 +42,9 @@ import MemberCharacter from "./MemberCharacter";
 import MemberCollector from "./MemberCollector";
 import type { Pouvoirs } from "../../../data/pouvoirs";
 import "./profile.css";
+import ThemeStage from "../../components/theme/ThemeStage";
+import CharacterThemeButton, { themeTrack, useCharacterTheme } from "../../components/theme/CharacterThemeButton";
+import { resolveTheme, type AutoPalette } from "../../../lib/member-theme";
 
 export interface ProfileNeighbor {
   id: number;
@@ -56,7 +59,9 @@ export type ProfileMode = "personnage" | "fiche" | "planche" | "carte";
 
 const STAT_LABELS: [keyof Member["stats"], string][] = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]];
 
-export default function MemberProfileClient({ member, prev, next, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, links = null }: {
+export default function MemberProfileClient({ member, prev, next, chroniques, pouvoirs = null, initialMode = "fiche", backdrop = null, links = null, palette = null }: {
+  /** Palette du portrait anime calculée sur le serveur (thème automatique). */
+  palette?: AutoPalette | null;
   member: Member;
   /** Liens publiés et affinités culturelles (lib/liens.ts) */
   links?: MemberLinksData | null;
@@ -120,6 +125,10 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   const anime = extras.favoriteAnime ?? [];
   const manga = extras.favoriteManga ?? [];
   const music = extras.music ?? [];
+  // Thème personnel : couleurs et ambiance de la fiche (le grade garde --gk-accent).
+  const theme = resolveTheme(extras.theme, accent, member.animeChar, palette);
+  const charTheme = extras.characterTheme ? themeTrack(extras.characterTheme, member, theme.accent) : null;
+  useCharacterTheme(charTheme);
   const awards = memberAwards(member);
   const stats = member.stats && STAT_LABELS.some(([k]) => (member.stats[k] ?? 0) > 0) ? member.stats : null;
   const special = member.special && member.special.name && !["—", "Inconnu"].includes(member.special.name) ? member.special : null;
@@ -168,11 +177,12 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   const num = (id: string) => sections.find((t) => t.id === id)?.n ?? "";
 
   return (
-    <div className="gk-page tone-dark pf-page" data-member-page={member.id} style={{ "--gk-accent": accent, "--pf-on": onColor(accent) } as React.CSSProperties}>
+    <div className="gk-page tone-dark pf-page has-mt" data-member-page={member.id} data-theme-source={theme.source} style={{ "--gk-accent": accent, "--pf-on": onColor(accent), ...theme.vars } as React.CSSProperties}>
       <GuildeHeader activePage="membres" accentColor={accent} tone="dark" />
 
       {/* Fond de la fiche : portrait anime flouté, lueur à la couleur du rang, trame. */}
       <div className="pf-backdrop" aria-hidden="true">
+        <ThemeStage theme={theme} />
         {backdrop && <span className="pf-backdrop-img" style={{ backgroundImage: `url(${JSON.stringify(backdrop)})` }} />}
       </div>
 
@@ -215,6 +225,7 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
               <button type="button" className="gk-btn gk-btn--ghost" onClick={() => setShareOpen(true)}>
                 <Share2 size={17} aria-hidden="true" /> Partager la fiche
               </button>
+              <CharacterThemeButton track={charTheme} />
             </div>
           </>
         ) : (<>

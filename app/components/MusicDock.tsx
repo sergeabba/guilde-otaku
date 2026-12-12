@@ -9,20 +9,38 @@
 // l'autre du site (le lecteur vit dans la mise en page racine).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ExternalLink, Maximize2, Minimize2, Music, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, ChevronUp, ExternalLink, ListMusic, Maximize2, Minimize2, Music, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import type { MemberTrack } from "../../lib/member-extras";
 import { PROVIDER_LABEL, PROVIDER_LIMIT, isPlayable, openUrl, youtubeSearchUrl } from "../../lib/music";
+import { audioClaimed, readPrefs, themeMayAutostart, writePrefs, DEFAULT_PREFS, type SoundPrefs, type ThemeBehavior } from "../../lib/audio-bus";
+import SoundInvite from "./SoundInvite";
+
+export type TrackKind = "theme" | "favori" | "ost" | "generique" | "evenement";
+export const KIND_LABEL: Record<TrackKind, string> = { theme: "Thème de personnage", favori: "Musique favorite", ost: "OST favorite", generique: "Générique", evenement: "Événement" };
 
 export interface DockTrack extends MemberTrack {
   /** Membre dont c'est la playlist (affiché dans le lecteur). */
   owner?: string;
+  /** Identifiant du membre (lien vers sa fiche). */
+  ownerId?: number;
+  kind?: TrackKind;
+  /** Couleur du thème du membre : le lecteur s'en habille discrètement. */
+  accent?: string;
 }
+
+export type ThemeOffer = "started" | "same" | "skipped" | "needs-tap";
 
 interface DockApi {
   current: DockTrack | null;
   playing: boolean;
+  /** Lecture refusée par le navigateur (pas d'appui) : afficher un bouton Lecture. */
+  blocked: boolean;
+  prefs: SoundPrefs;
   /** Lance une file de morceaux à partir de l'index donné. */
   play: (queue: DockTrack[], index?: number) => void;
+  /** Propose le thème d'un membre selon les préférences du visiteur (jamais forcé). */
+  offerTheme: (t: DockTrack) => ThemeOffer;
   toggle: () => void;
   /** Met en pause et réduit le lecteur (ex. pendant un combat plein écran). */
   minimize: () => void;
@@ -54,6 +72,23 @@ function loadYouTube(): Promise<YTNamespace> {
 }
 
 const key = (t: MemberTrack) => `${t.provider}:${t.id}`;
+const fmt = (t: number) => (Number.isFinite(t) && t >= 0 ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00");
+const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+/** Volume progressif d'un élément audio (fondu), annulable. */
+function fade(el: HTMLAudioElement, to: number, sec: number, done?: () => void): () => void {
+  const from = el.volume;
+  if (sec <= 0.05 || Math.abs(to - from) < 0.01) { el.volume = Math.min(1, Math.max(0, to)); done?.(); return () => {}; }
+  let raf = 0; const t0 = performance.now();
+  const tick = (now: number) => {
+    const k = Math.min(1, (now - t0) / (sec * 1000));
+    el.volume = Math.min(1, Math.max(0, from + (to - from) * k));
+    if (k < 1) raf = requestAnimationFrame(tick); else done?.();
+  };
+  raf = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(raf);
+}
 
 export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   const [queue, setQueue] = useState<DockTrack[]>([]);
@@ -74,6 +109,32 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   const player = useRef<YTPlayer | null>(null);
   const playerKind = useRef<"youtube" | null>(null);
   const current = queue[index] ?? null;
+  // Fichiers audio : deux éléments pour le fondu enchaîné d'une piste à l'autre.
+  const els = useRef<HTMLAudioElement[]>([]);
+  const active = useRef(0);
+  const fades = useRef<(() => void)[]>([() => {}, () => {}]);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [blocked, setBlocked] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [loopMode, setLoopMode] = useState<"off" | "all" | "one">("all");
+  const [shuffle, setShuffle] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [prefs, setPrefs] = useState<SoundPrefs>(DEFAULT_PREFS);
+  const prefsRef = useRef(prefs);
+  const resumeAfterClaim = useRef(false);
+  const loopModeRef = useRef(loopMode);
+  useEffect(() => { loopModeRef.current = loopMode; }, [loopMode]);
+  const shuffleRef = useRef(false);
+  useEffect(() => { shuffleRef.current = shuffle; }, [shuffle]);
+  const playingRef = useRef(false);
+  useEffect(() => { playingRef.current = playing; }, [playing]);
+  useEffect(() => {
+    const sync = () => { const p = readPrefs(); prefsRef.current = p; setPrefs(p); };
+    sync();
+    window.addEventListener("gk:sound-prefs", sync);
+    return () => window.removeEventListener("gk:sound-prefs", sync);
+  }, []);
   const indexRef = useRef(0);
   const queueRef = useRef<DockTrack[]>([]);
   useEffect(() => { indexRef.current = index; queueRef.current = queue; }, [index, queue]);
@@ -82,8 +143,12 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
     const q = queueRef.current;
     if (q.length < 2) return;
     setError(null);
-    setIndex((i) => (i + dir + q.length) % q.length);
+    setIndex((i) => {
+      if (shuffleRef.current && q.length > 2) { let n = i; while (n === i) n = Math.floor(Math.random() * q.length); return n; }
+      return (i + dir + q.length) % q.length;
+    });
   }, []);
+
 
   // Charge ou change la vidéo YouTube quand le morceau courant change.
   useEffect(() => {
@@ -124,26 +189,198 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => { if (current?.provider !== "youtube") dropYouTube(); }, [current, dropYouTube]);
 
+  // ── Moteur des fichiers audio ──────────────────────────────────────────────
+  const getEls = useCallback(() => {
+    if (!els.current.length) {
+      els.current = [0, 1].map(() => { const a = new Audio(); a.preload = "metadata"; a.setAttribute("playsinline", ""); return a; });
+    }
+    return els.current;
+  }, []);
+  const targetVol = useCallback((t: DockTrack | null) => (muted ? 0 : prefsRef.current.volume * (t?.volume ?? 1)), [muted]);
+  const fileTrack = useRef<DockTrack | null>(null);
+
+  /** Arrête un élément en fondu puis libère son flux (iOS garde sinon chaque flux ouvert). */
+  const stopEl = useCallback((i: number, sec: number) => {
+    const el = els.current[i];
+    if (!el) return;
+    fades.current[i]();
+    fades.current[i] = fade(el, 0, reduced() ? 0 : sec, () => { el.pause(); el.removeAttribute("src"); el.load(); });
+  }, []);
+
+  const startFile = useCallback((t: DockTrack) => {
+    const [a, b] = getEls();
+    const prev = fileTrack.current;
+    const sameTrack = prev && key(prev) === key(t);
+    const cur = [a, b][active.current];
+    if (sameTrack && cur.getAttribute("src")) { // même piste (retour sur une fiche) : pas de redémarrage
+      if (cur.paused) { cur.play().then(() => { setPlaying(true); setBlocked(false); fades.current[active.current](); fades.current[active.current] = fade(cur, targetVol(t), 0.4); }).catch(() => { setBlocked(true); setPlaying(false); }); }
+      return;
+    }
+    const next = 1 - active.current;
+    const el = [a, b][next];
+    if (prev) stopEl(active.current, Math.max(0.6, prev.fadeOut ?? 1.2));
+    active.current = next; fileTrack.current = t;
+    fades.current[next]();
+    el.volume = 0; el.loop = false;
+    el.src = t.id;
+    const seek = () => { if (t.start) { try { el.currentTime = t.start; } catch { /* pas encore prêt */ } } };
+    el.addEventListener("loadedmetadata", seek, { once: true });
+    setTime(t.start ?? 0); setDuration(t.duration ?? 0);
+    el.play().then(() => {
+      setPlaying(true); setBlocked(false);
+      fades.current[next] = fade(el, targetVol(t), reduced() ? 0 : (t.fadeIn ?? 0.8));
+    }).catch((e: Error) => {
+      setPlaying(false);
+      if (e.name === "NotAllowedError") setBlocked(true);
+      else if (e.name !== "AbortError") setError("Ce fichier audio ne peut pas être lu.");
+    });
+  }, [getEls, stopEl, targetVol]);
+
+  // Suivi de la lecture : progression, point de fin, boucle, piste suivante.
+  useEffect(() => {
+    if (!current || current.provider !== "file") return;
+    const el = getEls()[active.current];
+    let last = 0;
+    const onTime = () => {
+      const now = performance.now();
+      const t = fileTrack.current;
+      if (!t) return;
+      const end = t.end ?? (Number.isFinite(el.duration) ? el.duration : 0);
+      if (end && el.currentTime >= end - 0.15) { onEnd(); return; }
+      if (now - last > 250) { last = now; setTime(el.currentTime); if (Number.isFinite(el.duration)) setDuration(t.end ?? el.duration); }
+    };
+    const onEnd = () => {
+      const t = fileTrack.current;
+      if (!t) return;
+      if (t.loop || loopModeRef.current === "one" || (queueRef.current.length < 2 && loopModeRef.current === "all" && t.loop)) {
+        try { el.currentTime = t.start ?? 0; } catch { /* rien */ }
+        void el.play().catch(() => {});
+        return;
+      }
+      if (queueRef.current.length > 1 && (loopModeRef.current === "all" || indexRef.current < queueRef.current.length - 1)) step(1);
+      else { el.pause(); setPlaying(false); setTime(t.start ?? 0); try { el.currentTime = t.start ?? 0; } catch { /* rien */ } }
+    };
+    const onPause = () => { if (!el.ended) setPlaying(false); };
+    const onPlay = () => setPlaying(true);
+    const onErr = () => { if (el.getAttribute("src")) { setPlaying(false); setError("Ce fichier audio est indisponible."); } };
+    el.addEventListener("timeupdate", onTime);
+    el.addEventListener("ended", onEnd);
+    el.addEventListener("pause", onPause);
+    el.addEventListener("play", onPlay);
+    el.addEventListener("error", onErr);
+    return () => { el.removeEventListener("timeupdate", onTime); el.removeEventListener("ended", onEnd); el.removeEventListener("pause", onPause); el.removeEventListener("play", onPlay); el.removeEventListener("error", onErr); };
+  }, [current, getEls, step]);
+
+  useEffect(() => {
+    if (current?.provider === "file") { const t = current; void Promise.resolve().then(() => startFile(t)); }
+    else if (fileTrack.current) { stopEl(active.current, 0.8); fileTrack.current = null; }
+  }, [current, startFile, stopEl]);
+
+  // Volume du visiteur ou coupure du son : appliqué sans relancer la piste.
+  useEffect(() => {
+    const el = els.current[active.current];
+    if (el && fileTrack.current && !el.paused) { fades.current[active.current](); fades.current[active.current] = fade(el, targetVol(fileTrack.current), 0.2); }
+  }, [prefs.volume, muted, targetVol]);
+
+  const seekTo = useCallback((sec: number) => {
+    const el = els.current[active.current];
+    if (!el || !fileTrack.current) return;
+    try { el.currentTime = Math.max(0, sec); setTime(sec); } catch { /* flux pas prêt */ }
+  }, []);
+
+  const pauseFile = useCallback((sec = 0.35) => {
+    const el = els.current[active.current];
+    if (!el || el.paused) return;
+    fades.current[active.current]();
+    fades.current[active.current] = fade(el, 0, reduced() ? 0 : sec, () => el.pause());
+  }, []);
+  const resumeFile = useCallback(() => {
+    const el = els.current[active.current];
+    if (!el || !fileTrack.current) return;
+    el.play().then(() => { setBlocked(false); fades.current[active.current](); fades.current[active.current] = fade(el, targetVol(fileTrack.current), reduced() ? 0 : 0.5); })
+      .catch((e: Error) => { if (e.name === "NotAllowedError") setBlocked(true); });
+  }, [targetVol]);
+
   const play = useCallback((q: DockTrack[], i = 0) => {
     const list = q.filter(isPlayable);
     if (!list.length) return;
     startPath.current = window.location.pathname; setBubble(false);
     const start = Math.max(0, list.findIndex((t) => key(t) === key(q[i] ?? list[0])));
-    setError(null); setMinimized(false); setQueue(list); setIndex(start);
+    setError(null); setMinimized(false); setBlocked(false); setQueue(list); setIndex(start);
     setPlaying(list[start].provider === "spotify");
+    // Appui du visiteur : on débloque tout de suite l'élément audio (règle iOS).
+    if (list[start].provider === "file") { const el = getEls()[1 - active.current]; if (!el.getAttribute("src")) { el.src = SILENT; void el.play().catch(() => {}); } }
+  }, [getEls]);
+
+  const offerTheme = useCallback((t: DockTrack): ThemeOffer => {
+    const cur = queueRef.current[indexRef.current];
+    if (cur && key(cur) === key(t)) return "same";
+    if (t.autoplay === false || audioClaimed()) return "skipped";
+    if (!themeMayAutostart(prefsRef.current, playingRef.current)) return "skipped";
+    if (t.provider !== "file") return "needs-tap";
+    startPath.current = window.location.pathname; setBubble(false);
+    setError(null); setMinimized(false); setQueue([t]); setIndex(0);
+    return "started";
   }, []);
 
   const toggle = useCallback(() => {
     if (!current) return;
     if (minimized) { setMinimized(false); return; } // réouvre : la vidéo reprend
+    if (current.provider === "file") { if (playing) pauseFile(); else resumeFile(); return; }
     if (current.provider !== "youtube" || !player.current) return;
     if (playing) player.current.pauseVideo(); else player.current.playVideo();
-  }, [current, minimized, playing]);
+  }, [current, minimized, playing, pauseFile, resumeFile]);
 
   const minimize = useCallback(() => {
     try { player.current?.pauseVideo(); } catch { /* lecteur pas prêt */ }
+    if (fileTrack.current) { pauseFile(); setPlaying(false); setMinimized(true); setExpanded(false); return; }
     dropYouTube(); setPlaying(false); setMinimized(true);
-  }, [dropYouTube]);
+  }, [dropYouTube, pauseFile]);
+
+  // Priorités : cérémonie, vidéo, extrait ou combat suspendent le lecteur, qui reprend ensuite.
+  useEffect(() => {
+    const onClaim = () => {
+      if (!playingRef.current) return;
+      resumeAfterClaim.current = true;
+      if (fileTrack.current) pauseFile(0.5);
+      else { try { player.current?.pauseVideo(); } catch { /* lecteur pas prêt */ } }
+    };
+    const onRelease = (e: Event) => {
+      if ((e as CustomEvent<{ active: string[] }>).detail.active.length || !resumeAfterClaim.current) return;
+      resumeAfterClaim.current = false;
+      if (fileTrack.current) resumeFile();
+      else { try { player.current?.playVideo(); } catch { /* lecteur pas prêt */ } }
+    };
+    window.addEventListener("gk:audio-claim", onClaim);
+    window.addEventListener("gk:audio-release", onRelease);
+    return () => { window.removeEventListener("gk:audio-claim", onClaim); window.removeEventListener("gk:audio-release", onRelease); };
+  }, [pauseFile, resumeFile]);
+
+  // Écran verrouillé et centre de contrôle (Media Session), quand le navigateur le permet.
+  useEffect(() => {
+    if (!("mediaSession" in navigator) || !current) return;
+    const ms = navigator.mediaSession;
+    try {
+      const art = current.cover ?? (current.provider === "youtube" ? `https://i.ytimg.com/vi/${current.id}/hqdefault.jpg` : undefined);
+      ms.metadata = new MediaMetadata({
+        title: current.title || "Morceau sans titre",
+        artist: [current.artist, current.owner ? `Guilde Otaku · ${current.owner}` : "Guilde Otaku"].filter(Boolean).join(" · "),
+        album: current.work ?? current.album ?? (current.kind ? KIND_LABEL[current.kind] : ""),
+        artwork: art ? [{ src: art, sizes: "512x512" }] : [],
+      });
+      if (current.provider === "file") {
+        ms.setActionHandler("play", () => resumeFile());
+        ms.setActionHandler("pause", () => pauseFile(0.2));
+        ms.setActionHandler("seekto", (d) => { if (typeof d.seekTime === "number") seekTo(d.seekTime); });
+      }
+      ms.setActionHandler("previoustrack", queueRef.current.length > 1 ? () => step(-1) : null);
+      ms.setActionHandler("nexttrack", queueRef.current.length > 1 ? () => step(1) : null);
+    } catch { /* API partielle (anciens Safari) */ }
+  }, [current, pauseFile, resumeFile, seekTo, step]);
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    try { navigator.mediaSession.playbackState = !current ? "none" : playing ? "playing" : "paused"; } catch { /* rien */ }
+  }, [current, playing]);
   // On quitte la page d'où vient la musique : le lecteur passe en bulle et continue.
   useEffect(() => {
     if (!current || minimized || !startPath.current || pathname === startPath.current) return;
@@ -175,7 +412,18 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("gk-mdock-corner", c); } catch { /* stockage indisponible */ }
   };
 
-  const close = () => { dropYouTube(); setQueue([]); setIndex(0); setPlaying(false); setMinimized(false); setError(null); };
+  const close = () => {
+    dropYouTube();
+    if (fileTrack.current) { stopEl(active.current, 0.4); fileTrack.current = null; }
+    setQueue([]); setIndex(0); setPlaying(false); setMinimized(false); setError(null); setExpanded(false); setBlocked(false);
+  };
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setExpanded(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded]);
+  const setBehavior = (b: ThemeBehavior) => writePrefs({ behavior: b });
 
   // Signale au reste du site qu'un lecteur occupe le bas de l'écran, avec sa hauteur :
   // la page réserve cette place en bas pour que rien ne reste caché dessous.
@@ -193,20 +441,22 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   }, [current, minimized]);
 
   const api = useMemo<DockApi>(() => ({
-    current, playing: playing && !minimized, play, toggle, minimize,
+    current, playing: playing && !minimized, blocked, prefs, play, offerTheme, toggle, minimize,
     isCurrent: (t) => !!current && key(t) === key(current),
-  }), [current, playing, minimized, play, toggle, minimize]);
+  }), [current, playing, minimized, blocked, prefs, play, offerTheme, toggle, minimize]);
 
   const label = current ? [current.title, current.artist].filter(Boolean).join(" · ") || "Morceau sans titre" : "";
 
   return (
     <Ctx.Provider value={api}>
       {children}
+      <SoundInvite onEnable={() => getEls().forEach((el) => { if (!el.getAttribute("src")) { el.src = SILENT; void el.play().catch(() => {}); } })} />
       {current && (
         <aside
           ref={dockRef}
           className={`mdock${minimized ? " is-min" : ""}${bubble && !minimized ? ` is-bubble at-${corner}` : ""}`}
           aria-label="Lecteur de musique"
+          style={current.accent ? ({ "--mdock-accent": current.accent } as React.CSSProperties) : undefined}
           onPointerDown={onDragStart} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}
         >
           {minimized ? (
@@ -215,6 +465,88 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
               <span className="mdock-pill-txt"><strong>{current.title || "Morceau sans titre"}</strong><small>En pause · reprendre</small></span>
               <Play size={18} aria-hidden="true" />
             </button>
+          ) : current.provider === "file" ? (
+            <div className={`mdock-card mdock-card--file${expanded ? " is-expanded" : ""}`} role={expanded ? "region" : undefined} aria-label={expanded ? "Lecteur développé" : undefined}>
+              {expanded && (
+                <div className="mdock-x-art">
+                  <Cover t={current} size={320} />
+                </div>
+              )}
+              <div className="mdock-head">
+                {!expanded && <Cover t={current} />}
+                <div className="mdock-txt" aria-live="polite">
+                  <small>{current.kind ? KIND_LABEL[current.kind] : "Ongaku"}{current.owner ? ` · ${current.owner}` : ""}{queue.length > 1 ? ` · ${index + 1}/${queue.length}` : ""}</small>
+                  <strong>{current.title || "Morceau sans titre"}</strong>
+                  {(current.artist || (expanded && current.work)) && <span>{[current.artist, expanded ? current.work : null].filter(Boolean).join(" · ")}</span>}
+                </div>
+                {!expanded && (
+                  <button type="button" className="mdock-play mdock-play--sm" onClick={toggle} aria-label={playing ? "Pause" : "Lecture"}>
+                    {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+                  </button>
+                )}
+                <button type="button" className="mdock-icon" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} aria-label={expanded ? "Réduire le lecteur" : "Développer le lecteur"}>
+                  {expanded ? <ChevronDown size={18} aria-hidden="true" /> : <ChevronUp size={18} aria-hidden="true" />}
+                </button>
+                {!expanded && <button type="button" className="mdock-icon mdock-min" onClick={minimize} aria-label="Mettre en pause et réduire"><Minimize2 size={16} aria-hidden="true" /></button>}
+                <button type="button" className="mdock-icon" onClick={close} aria-label="Fermer le lecteur"><X size={18} aria-hidden="true" /></button>
+              </div>
+              <div className="mdock-progress">
+                {expanded && <span className="mdock-t">{fmt(time - (current.start ?? 0))}</span>}
+                <input
+                  type="range" className="mdock-range" min={current.start ?? 0} max={Math.max((current.start ?? 0) + 1, duration || 1)} step={0.5} value={Math.min(time, duration || time)}
+                  onChange={(e) => seekTo(Number(e.target.value))} aria-label="Position dans le morceau"
+                  aria-valuetext={`${fmt(time - (current.start ?? 0))} sur ${fmt(duration - (current.start ?? 0))}`}
+                  style={{ "--p": `${duration ? ((time - (current.start ?? 0)) / Math.max(1, duration - (current.start ?? 0))) * 100 : 0}%` } as React.CSSProperties}
+                />
+                {expanded && <span className="mdock-t">{fmt(duration - (current.start ?? 0))}</span>}
+              </div>
+              {blocked && (
+                <p className="mdock-note">Le navigateur attend un appui pour lancer la musique. <button type="button" className="mdock-inline" onClick={toggle}>Lecture</button></p>
+              )}
+              {error && <p className="mdock-error" role="alert">{error}</p>}
+              {expanded && (
+                <>
+                  <div className="mdock-bar mdock-bar--x">
+                    <button type="button" className="mdock-icon" onClick={() => setShuffle((v) => !v)} aria-pressed={shuffle} aria-label="Lecture aléatoire" disabled={queue.length < 3}><Shuffle size={17} aria-hidden="true" /></button>
+                    <button type="button" className="mdock-icon" onClick={() => step(-1)} disabled={queue.length < 2} aria-label="Morceau précédent"><SkipBack size={20} aria-hidden="true" /></button>
+                    <button type="button" className="mdock-play" onClick={toggle} aria-label={playing ? "Pause" : "Lecture"}>
+                      {playing ? <Pause size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />}
+                    </button>
+                    <button type="button" className="mdock-icon" onClick={() => step(1)} disabled={queue.length < 2} aria-label="Morceau suivant"><SkipForward size={20} aria-hidden="true" /></button>
+                    <button type="button" className="mdock-icon" onClick={() => setLoopMode((m) => (m === "all" ? "one" : m === "one" ? "off" : "all"))} aria-pressed={loopMode !== "off"}
+                      aria-label={loopMode === "one" ? "Répéter ce morceau (actif)" : loopMode === "all" ? "Répéter la liste (actif)" : "Répétition désactivée"}>
+                      {loopMode === "one" ? <Repeat1 size={17} aria-hidden="true" /> : <Repeat size={17} aria-hidden="true" />}
+                    </button>
+                  </div>
+                  <div className="mdock-vol">
+                    <button type="button" className="mdock-icon" onClick={() => setMuted((v) => !v)} aria-pressed={muted} aria-label={muted ? "Rétablir le son" : "Couper le son"}>
+                      {muted ? <VolumeX size={17} aria-hidden="true" /> : <Volume2 size={17} aria-hidden="true" />}
+                    </button>
+                    <input type="range" className="mdock-range" min={0} max={1} step={0.05} value={prefs.volume} onChange={(e) => writePrefs({ volume: Number(e.target.value) })} aria-label="Volume"
+                      style={{ "--p": `${prefs.volume * 100}%` } as React.CSSProperties} />
+                  </div>
+                  {queue.length > 1 && (
+                    <details className="mdock-queue">
+                      <summary><ListMusic size={15} aria-hidden="true" /> File d&apos;attente ({queue.length})</summary>
+                      <ol>
+                        {queue.map((t, i) => (
+                          <li key={key(t)}><button type="button" aria-current={i === index ? "true" : undefined} onClick={() => setIndex(i)}>
+                            <span>{t.title || "Morceau sans titre"}</span><small>{[t.artist, t.kind ? KIND_LABEL[t.kind] : null].filter(Boolean).join(" · ")}</small>
+                          </button></li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                  <fieldset className="mdock-behavior">
+                    <legend>En changeant de fiche</legend>
+                    {([["suivre", "Suivre les thèmes"], ["garder", "Garder la piste"], ["aucun", "Aucun thème auto"]] as const).map(([b, l]) => (
+                      <button key={b} type="button" aria-pressed={prefs.behavior === b} onClick={() => setBehavior(b)}>{l}</button>
+                    ))}
+                  </fieldset>
+                  {current.ownerId && <Link className="mdock-link mdock-link--member" href={`/membres/${current.ownerId}`} onClick={() => setExpanded(false)}>Fiche de {current.owner ?? "ce membre"}</Link>}
+                </>
+              )}
+            </div>
           ) : (
             <div className={`mdock-card mdock-card--${current.provider}`}>
               <div className="mdock-head">
@@ -274,10 +606,10 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Cover({ t }: { t: DockTrack }) {
+function Cover({ t, size = 44 }: { t: DockTrack; size?: number }) {
   const [failed, setFailed] = useState(false);
   const src = t.cover ?? (t.provider === "youtube" ? `https://i.ytimg.com/vi/${t.id}/mqdefault.jpg` : undefined);
-  if (!src || failed) return <span className="mdock-cover is-empty" aria-hidden="true"><Music size={18} /></span>;
+  if (!src || failed) return <span className={`mdock-cover is-empty${size > 44 ? " is-big" : ""}`} aria-hidden="true"><Music size={size > 44 ? 64 : 18} /></span>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="mdock-cover" src={src} alt="" width={44} height={44} loading="lazy" onError={() => setFailed(true)} />;
+  return <img className={`mdock-cover${size > 44 ? " is-big" : ""}`} src={src} alt="" width={size} height={size} loading="lazy" onError={() => setFailed(true)} />;
 }

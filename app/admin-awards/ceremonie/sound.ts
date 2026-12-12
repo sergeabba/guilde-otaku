@@ -3,6 +3,8 @@
 // chemin du site ou adresse https). Tout se coupe en un geste ; rien ne joue avant une première action.
 
 /** Phases musicales de la cérémonie, dans l'ordre du déroulé. */
+import { claimAudio, releaseAudio } from "../../../lib/audio-bus";
+
 export const PHASES = ["intro", "nominations", "suspense", "victoire", "cloture"] as const;
 export type Phase = (typeof PHASES)[number];
 export const PHASE_LABEL: Record<Phase, string> = { intro: "Introduction", nominations: "Nominations", suspense: "Suspense", victoire: "Victoire", cloture: "Clôture" };
@@ -198,7 +200,7 @@ export class CeremonySound {
     this.syncMusic(fresh);
   }
   /** À appeler après une action de l'utilisateur (les navigateurs bloquent le son avant). */
-  wake() { this.ensure(); }
+  wake() { this.ensure(); claimAudio("ceremonie"); }
   /** Lecture d'essai d'une phase depuis le panneau de réglages. */
   preview(p: Phase) { this.ensure(); this.phase = null; this.setPhase(p); }
 
@@ -213,6 +215,7 @@ export class CeremonySound {
   }
 
   dispose() {
+    releaseAudio("ceremonie");
     this.stopRoll();
     for (const id of this.fades.values()) clearInterval(id);
     for (const a of this.decks.values()) a.pause();

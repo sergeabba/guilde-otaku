@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, Pause, Play, Shuffle } from "lucide-react";
 import type { AnimeSong } from "../../lib/anime-song";
 import { useMusicDock } from "../components/MusicDock";
+import { claimAudio, releaseAudio } from "../../lib/audio-bus";
 import WordReveal from "../components/WordReveal";
 
 export default function Nostalgie() {
@@ -32,13 +33,13 @@ export default function Nostalgie() {
     return () => io.disconnect();
   }, []);
 
-  useEffect(() => () => { const a = audio.current; if (a) { a.pause(); a.removeAttribute("src"); a.load(); } }, []);
+  useEffect(() => () => { const a = audio.current; if (a) { a.pause(); a.removeAttribute("src"); a.load(); } releaseAudio("extrait"); }, []);
   useEffect(() => { if (dock?.playing) audio.current?.pause(); }, [dock?.playing]);
 
   const start = useCallback((i: number, list = songs) => {
     const a = audio.current, s = list?.[i];
     if (!a || !s?.preview) return;
-    if (dock?.playing) dock.minimize();
+    claimAudio("extrait");
     if (a.getAttribute("src") !== s.preview) { a.pause(); a.removeAttribute("src"); a.load(); a.src = s.preview; }
     setCurrent(i); setProgress(0);
     void a.play().catch(() => {});
@@ -61,7 +62,7 @@ export default function Nostalgie() {
 
   return (
     <section ref={ref} className="cin-nosta" aria-labelledby="cin-nosta-title">
-      <audio ref={audio} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={onEnded}
+      <audio ref={audio} preload="none" onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); releaseAudio("extrait"); }} onEnded={onEnded}
         onTimeUpdate={(e) => { const a = e.currentTarget; setProgress(a.duration ? a.currentTime / a.duration : 0); }} />
       <div className="gk-wrap cin-intro">
         <span className="gk-chapter"><b>♪</b><span>NATSUKASHII · NOSTALGIE</span></span>

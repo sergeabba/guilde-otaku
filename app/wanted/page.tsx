@@ -3,6 +3,7 @@
 // Wanted : les avis de recherche de la Guilde, façon One Piece. La prime de chaque
 // membre est calculée à partir de sa fiche (lib/wanted.ts) et le calcul est expliqué
 // en tête de page ; chaque affiche détaille ses propres lignes.
+import { claimAudio, releaseAudio } from "../../lib/audio-bus";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import { createPortal } from "react-dom";
@@ -170,6 +171,7 @@ export default function WantedPage() {
   useBackClose(lightbox, () => setLightbox(false));
   const [downloading, setDownloading] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => releaseAudio("extrait"), []);
   const stageRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const { share, notify, Toast } = useShare();
@@ -246,9 +248,10 @@ export default function WantedPage() {
   const toggleSound = () => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (isPlaying) { audio.pause(); setIsPlaying(false); return; }
+    if (isPlaying) { audio.pause(); setIsPlaying(false); releaseAudio("extrait"); return; }
     audio.volume = 0.5;
-    audio.play().then(() => setIsPlaying(true)).catch(() => notify("Lecture bloquée par le navigateur"));
+    claimAudio("extrait");
+    audio.play().then(() => setIsPlaying(true)).catch(() => { releaseAudio("extrait"); notify("Lecture bloquée par le navigateur"); });
   };
 
   const pick = (id: number) => {
