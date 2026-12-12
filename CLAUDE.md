@@ -9,6 +9,8 @@
 ## Skills du projet (.claude/skills)
 - Interface ou CSS : charger `guilde-design` d'abord (tokens, composants, règles rōmaji) au lieu de relire `app/styles/shonen.css`.
 - Direction visuelle d'une nouvelle page : `frontend-design` (Anthropic). Relecture : `web-design-guidelines` (copie locale figée).
+- Critique artistique permanente : `unvibe` (méthode Unvibe de Koladele Olaitan, adaptée à la Guilde : définitions de la qualité par rubrique, règles anti-gabarit IA avec exceptions anime, contrastes calculés, liste de finition). À appliquer avant chaque livraison visuelle, et en mode audit sur captures réelles. Ne rend jamais le site minimaliste ou corporate.
+- Affiches, carrousels, Creative Studio et exports d'images : `flyer-carousel` (méthode Flyer Carousel du même auteur, adaptée : vrais portraits des membres, point focal, marges de 60 px, storyboard avant export, rendu serveur next/og conservé, aucun service externe payant).
 - Regard critique sur le goût (mise en page, mouvement, textes) : `design-taste-frontend` (taste-skill, copie allégée, voir son `SOURCE.md`). `guilde-design` l'emporte en cas de conflit.
 - Mouvement (Emil Kowalski, dépôt officiel emilkowalski/skills, voir `SOURCE.md`) : `animate` pour créer une animation, `choreograph` pour plusieurs éléments ensemble, `gestures` pour le glisser et les tiroirs, `review-animations` pour critiquer, `emil-design-eng` pour la finition des interactions.
 - Effet animé (texte, fond, curseur, micro-interaction) : `react-bits` (catalogue React Bits, récupération sur GitHub, adaptation au site) avant d'en coder un.
