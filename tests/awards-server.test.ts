@@ -83,7 +83,7 @@ describe("Hall of Fame", () => {
     { id: 4, name: "Bvsh", awards: [{ title: "Duo de l'année", with: [3] }] },
     { id: 5, name: "Remy", awards: [{ title: "ANTAGONISTE DE L'ANNÉE 2025" }] },
   ];
-  const h = hallOfFame(ms);
+  const h = hallOfFame(ms, []);
   it("garde les intitulés exacts et ne date que ce qui est daté", () => {
     expect(h.find((e) => e.title === "JAIZE D'OR")!.year).toBeNull();
     expect(h.find((e) => e.title === "ANTAGONISTE DE L'ANNÉE 2025")).toMatchObject({ year: 2025, yearFrom: "intitule" });

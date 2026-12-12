@@ -7,6 +7,8 @@
 //   ou cités par leur nom dans l'intitulé ou la description. Rien n'est déduit d'autre chose.
 // - Les doublons (même intitulé, même année, mêmes membres) ne comptent qu'une fois.
 
+import { AWARDS_ARCHIVE, type ArchiveEntry } from "../../data/awards-archive";
+
 export interface HallMember { id: number; name: string; first?: string; alias?: string | null; awards: { title: string; year?: number; description?: string; with?: number[] }[] }
 
 export interface HallEntry {
@@ -19,6 +21,11 @@ export interface HallEntry {
   collective: boolean;
   /** Famille de distinction, pour le filtre (intitulé sans année, en minuscules). */
   family: string;
+  /** Récompense issue des archives officielles (type, œuvres, moment, lauréats sans fiche). */
+  archive?: {
+    id: string; kind: ArchiveEntry["kind"]; group: ArchiveEntry["group"];
+    names: string[]; works?: ArchiveEntry["works"]; moment?: string; note?: string;
+  };
 }
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -35,7 +42,28 @@ function mentions(text: string, m: Pick<HallMember, "name" | "first" | "alias">)
     .some((n) => t.includes(` ${fold(n).replace(/[^a-z0-9]+/g, " ").trim()} `));
 }
 
-export function hallOfFame(members: HallMember[]): HallEntry[] {
+/** Vrai si une distinction de fiche est une ancienne formulation d'une entrée officielle. */
+export function coveredBy(e: ArchiveEntry, a: { title: string; year?: number | null }): boolean {
+  const families = new Set([awardFamily(e.category), ...(e.aliases ?? [])]);
+  if (!families.has(awardFamily(a.title))) return false;
+  const y = a.year ?? (Number(YEAR_IN_TITLE.exec(a.title)?.[1]) || null);
+  return y === e.year || (y === null && !!e.replacesUndated);
+}
+
+function archiveEntry(e: ArchiveEntry, members: HallMember[]): HallEntry {
+  const pub = new Set(members.map((m) => m.id));
+  const laureates = e.laureates ?? [];
+  const memberIds = laureates.map((l) => l.id).filter((id): id is number => typeof id === "number" && pub.has(id)).sort((a, b) => a - b);
+  const names = laureates.filter((l) => typeof l.id !== "number" || !pub.has(l.id)).map((l) => l.name);
+  const title = `${e.category} ${e.year}`;
+  return {
+    key: `archive|${e.id}`, title, year: e.year, yearFrom: "fiche", description: e.note ?? null,
+    memberIds, collective: e.kind === "collectif", family: awardFamily(e.category),
+    archive: { id: e.id, kind: e.kind, group: e.group, names, works: e.works, moment: e.moment, note: e.note },
+  };
+}
+
+export function hallOfFame(members: HallMember[], archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE): HallEntry[] {
   const byKey = new Map<string, HallEntry>();
   for (const m of members) {
     for (const a of m.awards) {
@@ -60,8 +88,11 @@ export function hallOfFame(members: HallMember[]): HallEntry[] {
       byKey.set(key, { key, title, year, yearFrom, description: a.description ?? null, memberIds: ids, collective: ids.length > 1, family });
     }
   }
+  // Archives officielles : elles remplacent les anciennes formulations de la même distinction.
+  const own = [...byKey.values()].filter((h) => !archive.some((e) => coveredBy(e, h)));
+  const all = [...own, ...archive.map((e) => archiveEntry(e, members))];
   // Ordre : année décroissante, non datées à la fin, puis intitulé.
-  return [...byKey.values()].sort((a, b) => (b.year ?? -1) - (a.year ?? -1) || a.title.localeCompare(b.title, "fr"));
+  return all.sort((a, b) => (b.year ?? -1) - (a.year ?? -1) || a.title.localeCompare(b.title, "fr"));
 }
 
 /** Années présentes, de la plus récente à la plus ancienne (null = non datées, en dernier). */

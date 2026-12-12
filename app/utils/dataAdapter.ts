@@ -3,7 +3,8 @@ import type { Member } from "../../data/members";
 import { supabase } from "../../lib/supabase";
 import type { SupabaseMemberRow, FighterStats, SpecialAttack } from "../types";
 import { COUNTRIES } from "../config/countries";
-import { parseMemberExtras } from "../../lib/member-extras";
+import { parseMemberExtras, type MemberAward } from "../../lib/member-extras";
+import { withArchive } from "../../lib/awards/archive";
 import { correctAwards, correctField, withHistoricalAdditions } from "../../lib/historical-corrections";
 
 const countryLabelToCode = new Map(COUNTRIES.map(c => [c.label.toLowerCase(), c.code]));
@@ -40,7 +41,12 @@ export function invalidateMembersCache(): void {
 
 function withCorrectedAwards(id: number, x: ReturnType<typeof parseMemberExtras>, badge?: string | null) {
   const corrected = x?.awards ? correctAwards(id, x.awards) : undefined;
-  const awards = withHistoricalAdditions(id, corrected, badge);
+  const added = withHistoricalAdditions(id, corrected, badge);
+  // Archives officielles des Awards (data/awards-archive.ts) : distinctions officielles
+  // ajoutées, anciennes formulations de la même distinction remplacées, rien d'autre retiré.
+  const seed = added ?? (badge?.trim() ? [{ title: badge.trim() }] : undefined);
+  const archived = withArchive(id, seed);
+  const awards = archived !== seed ? (archived as MemberAward[]) : added;
   if (awards && awards !== corrected) return { ...(x ?? {}), awards };
   return x?.awards ? { ...x, awards: corrected } : x;
 }

@@ -73,12 +73,12 @@ describe("ajout historique : Roys Homme de l'année 2025", () => {
     const h = hallOfFame([
       { id: 5, name: "Roys", awards: withHistoricalAdditions(5, [ballon])! },
       { id: 14, name: "Bash", awards: [{ title: "HOMME DE L'ANNÉE 2024", year: 2024 }] },
-    ]);
+    ], []);
     expect(h.filter((e) => e.year === 2025 && e.memberIds.includes(5))).toHaveLength(2);
     expect(multiWinners(h.filter((e) => e.year === 2025))).toEqual([{ memberId: 5, titles: ["BALLON D'OR 2025", "HOMME DE L'ANNÉE 2025"] }]);
     expect(titleHolder("Homme de l'année", h)?.memberIds).toEqual([5]);
     expect(lineageOf("Homme de l'année", h).map((e) => [e.year, e.memberIds[0]])).toEqual([[2025, 5], [2024, 14]]);
     // Une seconde application n'ajoute rien.
-    expect(hallOfFame([{ id: 5, name: "Roys", awards: withHistoricalAdditions(5, withHistoricalAdditions(5, [ballon]))! }])).toHaveLength(2);
+    expect(hallOfFame([{ id: 5, name: "Roys", awards: withHistoricalAdditions(5, withHistoricalAdditions(5, [ballon]))! }], [])).toHaveLength(2);
   });
 });
