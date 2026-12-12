@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "claude/*": false,
       "claude/awards-integration": true,
-      "claude/consolidation-premium": true
+      "claude/consolidation-premium": true,
+      "claude/immersive-character-experience": true
     }
   },
   "headers": [
