@@ -1,0 +1,59 @@
+/* Ambassadeurs des rubriques : cases de planche inclinées, une couleur de thème par membre. */
+.hab { position: relative; padding-block: clamp(44px, 6vw, 88px); background: var(--gk-ink, #0d0c10); color: #f4efe4; overflow: hidden; }
+.hab-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; margin-bottom: clamp(22px, 3vw, 36px); }
+.hab-head h2 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 0.95; }
+.hab-head p { margin: 0; max-width: 36ch; font: 400 1rem/1.5 var(--gk-font-body); color: rgba(244, 239, 228, 0.78); }
+
+.hab-list { display: grid; grid-template-columns: repeat(min(var(--n), 6), minmax(0, 1fr)); gap: 14px; margin-block: 0; padding-block: 8px 18px; list-style: none; }
+.hab-list > li { min-width: 0; filter: drop-shadow(7px 7px 0 var(--mt-secondary, #000)); transition: filter var(--gk-med) var(--gk-ease); }
+.hab-list > li:has(.hab-card:hover, .hab-card:focus-visible) { filter: drop-shadow(12px 12px 0 var(--mt-secondary, #000)); }
+/* Cases décalées : une sur deux descend, comme une planche découpée. */
+.hab-list > li:nth-child(even) { transform: translateY(26px); }
+
+.hab-card {
+  position: relative; display: grid; grid-template-rows: 1fr auto; min-height: 380px; height: 100%;
+  color: var(--mt-text, #fff); text-decoration: none; isolation: isolate;
+  background: var(--mt-primary, #c9a84c); border: var(--gk-stroke, 2.5px) solid #000;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+  transition: transform var(--gk-med) var(--gk-ease), box-shadow var(--gk-med) var(--gk-ease);
+}
+.hab-card::before { /* trame */
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.18;
+  background-image: radial-gradient(#000 1px, transparent 1.3px); background-size: 8px 8px;
+}
+.hab-art { position: absolute; inset: 0 0 34% 0; overflow: hidden; z-index: -1; }
+.hab-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 700ms var(--gk-ease); }
+.hab-sec {
+  position: absolute; top: 12px; left: -2px; display: grid; gap: 2px; padding: 6px 14px 6px 12px;
+  background: #000; color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.hab-sec small { font: 700 0.66rem/1 var(--gk-font-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--mt-accent, #fff); }
+.hab-sec b { font: 800 italic 1.1rem/1 var(--gk-font-ui); letter-spacing: 0.03em; text-transform: uppercase; }
+.hab-who {
+  grid-row: 2; display: grid; gap: 4px; padding: 18px 14px 22px;
+  background: var(--mt-bg, #111); border-top: var(--gk-stroke, 2.5px) solid #000;
+  clip-path: polygon(0 14px, 100% 0, 100% 100%, 0 100%); margin-top: -14px;
+}
+.hab-who i { justify-self: start; padding: 3px 8px; background: var(--hab-rank); color: #000; font: 800 0.66rem/1 var(--gk-font-ui); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; }
+.hab-who strong { font: 400 1.35rem/1 var(--gk-font-display); text-shadow: 2px 2px 0 var(--mt-primary, #c9a84c); overflow-wrap: anywhere; }
+.hab-who em { font: 400 0.88rem/1.4 var(--gk-font-body); font-style: normal; color: color-mix(in oklab, var(--mt-text, #fff) 80%, transparent); }
+.hab-go { position: absolute; right: 12px; bottom: 14px; color: var(--mt-accent, #fff); transition: transform var(--gk-fast) var(--gk-ease); }
+
+.hab-card:hover, .hab-card:focus-visible { transform: translate(-3px, -5px) rotate(-0.6deg); outline: none; }
+.hab-card:hover .hab-art img, .hab-card:focus-visible .hab-art img { transform: scale(1.06); }
+.hab-card:hover .hab-go, .hab-card:focus-visible .hab-go { transform: translate(3px, -3px); }
+.hab-card:focus-visible { border-color: var(--mt-accent, #fff); }
+.hab-card:active { transform: translate(1px, 1px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hab.gk-motion-visible .hab-list > li > .hab-card { animation: hab-in 520ms calc(var(--i) * 70ms) var(--gk-ease) both; }
+}
+@keyframes hab-in { from { opacity: 0; transform: translateY(30px) rotate(1.5deg); } }
+
+/* Tablette et téléphone : défilement horizontal aimanté, une case et demie visible. */
+@media (max-width: 1099px) {
+  .hab-list { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding: 8px 16px 34px; margin-inline: 0; max-width: none; scroll-padding-inline: 16px; }
+  .hab-list::-webkit-scrollbar { display: none; }
+  .hab-list > li { flex: 0 0 min(64vw, 260px); scroll-snap-align: start; }
+  .hab-card { min-height: 360px; }
+}

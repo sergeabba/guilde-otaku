@@ -14,6 +14,7 @@ import type { Member } from "../../data/members";
 import { eventState, parisDay, spotlightFor, type HomeButton, type HomeEvent, type SpotlightPlan } from "../../lib/home/events";
 import { toLocalInput, fromLocalInput } from "../admin-awards/api";
 import { EventHero, SpotlightBlock } from "../components/home/HomeFeature";
+import AmbassadorsPanel from "./AmbassadorsPanel";
 import "./admin-accueil.css";
 
 interface HomeData { available: boolean; events: HomeEvent[]; plans: SpotlightPlan[] }
@@ -209,6 +210,8 @@ export default function AdminAccueilPage() {
           {data && data.plans.length === 0 && <li className="am-row-item"><p className="am-hint-text">Aucune programmation : la désignation automatique s&apos;applique.</p></li>}
         </ul>
       </section>
+
+      <AmbassadorsPanel members={members} toast={toast} />
 
       {ev && (
         <EditorSheet kicker={ev.id ? "Modifier l'événement" : "Nouvel événement"} title={ev.title || "Sans titre"} dirty={evDirty} onClose={() => { setEv(null); setEvDirty(false); }} confirm={confirm}

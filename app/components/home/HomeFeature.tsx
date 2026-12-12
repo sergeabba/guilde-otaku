@@ -5,16 +5,22 @@
 // reste, sous la couverture habituelle.
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
-import { ArrowRight, CalendarDays, Crown, LibraryBig, Vote } from "lucide-react";
+import { ArrowRight, CalendarDays, Crown, LibraryBig, Music2, Pause, Tv, Vote } from "lucide-react";
 import type { Member } from "../../../data/members";
 import type { AwardsTeaser, TeaserFace } from "../../../lib/home/feature";
 import type { HomeEvent, Spotlight } from "../../../lib/home/events";
 import { nextMilestone, phaseNotice } from "../../../lib/awards/timeline";
-import { objectPosition } from "../../../lib/member-extras";
+import { memberAwards, objectPosition, workTitle } from "../../../lib/member-extras";
+import { inkOn, resolveTheme, type AutoPalette } from "../../../lib/member-theme";
+import { isPlayable } from "../../../lib/music";
+import ThemeStage from "../theme/ThemeStage";
+import { themeTrack } from "../theme/CharacterThemeButton";
+import { useMusicDock } from "../MusicDock";
 import { AwardsLogo, AwardsSeal } from "../../awards/identity";
 import { insetFace, mainFace, useFace } from "../../../lib/face";
-import { rankAccents, rankRomaji } from "../../config/ranks";
+import { rankAccents, rankLogos, rankRomaji } from "../../config/ranks";
 import "../../styles/home-event.css";
+import "../../styles/home-spot.css";
 
 const fmtDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 const fmtDayTime = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -168,37 +174,106 @@ export function EventHero({ event, awards }: { event: HomeEvent; awards: AwardsT
   return event.kind === "awards" && awards ? <AwardsTakeover event={event} t={awards} /> : <CustomEvent event={event} />;
 }
 
-// ── Otaku mis à l'honneur ────────────────────────────────────────────────────
+// ── Otaku mis à l'honneur : écran de personnage ──────────────────────────────
+// Composé comme l'écran de statut d'un JRPG, aux couleurs du thème personnel du membre
+// (palette de son portrait ou réglage de l'admin). Le grade garde sa couleur historique.
+// Toutes les valeurs affichées sont réelles : statistiques et attaque spéciale de la fiche
+// Fighters, distinctions du palmarès, thème musical choisi dans l'administration.
 const REASON: Record<Spotlight["reason"], string> = { programme: "Mis à l'honneur", anniversaire: "Édition anniversaire", tirage: "Otaku de la semaine" };
+const STATS = [["force", "Force"], ["vitesse", "Vitesse"], ["technique", "Technique"]] as const;
 
-export function SpotlightBlock({ s, member, onOpen, archiveLink = true }: { s: Spotlight; member: Member; onOpen?: (el: HTMLElement) => void; archiveLink?: boolean }) {
+function SpotTheme({ member, accent }: { member: Member; accent: string }) {
+  const dock = useMusicDock();
+  const t = member.extras?.characterTheme;
+  if (!dock || !t || !isPlayable(t)) return null;
+  const track = themeTrack(t, member, accent);
+  const on = dock.isCurrent(track), playing = on && dock.playing;
+  return (
+    <li>
+      <button type="button" className="hs2-cmd" onClick={() => (on ? dock.toggle() : dock.play([track], 0))}
+        aria-label={playing ? `Mettre en pause le thème de ${member.name}` : `Écouter le thème de ${member.name}${t.title ? ` : ${t.title}` : ""}`}>
+        <i aria-hidden="true" />{playing ? <Pause size={18} aria-hidden="true" /> : <Music2 size={18} aria-hidden="true" />}
+        <span>{playing ? "Thème en cours" : "Écouter son thème"}{t.title && <small>{t.title}</small>}</span>
+      </button>
+    </li>
+  );
+}
+
+export function SpotlightBlock({ s, member, palette = null, onOpen, archiveLink = true }: { s: Spotlight; member: Member; palette?: AutoPalette | null; onOpen?: (el: HTMLElement) => void; archiveLink?: boolean }) {
   const face = useFace();
   const x = member.extras ?? {};
   const real = face === "real" ? !!member.photo : !member.animeChar;
   const src = real ? member.photo : member.animeChar;
   const pos = real ? objectPosition(x.photoFocus, "50% 22%") : objectPosition(x.animeFocus, "50% 18%");
-  const accent = x.card?.color ?? rankAccents[member.rank] ?? "#c9a84c";
+  const rankAccent = rankAccents[member.rank] ?? "#c9a84c";
+  const theme = resolveTheme(x.theme, x.card?.color ?? rankAccent, member.animeChar || null, palette);
   const quote = member.bio.length > 220 ? `${member.bio.slice(0, 217).replace(/\s+\S*$/, "")}…` : member.bio;
   const sub = s.reason === "anniversaire" && s.birthday ? `Anniversaire le ${day(`${s.birthday}T12:00:00Z`)}` : `Semaine ${s.week} · du ${day(`${s.startsOn}T12:00:00Z`)} au ${day(`${s.endsOn}T12:00:00Z`)}`;
+  const honors = memberAwards(member).slice(0, 3);
+  const fav = (x.favoriteAnime ?? []).find((w) => w.featured) ?? x.favoriteAnime?.[0];
+  const first = member.name.split(/\s+/)[0];
   return (
-    <section className="gk-wrap hs" aria-labelledby="hs-title" style={{ "--hs-acc": accent } as CSSProperties} data-gk-motion="reveal">
-      <div className="hs-frame">
-        <button type="button" className="hs-portrait gk-face-host" onClick={(ev) => onOpen?.(ev.currentTarget)} aria-label={`Ouvrir la fiche rapide de ${member.name}`}>
-          {src && <img src={src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pos }} />}
-          {face === "both" && !real && member.photo && <span className="gk-face-inset" aria-hidden="true"><img src={member.photo} alt="" loading="lazy" decoding="async" style={{ objectPosition: objectPosition(x.photoFocus, "50% 22%") }} /></span>}
-          <span className="hs-rank" aria-hidden="true">{member.rank}</span>
-        </button>
-        <span className="hs-stamp" aria-hidden="true">{s.reason === "anniversaire" ? "Tanjōbi" : "Hōmare"}</span>
-      </div>
-      <div className="hs-copy">
-        <p className="hs-kicker"><b>{REASON[s.reason]}</b><span>{sub}</span></p>
-        <h2 id="hs-title" className="hs-name">{s.headline || member.name}</h2>
-        {s.headline && <p className="hs-who">{member.name}</p>}
-        <p className="hs-rankline">{member.rank}{rankRomaji[member.rank] ? <i> · {rankRomaji[member.rank]}</i> : null}{member.badge ? <span className="hs-badge">{member.badge}</span> : null}</p>
-        <blockquote className="hs-quote">{s.note || quote}</blockquote>
-        <div className="hs-cta">
-          <Link href={`/membres/${member.id}`} className="he-btn he-btn--ink">Ouvrir sa fiche <ArrowRight size={17} aria-hidden="true" /></Link>
-          {archiveLink && <Link href="/a-l-honneur" className="he-btn he-btn--ghost">Les archives</Link>}
+    <section className="hs2 tone-dark" aria-labelledby="hs-title" data-gk-motion="reveal" data-amb={theme.ambiance ?? "aucune"}
+      style={{ ...theme.vars, "--hs-rank": rankAccent, "--hs-rank-on": inkOn(rankAccent) } as CSSProperties}>
+      <ThemeStage theme={theme} />
+      <span className="hs2-slab" aria-hidden="true" />
+      <span className="hs2-stripe" aria-hidden="true" />
+      <div className="gk-wrap hs2-grid">
+        <div className="hs2-stage">
+          <span className="hs2-plate" aria-hidden="true" />
+          <button type="button" className="hs2-portrait gk-face-host" onClick={(ev) => onOpen?.(ev.currentTarget)} aria-label={`Ouvrir la fiche rapide de ${member.name}`}>
+            {src && <img src={src} alt="" loading="lazy" decoding="async" style={{ objectPosition: pos }} />}
+            {face === "both" && !real && member.photo && <span className="gk-face-inset" aria-hidden="true"><img src={member.photo} alt="" loading="lazy" decoding="async" style={{ objectPosition: objectPosition(x.photoFocus, "50% 22%") }} /></span>}
+          </button>
+          <span className="hs2-stamp" aria-hidden="true">{s.reason === "anniversaire" ? "Tanjōbi" : "Hōmare"}</span>
+        </div>
+
+        <div className="hs2-panel">
+          <p className="hs2-kicker"><b>{REASON[s.reason]}</b><span>{sub}</span></p>
+          <p className="hs2-rank">
+            {rankLogos[member.rank] && <img src={rankLogos[member.rank]} alt="" aria-hidden="true" />}
+            <b>{member.rank}</b>{rankRomaji[member.rank] && <i>{rankRomaji[member.rank]}</i>}
+          </p>
+          <h2 id="hs-title" className="hs2-name">{s.headline || member.name}</h2>
+          {s.headline && <p className="hs2-who">{member.name}</p>}
+
+          <div className="hs2-status">
+            <dl className="hs2-stats" aria-label="Statistiques de combat">
+              {STATS.map(([k, label]) => {
+                const v = Math.max(0, Math.min(100, Math.round(member.stats?.[k] ?? 0)));
+                return (
+                  <div key={k} style={{ "--v": v } as CSSProperties}>
+                    <dt>{label}</dt><dd><span className="hs2-bar" aria-hidden="true"><i /></span><b>{v}</b></dd>
+                  </div>
+                );
+              })}
+            </dl>
+            {member.special?.name && (
+              <div className="hs2-special">
+                <small>Attaque spéciale</small>
+                <b>{member.special.name}</b>
+                {member.special.effect && <span>{member.special.effect}</span>}
+              </div>
+            )}
+          </div>
+
+          {(honors.length > 0 || fav) && (
+            <ul className="hs2-tags">
+              {honors.map((h, i) => <li key={h.title + i} className="is-honor"><Crown size={14} aria-hidden="true" />{h.title}{h.year && !h.title.includes(String(h.year)) ? ` ${h.year}` : ""}</li>)}
+              {fav && <li><Tv size={14} aria-hidden="true" />{workTitle(fav)}</li>}
+            </ul>
+          )}
+
+          <figure className="hs2-dialog">
+            <figcaption>{first}</figcaption>
+            <blockquote>{s.note || quote}</blockquote>
+          </figure>
+
+          <ul className="hs2-menu" aria-label={`Actions pour ${member.name}`}>
+            <li><Link href={`/membres/${member.id}`} className="hs2-cmd is-main"><i aria-hidden="true" /><ArrowRight size={18} aria-hidden="true" /><span>Ouvrir sa fiche</span></Link></li>
+            <SpotTheme member={member} accent={theme.accent} />
+            {archiveLink && <li><Link href="/a-l-honneur" className="hs2-cmd"><i aria-hidden="true" /><LibraryBig size={18} aria-hidden="true" /><span>Les archives</span></Link></li>}
+          </ul>
         </div>
       </div>
     </section>

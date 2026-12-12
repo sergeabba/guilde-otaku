@@ -10,6 +10,11 @@ import { editionInk } from "../awards/seal";
 import type { PublicAwards } from "../awards/public";
 import { activeEvent, parisDay, spotlightFor, type HomeEvent, type Spotlight } from "./events";
 import { publicHome } from "./store";
+import { unstable_cache } from "next/cache";
+import { readSetting } from "../site-settings";
+import { portraitAutoPalette } from "../portrait-palette-server";
+import type { AutoPalette } from "../member-theme";
+import { AMBASSADORS_KEY, AMBASSADORS_TAG, parseAmbassadors, type Ambassador } from "./ambassadors";
 
 export interface TeaserFace { id: number; name: string; accent: string; anime: string | null; real: string | null; animePos: string; realPos: string; animeZoom: number; realZoom: number }
 export interface AwardsTeaser {
@@ -23,7 +28,20 @@ export interface AwardsTeaser {
   holder: { year: number | null; href: string; faces: TeaserFace[] } | null;
   hall: { count: number; since: number | null; members: number };
 }
-export interface HomeFeature { event: HomeEvent | null; awards: AwardsTeaser | null; spotlight: Spotlight | null }
+export interface HomeAmbassador extends Ambassador { palette: AutoPalette | null }
+export interface HomeFeature {
+  event: HomeEvent | null; awards: AwardsTeaser | null; spotlight: Spotlight | null;
+  /** Palette du portrait de l'Otaku mis à l'honneur (son thème personnel habille la une). */
+  spotPalette: AutoPalette | null;
+  ambassadors: HomeAmbassador[];
+}
+
+/** Ambassadeurs choisis dans l'administration (cache public invalidé à l'enregistrement). */
+const publicAmbassadors = unstable_cache(
+  async (): Promise<Ambassador[]> => { try { return parseAmbassadors((await readSetting(AMBASSADORS_KEY)).value); } catch { return []; } },
+  ["home-ambassadors-v1"], { revalidate: 300, tags: [AMBASSADORS_TAG] },
+);
+const paletteFor = (m: Member | undefined) => (!m || m.extras?.theme?.locked ? Promise.resolve(null) : portraitAutoPalette(m.animeChar).catch(() => null));
 
 const faceOf = (m: Member): TeaserFace => {
   const a = toAwardsMember(m);
@@ -61,6 +79,12 @@ export async function homeFeature(members: Member[], now = Date.now()): Promise<
   const { events, plans } = await publicHome();
   const event = activeEvent(events, now);
   const spotlight = spotlightFor(parisDay(now), members, plans);
-  const awards = event?.kind === "awards" ? await awardsTeaser(members, event).catch(() => null) : null;
-  return { event, awards, spotlight };
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const [awards, spotPalette, chosen] = await Promise.all([
+    event?.kind === "awards" ? awardsTeaser(members, event).catch(() => null) : Promise.resolve(null),
+    spotlight ? paletteFor(byId.get(spotlight.memberId)) : Promise.resolve(null),
+    publicAmbassadors(),
+  ]);
+  const ambassadors = await Promise.all(chosen.filter((a) => byId.has(a.memberId)).map(async (a) => ({ ...a, palette: await paletteFor(byId.get(a.memberId)) })));
+  return { event, awards, spotlight, spotPalette, ambassadors };
 }

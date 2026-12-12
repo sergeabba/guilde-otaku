@@ -27,6 +27,7 @@ import { normalize } from "../utils/text";
 import { onColor } from "../utils/color";
 import "../styles/home.css";
 import { EventHero, SpotlightBlock } from "./home/HomeFeature";
+import Ambassadors from "./home/Ambassadors";
 import type { HomeFeature } from "../../lib/home/feature";
 import { viewTransition } from "../../lib/view-transition";
 
@@ -196,7 +197,7 @@ export default function HomePageClient({ feature = null, initialMembers, feature
 
   const spotMember = feature?.spotlight ? initialMembers.find((m) => m.id === feature.spotlight!.memberId) : undefined;
   const spotlight = feature?.spotlight && spotMember
-    ? <SpotlightBlock s={feature.spotlight} member={spotMember} onOpen={(el) => openMember(spotMember, el)} />
+    ? <SpotlightBlock s={feature.spotlight} member={spotMember} palette={feature.spotPalette ?? null} onOpen={(el) => openMember(spotMember, el)} />
     : null;
 
   const visibleRanks = activeRank === "Tous" ? RANK_FILTER_ORDER : [activeRank];
@@ -273,6 +274,8 @@ export default function HomePageClient({ feature = null, initialMembers, feature
           </section>
 
           {!feature?.event && spotlight}
+
+          {feature?.ambassadors && feature.ambassadors.length > 0 && <Ambassadors list={feature.ambassadors} members={initialMembers} />}
 
           <div className="gk-motion-ticker" aria-hidden="true">
             <div className="gk-motion-ticker-track">

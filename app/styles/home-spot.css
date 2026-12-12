@@ -1,0 +1,156 @@
+/* Otaku mis à l'honneur : écran de personnage façon JRPG, aux couleurs du thème personnel.
+   Couleurs du membre : --mt-* (lib/member-theme). Couleur du grade : --hs-rank (inchangée). */
+
+.hs2 {
+  --hs-rank: #c9a84c;
+  position: relative; isolation: isolate; overflow: hidden;
+  background: var(--mt-bg, #0d0c10); color: var(--mt-text, #f4efe4);
+  padding-block: clamp(44px, 6vw, 92px);
+  border-block: var(--gk-stroke, 2.5px) solid #000;
+}
+.hs2 .mt-stage { z-index: -2; }
+
+/* Dalle principale : grande coupe diagonale à la couleur du membre, derrière le portrait. */
+.hs2-slab {
+  position: absolute; z-index: -1; inset: 0 auto 0 0; width: 58%;
+  background: var(--mt-primary, #c9a84c);
+  clip-path: polygon(0 0, 100% 0, 74% 100%, 0 100%);
+}
+.hs2-stripe {
+  position: absolute; z-index: -1; inset: 0 auto 0 0; width: 58%;
+  background: var(--mt-secondary, #7a5cff);
+  clip-path: polygon(100% 0, 104% 0, 78% 100%, 74% 100%);
+  transform: translateX(14px);
+}
+/* Trame de points sur la dalle, pour la matière manga (pas de dégradé décoratif). */
+.hs2-slab::after {
+  content: ""; position: absolute; inset: 0; opacity: 0.16;
+  background-image: radial-gradient(#000 1.1px, transparent 1.4px); background-size: 9px 9px;
+}
+
+.hs2-grid {
+  position: relative; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(28px, 4.5vw, 72px); align-items: center;
+}
+
+/* ── Portrait ─────────────────────────────────────────────────────────── */
+.hs2-stage { position: relative; justify-self: center; width: min(100%, 440px); }
+.hs2-stage::before, .hs2-plate {
+  content: ""; position: absolute; inset: 0;
+  clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
+}
+.hs2-stage::before { inset: -6px; background: #000; z-index: 0; }
+.hs2-plate { background: var(--mt-secondary, #7a5cff); transform: translate(18px, 18px); z-index: -1; }
+.hs2-portrait {
+  position: relative; z-index: 1; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0;
+  background: var(--mt-surface, #17151c); cursor: pointer; overflow: hidden;
+  clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
+}
+.hs2-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 900ms var(--gk-ease); }
+.hs2-portrait:hover img { transform: scale(1.04); }
+.hs2-portrait:focus-visible { outline: none; }
+.hs2-stage:has(.hs2-portrait:focus-visible)::before { background: var(--mt-accent, #fff); }
+.hs2-stamp {
+  position: absolute; z-index: 2; top: -14px; right: 2%;
+  font: 900 0.86rem/1 var(--gk-font-ui); letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--gk-hanko, #d7332b); background: #fffdf8; padding: 8px 12px;
+  border: 3px solid var(--gk-hanko, #d7332b); transform: rotate(5deg);
+  box-shadow: 4px 4px 0 #000;
+}
+
+/* ── Fenêtre de statut ───────────────────────────────────────────────── */
+.hs2-panel { position: relative; min-width: 0; }
+.hs2-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; font: 700 0.78rem/1.2 var(--gk-font-ui); letter-spacing: 0.12em; text-transform: uppercase; }
+.hs2-kicker b { background: var(--mt-accent, #fff); color: var(--mt-on-accent, #000); padding: 6px 10px; border: 2px solid #000; box-shadow: 3px 3px 0 #000; transform: skewX(-8deg); }
+.hs2-kicker span { color: color-mix(in oklab, var(--mt-text, #fff) 72%, transparent); }
+
+.hs2-rank { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 14px 6px 8px; background: var(--hs-rank); color: var(--hs-rank-on, #000); border: 2px solid #000; box-shadow: 4px 4px 0 #000; font: 800 0.9rem/1 var(--gk-font-ui); letter-spacing: 0.1em; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.hs2-rank img { width: 52px; height: 26px; object-fit: contain; }
+.hs2-rank i { font-style: normal; font-weight: 600; opacity: 0.8; }
+
+.hs2-name {
+  margin: 14px 0 0; font: 400 clamp(3rem, 8vw, 6.4rem)/0.9 var(--gk-font-display); letter-spacing: -0.01em;
+  color: var(--mt-text, #fff); overflow-wrap: anywhere;
+  text-shadow: 4px 4px 0 var(--mt-primary, #c9a84c), 8px 8px 0 #000;
+}
+.hs2-who { margin: 10px 0 0; font: 700 1rem/1.2 var(--gk-font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--mt-accent-text, var(--mt-accent, #fff)); }
+
+.hs2-status { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 26px; }
+.hs2-stats, .hs2-special {
+  margin: 0; padding: 14px 16px; background: color-mix(in oklab, var(--mt-surface, #17151c) 92%, transparent);
+  border: 2px solid #000; box-shadow: 5px 5px 0 #000; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+.hs2-stats { display: grid; gap: 10px; }
+.hs2-stats > div { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); align-items: center; gap: 10px; }
+.hs2-stats dt { font: 700 0.78rem/1 var(--gk-font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in oklab, var(--mt-text, #fff) 78%, transparent); }
+.hs2-stats dd { display: flex; align-items: center; gap: 10px; margin: 0; }
+.hs2-stats b { min-width: 2.2ch; font: 400 1.15rem/1 var(--gk-font-display); text-align: right; }
+.hs2-bar { position: relative; flex: 1; height: 10px; background: #000; transform: skewX(-18deg); overflow: hidden; }
+.hs2-bar i { position: absolute; inset: 2px auto 2px 2px; width: calc((100% - 4px) * var(--v) / 100); background: var(--mt-primary, #c9a84c); transform-origin: left; }
+.hs2-bar i::after { content: ""; position: absolute; inset: 0 0 50% 0; background: var(--mt-accent, #fff); opacity: 0.45; }
+
+.hs2-special { display: grid; align-content: start; gap: 4px; }
+.hs2-special small { font: 700 0.72rem/1 var(--gk-font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--mt-accent-text, var(--mt-accent, #fff)); }
+.hs2-special b { font: 800 italic 1.25rem/1.05 var(--gk-font-ui); text-transform: uppercase; letter-spacing: 0.02em; }
+.hs2-special span { font: 400 0.92rem/1.4 var(--gk-font-body); color: color-mix(in oklab, var(--mt-text, #fff) 82%, transparent); }
+
+.hs2-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.hs2-tags li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 2px solid currentColor; font: 700 0.78rem/1.1 var(--gk-font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in oklab, var(--mt-text, #fff) 86%, transparent); }
+.hs2-tags li.is-honor { color: #f1d27a; border-color: #c9a84c; background: #000; }
+
+/* Boîte de dialogue : le nom dans l'onglet, la phrase dans le cadre. */
+.hs2-dialog { position: relative; margin: 26px 0 0; padding: 22px 20px 18px; background: #0b0a0e; color: #f4efe4; border: 3px solid #f4efe4; outline: 2px solid #000; box-shadow: 6px 6px 0 #000; }
+.hs2-dialog figcaption { position: absolute; top: -15px; left: 16px; padding: 4px 14px; background: var(--mt-primary, #c9a84c); color: var(--mt-on-primary, #000); border: 2px solid #000; font: 800 0.86rem/1.1 var(--gk-font-ui); letter-spacing: 0.1em; text-transform: uppercase; transform: skewX(-10deg); }
+.hs2-dialog blockquote { margin: 0; font: 400 1rem/1.55 var(--gk-font-body); }
+.hs2-dialog::after { content: ""; position: absolute; right: 16px; bottom: 10px; width: 0; height: 0; border: 7px solid transparent; border-top-color: var(--mt-accent, #fff); border-bottom: 0; animation: hs2-blink 1.2s steps(2) infinite; }
+@keyframes hs2-blink { 50% { opacity: 0; } }
+
+/* Menu de commandes : curseur triangulaire sur la commande active. */
+.hs2-menu { display: grid; gap: 6px; margin: 22px 0 0; padding: 0; list-style: none; max-width: 420px; }
+.hs2-cmd {
+  position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px 8px 34px;
+  background: transparent; color: var(--mt-text, #fff); border: 0; border-bottom: 2px solid color-mix(in oklab, var(--mt-text, #fff) 22%, transparent);
+  font: 800 1.05rem/1.1 var(--gk-font-ui); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; text-align: left; cursor: pointer;
+  transition: background var(--gk-fast) var(--gk-ease), color var(--gk-fast) var(--gk-ease), transform var(--gk-fast) var(--gk-ease);
+}
+.hs2-cmd span { display: grid; gap: 2px; }
+.hs2-cmd small { font: 600 0.78rem/1.2 var(--gk-font-body); text-transform: none; letter-spacing: 0; opacity: 0.8; }
+.hs2-cmd > i { position: absolute; left: 10px; top: 50%; width: 0; height: 0; border: 7px solid transparent; border-left: 11px solid currentColor; border-right: 0; transform: translate(-6px, -50%); opacity: 0; transition: opacity var(--gk-fast), transform var(--gk-fast) var(--gk-ease); }
+.hs2-cmd.is-main, .hs2-cmd:hover, .hs2-cmd:focus-visible { background: var(--mt-primary, #c9a84c); color: var(--mt-on-primary, #000); transform: translateX(6px); outline: none; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.hs2-cmd.is-main > i, .hs2-cmd:hover > i, .hs2-cmd:focus-visible > i { opacity: 1; transform: translate(0, -50%); }
+.hs2-menu:has(.hs2-cmd:hover, .hs2-cmd:focus-visible) .hs2-cmd.is-main:not(:hover, :focus-visible) { background: transparent; color: var(--mt-text, #fff); transform: none; clip-path: none; }
+.hs2-menu:has(.hs2-cmd:hover, .hs2-cmd:focus-visible) .hs2-cmd.is-main:not(:hover, :focus-visible) > i { opacity: 0; }
+.hs2-cmd:focus-visible { box-shadow: inset 0 0 0 3px #000; }
+
+/* ── Entrée ──────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .hs2-slab { animation: hs2-slab 700ms var(--gk-ease) both; }
+  .hs2-stripe { animation: hs2-slab 700ms 90ms var(--gk-ease) both; }
+  .hs2-stage { animation: hs2-in 620ms 120ms var(--gk-ease) both; }
+  .hs2-panel > * { animation: hs2-up 480ms var(--gk-ease) both; }
+  .hs2-panel > :nth-child(2) { animation-delay: 160ms; }
+  .hs2-panel > :nth-child(3) { animation-delay: 220ms; }
+  .hs2-panel > :nth-child(n + 4) { animation-delay: 300ms; }
+  .hs2-bar i { animation: hs2-fill 900ms 380ms var(--gk-ease) both; }
+  /* Rejoué à l'entrée dans l'écran (MotionDirector) plutôt qu'au chargement. */
+  .hs2.gk-motion-pending :is(.hs2-slab, .hs2-stripe, .hs2-stage, .hs2-panel > *, .hs2-bar i) { animation-play-state: paused; }
+}
+@keyframes hs2-slab { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } }
+@keyframes hs2-in { from { opacity: 0; transform: translateX(-40px) rotate(-2deg); } }
+@keyframes hs2-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes hs2-fill { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .hs2-dialog::after { animation: none; } }
+
+/* ── Téléphone ───────────────────────────────────────────────────────── */
+@media (max-width: 899px) {
+  .hs2 { padding-block: 40px 48px; }
+  .hs2-grid { grid-template-columns: 1fr; gap: 34px; }
+  .hs2-slab, .hs2-stripe { width: 100%; height: 62%; bottom: auto; }
+  .hs2-slab { clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%); }
+  .hs2-stripe { clip-path: polygon(100% 72%, 100% 76%, 0 104%, 0 100%); transform: translateY(10px); }
+  @keyframes hs2-slab { from { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); } }
+  .hs2-stage { width: min(78%, 340px); }
+  .hs2-name { font-size: clamp(2.6rem, 13vw, 4rem); text-shadow: 3px 3px 0 var(--mt-primary, #c9a84c), 6px 6px 0 #000; }
+  .hs2-status { grid-template-columns: 1fr; }
+  .hs2-menu { max-width: none; }
+}
