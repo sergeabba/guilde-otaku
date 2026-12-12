@@ -295,3 +295,7 @@ html:has(.pf-page) { scroll-padding-top: calc(var(--pf-head, 0px) + 72px); }
   .pf-share-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pf-bar-right > .gk-btn { min-width: 52px; justify-content: center; }
 }
+/* 320 px : « Personnage » tient dans un quart de ligne. */
+@media (max-width: 374px) {
+  .pf-mode button { font-size: 11px; letter-spacing: 0; }
+}
