@@ -14,11 +14,18 @@ import type { Member } from "../../data/members";
 import { KIND_LABEL, categoryIssues, parseConfig } from "../../lib/awards/engine";
 import { BALLOT_KINDS, NOMINEE_KINDS, type BallotKind, type Category, type CategoryConfig, type Edition, type EditionStatus, type Nominee, type NomineeKind } from "../../lib/awards/types";
 import { EMBLEMS, Emblem, NOMINEE_KIND_LABEL } from "../awards/parts";
+import { CATEGORY_FAMILIES } from "../../lib/awards/families";
+import { CANDIDATE_TYPES, type CandidateType } from "../../lib/awards/types";
 import { ApiError, adminOp, api, fromLocalInput, toLocalInput, type AdminState } from "./api";
 import Voters from "./Voters";
 import OwnerPanel from "./OwnerPanel";
 import Assistant from "./Assistant";
 import "./admin-awards.css";
+
+const CANDIDATE_LABEL: Record<CandidateType, string> = {
+  membre: "Un membre", duo: "Duo (2 membres)", couple: "Couple (2 membres)", groupe: "Groupe ou drama",
+  oeuvre: "Œuvre (anime, manga...)", expression: "Mot ou moment", libre: "Libre",
+};
 
 type Tab = "assistant" | "edition" | "categories" | "votants" | "hall" | "resultats";
 const TABS: { key: Tab; label: string }[] = [
@@ -287,6 +294,28 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
         <VisualField label="Visuel de la catégorie (image, ou adresse d'une vidéo, facultatif)" value={d.mediaUrl || null} onChange={(v) => set({ mediaUrl: v ?? "" })} uploadName={`categorie ${d.slug || d.title}`} ratio="16 / 9" />
 
         <fieldset className="am-fieldset" disabled={locked}>
+          <legend>Famille et type de récompense</legend>
+          <div className="am-row" role="group" aria-label="Famille">
+            <Chip active={!d.config.family} onClick={() => cfg({ family: "" })}>Automatique</Chip>
+            {CATEGORY_FAMILIES.map((f) => <Chip key={f.id} active={d.config.family === f.id} onClick={() => cfg({ family: f.id })}>{f.label}</Chip>)}
+          </div>
+          <div className="am-field"><span>Candidature attendue</span>
+            <div className="am-row" role="group" aria-label="Candidature attendue">{CANDIDATE_TYPES.map((t) => <Chip key={t} active={d.config.candidate === t} onClick={() => cfg({ candidate: t })}>{CANDIDATE_LABEL[t]}</Chip>)}</div>
+          </div>
+          {d.config.candidate === "groupe" && (
+            <div className="aa-two">
+              <label className="am-field"><span>Membres par nommé, minimum</span><input className="am-input" type="number" min={2} max={16} value={d.config.groupMin} onChange={(ev) => cfg({ groupMin: Number(ev.target.value) })} /></label>
+              <label className="am-field"><span>Maximum</span><input className="am-input" type="number" min={2} max={16} value={d.config.groupMax} onChange={(ev) => cfg({ groupMax: Number(ev.target.value) })} /></label>
+            </div>
+          )}
+          <div className="aa-checks">
+            <label><input type="checkbox" checked={d.config.coLaureates} onChange={(ev) => cfg({ coLaureates: ev.target.checked })} /> Co-lauréats possibles</label>
+            <label><input type="checkbox" checked={d.config.honorary} onChange={(ev) => cfg({ honorary: ev.target.checked })} /> Distinction honorifique (sans nomination ni vote)</label>
+          </div>
+          {d.config.honorary && <p className="am-hint-text">Remise pendant la cérémonie, à la place choisie dans l&apos;ordre des catégories. Aucun nommé, aucun pourcentage, aucun classement.</p>}
+        </fieldset>
+
+        <fieldset className="am-fieldset" disabled={locked || d.config.honorary}>
           <legend>Scrutin</legend>
           <div className="am-row" role="group" aria-label="Type de scrutin">{BALLOT_KINDS.map((k) => <Chip key={k} active={d.kind === k} onClick={() => !locked && set({ kind: k, config: parseConfig(k, d.config) })}>{KIND_LABEL[k]}</Chip>)}</div>
           {(d.kind === "multi" || d.kind === "ranked" || d.kind === "pair" || d.kind === "choices") && (
