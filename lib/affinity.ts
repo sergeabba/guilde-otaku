@@ -128,7 +128,7 @@ export function reasonsBetween(A: AffinityInput, B: AffinityInput, cfg: Affinity
   }
   // 4. Communauté : équipes et distinctions collectives réellement saisies.
   for (const t of A.teams) if (B.teams.some((u) => u.id === t.id)) out.push({ kind: "equipe", text: `Même équipe : ${t.name}.` });
-  for (const w of A.awards) if (B.awards.some((u) => u.key === w.key)) out.push({ kind: "distinction", text: `${w.title}${w.year ? ` ${w.year}` : ""}, ensemble.` });
+  for (const w of A.awards) if (B.awards.some((u) => u.key === w.key)) out.push({ kind: "distinction", text: `${w.title}${w.year && !w.title.includes(String(w.year)) ? ` ${w.year}` : ""}, ensemble.` });
 
   const key = pairKey(A.id, B.id);
   return out.filter((r) => !cfg.hidden.includes(`${key}:${r.kind}`));

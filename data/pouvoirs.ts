@@ -25,7 +25,7 @@ export const POUVOIRS: Record<number, Pouvoirs> = {
     ["Haha naru Ōkoku", "Le royaume maternel", "Un stade en fête où chacun obéit à la Mère du Peuple. Celui qui refuse de la suivre jusqu'au Christmas Bowl reste figé sur le banc."]),
   4: p(["Rurō Hyakumen", "Le vagabond aux cent visages", "Il change de pseudo à chaque coup : l'adversaire ne sait jamais qui l'attaque."],
     ["Ore ga Yaranakereba Dare ga Yaru", "Si je ne le fais pas, qui le fera ?", "Dans ce territoire, une seule personne peut agir : lui. Les autres auraient pu, mais c'est okay."]),
-  5: p(["Ōgon no Ashi", "Le pied d'or", "Une frappe enroulée digne de deux Ballons d'Or, 2006 et 2026."],
+  5: p(["Ōgon no Ashi", "Le pied d'or", "Une frappe enroulée digne de deux Ballons d'Or, 2006 et 2025."],
     ["Eien no Jūgosai", "Les quinze ans éternels", "Le temps s'arrête en 2021 : tout ce qui entre a quinze ans pour toujours, sauf l'expérience du Sage de la Cuisse Fang."]),
   6: p(["Tenshi no Hane", "Les ailes de l'ange", "Deux ailes discrètes se déploient : il frappe sans bruit et disparaît avant la riposte."],
     ["Kyomu no Hakoniwa", "Le jardin miniature du vide", "Le Vide Atah engloutit le terrain. La manigance est déjà en place avant même que le combat commence."]),
