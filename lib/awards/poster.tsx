@@ -37,7 +37,11 @@ function Seal({ size, accent, gold }: { size: number; accent: string; gold: bool
   );
 }
 
-export interface PosterInput { data: PublicAwards; category: PublicCategory; nomineeId: number | null; winner: boolean; face: "anime" | "real"; format: PosterFormat; origin: string }
+export interface PosterInput {
+  data: PublicAwards; category: PublicCategory; nomineeId: number | null; winner: boolean; face: "anime" | "real"; format: PosterFormat; origin: string;
+  /** Ligne sous le nom, personnalisée par le propriétaire (affiches confidentielles). */
+  sub?: string;
+}
 
 /** Ce qui est affiché, ou null si l'affiche n'est pas publique (nommé inconnu, lauréat non publié). */
 export function posterSubject(i: Pick<PosterInput, "category" | "nomineeId" | "winner" | "data">) {
@@ -55,8 +59,9 @@ export function posterSubject(i: Pick<PosterInput, "category" | "nomineeId" | "w
 }
 
 export async function renderPoster(i: PosterInput): Promise<Buffer> {
-  const s = posterSubject(i);
-  if (!s) throw new Error("Affiche indisponible.");
+  const found = posterSubject(i);
+  if (!found) throw new Error("Affiche indisponible.");
+  const s = i.sub != null ? { ...found, sub: i.sub } : found;
   const [W, H] = POSTER_FORMATS[i.format];
   const wide = i.format === "wall";
   const gold = posterInk(i.data.edition as { accent?: string; year: number } | null, i.category.title);

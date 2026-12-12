@@ -12,6 +12,7 @@ import type { ResultRow } from "../../lib/awards/store";
 import { useConfirm } from "../admin-ui/ui";
 import { podiumFromRows, podiumPlaces } from "../../lib/awards/podium";
 import { ApiError, api, ownerOp } from "./api";
+import OwnerPosters from "./OwnerPosters";
 
 interface Results {
   edition: Edition;
@@ -88,6 +89,8 @@ export default function OwnerPanel({ e, members, notify, confirm }: { e: Edition
         )}
         <p className="am-help">Participation = votants non révoqués ayant répondu à au moins une catégorie / votants autorisés. Un bulletin est complet quand il couvre toutes les catégories ouvertes ou closes ({p.categories}).</p>
       </section>
+
+      <OwnerPosters editionId={e.id} notify={notify} />
 
       {data.categories.map((c) => <CategoryResult key={c.category.id} c={c} edition={data.edition} nominees={data.nominees.filter((n) => n.categoryId === c.category.id)} names={byId} act={act} confirm={confirm} />)}
 

@@ -145,3 +145,18 @@ li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
   .aa-hall-members { justify-content: flex-start; }
   .aa-hall-facts .am-btn { margin-left: 0; }
 }
+
+/* Affiches confidentielles des lauréats */
+.aa-posters-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: start; }
+.aa-posters-head h2 { display: flex; align-items: center; gap: 8px; }
+.aa-posters-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; }
+.aa-posters-tools .is-disabled { opacity: .5; pointer-events: none; }
+.aa-posters-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.aa-poster { display: grid; gap: 8px; align-content: start; }
+.aa-poster-frame { position: relative; background: #08070a; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+.aa-poster-frame.f-post { aspect-ratio: 1080 / 1350; } .aa-poster-frame.f-story { aspect-ratio: 1080 / 1920; } .aa-poster-frame.f-wall { aspect-ratio: 1920 / 1080; }
+.aa-poster-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.aa-poster-ph { font-size: .85rem; opacity: .6; padding: 12px; text-align: center; }
+.aa-poster.is-a-valider .aa-poster-frame, .aa-poster.is-honorifique .aa-poster-frame { border-style: dashed; }
+.aa-poster-txt { display: grid; gap: 2px; } .aa-poster-txt small { opacity: .65; font-size: .75rem; }
+.aa-poster-act { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }

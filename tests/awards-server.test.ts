@@ -9,6 +9,12 @@ const FAKE_MEMBERS = [1, 2, 3, 4, 5, 6, 7].map((id) => ({
 }));
 jest.mock("../lib/awards/members", () => ({ awardsMembers: async () => FAKE_MEMBERS }));
 jest.mock("../lib/revalidate-members", () => ({ revalidateMembers: () => undefined }));
+// Rendu d'image remplacé : on vérifie ce qui lui est transmis, pas les pixels.
+const posterCalls: unknown[] = [];
+jest.mock("../lib/awards/poster", () => ({
+  POSTER_FORMATS: { post: [1080, 1350], story: [1080, 1920], wall: [1920, 1080] },
+  renderPoster: async (i: unknown) => { posterCalls.push(i); return Buffer.from("png"); },
+}));
 
 import {
   ballotKey, checkOwnerSecret, codeHash, createOwnerSession, createVoterSession, newCode, normalizeCode, ownerConfigIssue,
@@ -249,6 +255,30 @@ describe("serveur des Awards", () => {
     await ownerValidate({ categoryId: c.id, winnerKeys: [`n:${n1.id}`], showPodium: false }, store);
     await ownerPublish({ categoryId: c.id }, store);
     expect((await publicAwards(null, store)).categories[0].winner!.podium).toEqual([]);
+  });
+
+  it("affiches confidentielles : seulement les catégories validées, sans rien publier", async () => {
+    const { ownerPosterList, renderOwnerPoster, cleanSub } = await import("../lib/awards/owner-posters");
+    const { e, c, n1, n2 } = await setup(store);
+    await open(store, e.id, c.id);
+    for (const [m, n] of [[5, n1], [6, n1], [7, n2]] as const) { const v = await voter(store, e.id, m); await voterCast(v.session, { [c.id]: { nominee: n.id } }, store); }
+    await adminSaveEdition({ id: e.id, status: "closed" }, store);
+    await adminSaveCategory({ editionId: e.id, id: c.id, status: "closed" }, store);
+    expect((await ownerPosterList(e.id, store)).items[0]).toMatchObject({ state: "a-valider", winner: null });
+    await expect(renderOwnerPoster(e.id, c.id, { format: "post", face: "anime", origin: "http://x" }, store)).rejects.toThrow(/pas encore validée/);
+    await ownerValidate({ categoryId: c.id, winnerKeys: [`n:${n1.id}`] }, store);
+    const it0 = (await ownerPosterList(e.id, store)).items[0];
+    expect(it0).toMatchObject({ state: "pret", published: false, winner: n1.title });
+    posterCalls.length = 0;
+    await renderOwnerPoster(e.id, c.id, { format: "story", face: "anime", origin: "http://x", sub: "Ligne perso" }, store);
+    const call = posterCalls[0] as { winner: boolean; sub: string; category: { winner: { nomineeIds: number[]; pct: number | null } } };
+    expect(call).toMatchObject({ winner: true, sub: "Ligne perso" });
+    expect(call.category.winner.nomineeIds).toEqual([n1.id]);
+    expect(call.category.winner.pct).toBeNull();
+    // Toujours rien de public après génération.
+    expect((await publicAwards(null, store)).categories[0].winner).toBeNull();
+    expect(() => cleanSub("賞")).toThrow(/Rōmaji/);
+    expect(cleanSub(" a\u0001b ")).toBe("a b");
   });
 
   it("ne publie pas si le décompte a changé depuis la validation", async () => {
