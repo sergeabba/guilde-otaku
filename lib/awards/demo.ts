@@ -54,6 +54,8 @@ export async function seedDemo(state: DemoState, now = Date.now()): Promise<{ st
   const c7 = await cat("reconduire", "Reconduire les Awards", "yesno", "Faut-il refaire les Awards l'an prochain ?", "Question d'exemple oui / non.", "sceau");
   const c8 = await cat("mot", "Le mot de la fin", "free", "Un message pour la Guilde (facultatif) ?", "Réponse libre d'exemple, jamais publiée.", "plume", { maxLength: 200 });
   cats.push(c1, c2, c3, c4, c5, c6, c7, c8);
+  // Hommage (Jaïze d'Or) : distinction honorifique, sans nommé ni scrutin, jamais dans les bulletins.
+  await store.saveCategory({ editionId: e.id, slug: "jaize-d-or", title: "Démonstration : Jaïze d'Or", kind: "single", question: "", description: "Hommage annuel de démonstration : remis pendant la cérémonie, sans vote.", emblem: "laurier", config: parseConfig("single", { honorary: true, family: "hommage" }), status: "announced" });
 
   // Votants fictifs (les étiquettes ne désignent personne).
   const codes: { label: string; code: string }[] = [];

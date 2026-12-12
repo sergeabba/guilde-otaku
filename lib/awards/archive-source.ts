@@ -17,6 +17,11 @@ export const ARCHIVE_MAX = 400;
 
 let active: readonly ArchiveEntry[] = AWARDS_ARCHIVE;
 let custom = false;
+let readFailed = false;
+
+/** Vrai si la dernière lecture de la liste enregistrée a échoué (la page doit le signaler). */
+export function archiveReadFailed(): boolean { return readFailed; }
+export function setArchiveReadFailed(v: boolean): void { readFailed = v; }
 
 /** Liste active (enregistrée par l'admin, sinon celle du code). */
 export function getArchive(): readonly ArchiveEntry[] { return active; }

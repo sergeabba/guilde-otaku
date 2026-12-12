@@ -42,9 +42,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const BUCKET = "atelier";
 
-export const config = {
-  maxDuration: 60,
-};
+export const maxDuration = 60;
 
 const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"];
 const MAX_DIRECT = 20 * 1024 * 1024;

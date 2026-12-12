@@ -11,14 +11,22 @@ import { api } from "./api";
 interface Item { categoryId: number; position: number; title: string; state: "pret" | "a-valider" | "honorifique"; winner: string | null; subtitle: string | null; published: boolean }
 interface List { edition: { id: number; year: number; title: string; status: string }; items: Item[] }
 
-const FORMATS = [["post", "Publication 1080 × 1350"], ["story", "Story 1080 × 1920"], ["wall", "Paysage 1920 × 1080"]] as const;
+const FORMATS = [
+  ["post", "Publication 1080 × 1350"], ["square", "Carré 1080 × 1080"], ["story", "Story 1080 × 1920"], ["wall", "Paysage 1920 × 1080"],
+  ["xl", "Grand 2160 × 2700"], ["a4", "A4 (2480 × 3508)"],
+] as const;
 type Format = (typeof FORMATS)[number][0];
+const TYPES = [["png", "PNG"], ["jpeg", "JPEG"], ["pdf", "PDF"]] as const;
+type OutType = (typeof TYPES)[number][0];
+// Aperçu à l'écran : le grand format est montré dans sa composition 1080 × 1350 (même mise en page).
+const PREVIEW: Record<Format, Format> = { post: "post", square: "square", story: "story", wall: "wall", xl: "post", a4: "a4" };
 
 export default function OwnerPosters({ editionId, notify }: { editionId: number; notify: (m: string, k?: "ok" | "error" | "info") => void }) {
   const [list, setList] = useState<List | null>(null);
   const [shown, setShown] = useState(false);
   const [format, setFormat] = useState<Format>("post");
   const [face, setFace] = useState<"anime" | "real">("anime");
+  const [type, setType] = useState<OutType>("png");
   const [subs, setSubs] = useState<Record<number, string>>({});
   const [applied, setApplied] = useState<Record<number, string>>({});
   const [stamp, setStamp] = useState(0);
@@ -32,7 +40,7 @@ export default function OwnerPosters({ editionId, notify }: { editionId: number;
   if (!list) return null;
   const ready = list.items.filter((i) => i.state === "pret");
   const url = (i: Item, download = false) => {
-    const q = new URLSearchParams({ edition: String(editionId), category: String(i.categoryId), format, face, v: String(stamp) });
+    const q = new URLSearchParams({ edition: String(editionId), category: String(i.categoryId), format: download ? format : PREVIEW[format], face, v: String(stamp), type: download ? type : "jpeg" });
     if (applied[i.categoryId] != null) q.set("sub", applied[i.categoryId]);
     if (download) q.set("download", "1");
     return `/api/admin/awards/owner/posters?${q}`;
@@ -54,12 +62,15 @@ export default function OwnerPosters({ editionId, notify }: { editionId: number;
         <div className="am-chips" role="group" aria-label="Format">
           {FORMATS.map(([f, l]) => <button key={f} type="button" className="am-chip" aria-pressed={format === f} onClick={() => setFormat(f)}>{l}</button>)}
         </div>
+        <div className="am-chips" role="group" aria-label="Type de fichier">
+          {TYPES.map(([t, l]) => <button key={t} type="button" className="am-chip" aria-pressed={type === t} onClick={() => setType(t)}>{l}</button>)}
+        </div>
         <div className="am-chips" role="group" aria-label="Portrait">
           <button type="button" className="am-chip" aria-pressed={face === "anime"} onClick={() => setFace("anime")}>Portrait anime</button>
           <button type="button" className="am-chip" aria-pressed={face === "real"} onClick={() => setFace("real")}>Photo</button>
         </div>
         <button type="button" className="am-btn" onClick={() => { setStamp(Date.now()); void load(); }}><RefreshCw size={16} aria-hidden="true" /> Régénérer</button>
-        <a className={`am-btn am-btn--gold${ready.length ? "" : " is-disabled"}`} aria-disabled={!ready.length} href={ready.length ? `/api/admin/awards/owner/posters?edition=${editionId}&zip=1&format=${format}&face=${face}` : undefined}
+        <a className={`am-btn am-btn--gold${ready.length ? "" : " is-disabled"}`} aria-disabled={!ready.length} href={ready.length ? `/api/admin/awards/owner/posters?edition=${editionId}&zip=1&format=${format}&face=${face}&type=${type}` : undefined}
           onClick={() => ready.length && notify(`Préparation du ZIP (${ready.length} affiches)…`, "info")}>
           <FileArchive size={16} aria-hidden="true" /> Tout télécharger (ZIP, {ready.length})
         </a>
@@ -68,7 +79,7 @@ export default function OwnerPosters({ editionId, notify }: { editionId: number;
       <ol className="aa-posters-grid">
         {list.items.map((i) => (
           <li key={i.categoryId} className={`aa-poster is-${i.state}`}>
-            <div className={`aa-poster-frame f-${format}`}>
+            <div className={`aa-poster-frame f-${PREVIEW[format]}`}>
               {i.state === "pret" && shown ? <img src={url(i)} alt={`Affiche ${i.title}`} loading="lazy" decoding="async" />
                 : <span className="aa-poster-ph">{i.state === "pret" ? "Masquée" : i.state === "honorifique" ? "Distinction honorifique : à valider" : "À valider"}</span>}
             </div>
@@ -83,7 +94,7 @@ export default function OwnerPosters({ editionId, notify }: { editionId: number;
                   <input className="am-input" maxLength={90} value={subs[i.categoryId] ?? i.subtitle ?? ""} onChange={(e) => setSubs((s) => ({ ...s, [i.categoryId]: e.target.value }))}
                     onBlur={() => subs[i.categoryId] != null && setApplied((a) => ({ ...a, [i.categoryId]: subs[i.categoryId] }))} />
                 </label>
-                <a className="am-btn" href={url(i, true)}><Download size={16} aria-hidden="true" /> PNG</a>
+                <a className="am-btn" href={url(i, true)}><Download size={16} aria-hidden="true" /> {type.toUpperCase()}</a>
               </div>
             )}
           </li>

@@ -11,8 +11,17 @@ import { editionInk, sealColors, sealSvg } from "./seal";
 
 if (typeof window !== "undefined") throw new Error("Réservé au serveur.");
 
-export const POSTER_FORMATS = { post: [1080, 1350], story: [1080, 1920], wall: [1920, 1080] } as const;
+/** Taille du fichier livré. */
+export const POSTER_FORMATS = { post: [1080, 1350], story: [1080, 1920], wall: [1920, 1080], square: [1080, 1080], xl: [2160, 2700], a4: [2480, 3508] } as const;
 export type PosterFormat = keyof typeof POSTER_FORMATS;
+/** Formats ouverts aux affiches publiques (les grands formats restent réservés au propriétaire). */
+export const PUBLIC_POSTER_FORMATS: readonly PosterFormat[] = ["post", "story", "wall", "square"];
+/** Mise en page (pixels de composition) et facteur de rendu natif : 2160×2700 et A4 sont
+ *  composés en 1080×1350 et 1240×1754 puis rastérisés directement à ×2 (aucun agrandissement). */
+const LAYOUT: Record<PosterFormat, { w: number; h: number; s: number }> = {
+  post: { w: 1080, h: 1350, s: 1 }, story: { w: 1080, h: 1920, s: 1 }, wall: { w: 1920, h: 1080, s: 1 },
+  square: { w: 1080, h: 1080, s: 1 }, xl: { w: 1080, h: 1350, s: 2 }, a4: { w: 1240, h: 1754, s: 2 },
+};
 
 const INK = "#08070a", IVORY = "#f1ead9", DIM = "#bdb4a2";
 
@@ -41,6 +50,8 @@ export interface PosterInput {
   data: PublicAwards; category: PublicCategory; nomineeId: number | null; winner: boolean; face: "anime" | "real"; format: PosterFormat; origin: string;
   /** Ligne sous le nom, personnalisée par le propriétaire (affiches confidentielles). */
   sub?: string;
+  /** Afficher le pourcentage : il n'existe que si l'admin l'a autorisé pour ce résultat (showPercent). */
+  pct?: boolean;
 }
 
 /** Ce qui est affiché, ou null si l'affiche n'est pas publique (nommé inconnu, lauréat non publié). */
@@ -62,13 +73,14 @@ export async function renderPoster(i: PosterInput): Promise<Buffer> {
   const found = posterSubject(i);
   if (!found) throw new Error("Affiche indisponible.");
   const s = i.sub != null ? { ...found, sub: i.sub } : found;
-  const [W, H] = POSTER_FORMATS[i.format];
-  const wide = i.format === "wall";
+  const { w: W, h: H, s: S } = LAYOUT[i.format];
+  const wide = i.format === "wall" || i.format === "square";
   const gold = posterInk(i.data.edition as { accent?: string; year: number } | null, i.category.title);
   const isGold = /ballon/i.test(i.category.title);
   const ms = s.memberIds.map((id) => i.data.members.find((m) => m.id === id)).filter((m): m is PublicMember => !!m).slice(0, 4);
   // Zone portrait : moitié gauche en paysage, haut de l'affiche sinon.
-  const PW = wide ? 860 : W - 120, PH = wide ? H - 120 : i.format === "story" ? 1080 : 760;
+  const PW = i.format === "square" ? 440 : wide ? 860 : W - 120, PH = wide ? H - 120 : i.format === "story" ? 1080 : i.format === "a4" ? 1200 : 760;
+  const textW = i.format === "wall" ? 860 : wide ? W - 168 - PW : W - 120;
   const each = ms.length ? Math.floor(PW / ms.length) : PW;
   const imgs: { src: string; w: number }[] = [];
   for (const m of ms) {
@@ -77,14 +89,14 @@ export async function renderPoster(i: PosterInput): Promise<Buffer> {
     const real = src === m.real;
     const f = parseFocus(real ? m.realPos : m.animePos);
     const im = await decoded(src, i.origin, m.name);
-    imgs.push({ src: (await cover(im, each, PH, { ...f, z: real ? m.realZoom : m.animeZoom }, 1)).src, w: each });
+    imgs.push({ src: (await cover(im, each, PH, { ...f, z: real ? m.realZoom : m.animeZoom }, S)).src, w: each });
   }
   if (!imgs.length && s.imageUrl) {
     const im = await decoded(s.imageUrl, i.origin, s.name);
-    imgs.push({ src: (await cover(im, PW, PH, { x: 50, y: 30 }, 1)).src, w: PW });
+    imgs.push({ src: (await cover(im, PW, PH, { x: 50, y: 30 }, S)).src, w: PW });
   }
   const e = i.data.edition!;
-  const nameSize = Math.max(56, Math.min(wide ? 120 : 128, Math.floor(((wide ? 860 : W - 120) * 1.7) / Math.max(6, s.name.length))));
+  const nameSize = Math.max(56, Math.min(i.format === "square" ? 84 : wide ? 120 : i.format === "a4" ? 150 : 128, Math.floor((textW * 1.7) / Math.max(6, s.name.length))));
 
   const page: ReactElement = (
     <div style={{ width: W, height: H, display: "flex", flexDirection: wide ? "row" : "column", background: INK, color: IVORY, padding: 60, gap: 48, position: "relative" }}>
@@ -92,17 +104,17 @@ export async function renderPoster(i: PosterInput): Promise<Buffer> {
         {imgs.length ? imgs.map((m, k) => <img key={k} src={m.src} width={m.w} height={PH} style={{ width: m.w, height: PH, objectFit: "cover", borderLeft: k ? `4px solid ${INK}` : "none" }} alt="" />)
           : <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center" }}><Seal size={360} accent={gold} gold={isGold} /></div>}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: wide ? "center" : "flex-start", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, width: textW, minWidth: 0, justifyContent: wide ? "center" : "flex-start", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <Seal size={84} accent={gold} gold={isGold} />
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ font: "700 22px Barlow Condensed", letterSpacing: 6, textTransform: "uppercase", color: gold }}>{s.kicker}</span>
-            <span style={{ font: "400 32px Dela Gothic One", textTransform: "uppercase", letterSpacing: 1 }}>{i.category.title}</span>
+            <span style={{ font: `400 ${i.format === "square" ? 24 : 32}px Dela Gothic One`, textTransform: "uppercase", letterSpacing: 1, maxWidth: textW - 102 }}>{i.category.title}</span>
           </div>
         </div>
         <span style={{ font: `900 ${nameSize}px Barlow Condensed`, lineHeight: 0.95, textTransform: "uppercase", marginTop: 10 }}>{s.name}</span>
         {s.sub ? <span style={{ font: "500 36px Barlow", color: DIM }}>{s.sub}</span> : null}
-        {s.pct != null ? <span style={{ font: "600 28px Barlow Condensed", color: DIM, letterSpacing: 2 }}>{`${s.pct.toLocaleString("fr-FR")} % des voix`}</span> : null}
+        {i.pct && s.pct != null ? <span style={{ font: "600 28px Barlow Condensed", color: DIM, letterSpacing: 2 }}>{`${s.pct.toLocaleString("fr-FR")} % des voix`}</span> : null}
         <div style={{ display: "flex", marginTop: "auto", paddingTop: 24, borderTop: `1px solid ${gold}66`, justifyContent: "space-between", alignItems: "baseline" }}>
           <span style={{ font: "900 34px Barlow Condensed", letterSpacing: 3, textTransform: "uppercase" }}>{e.title}</span>
           <span style={{ font: "400 30px Dela Gothic One", color: gold, letterSpacing: 4 }}>{String(e.year)}</span>
@@ -110,7 +122,7 @@ export async function renderPoster(i: PosterInput): Promise<Buffer> {
       </div>
     </div>
   );
-  return renderPng(page, W, H);
+  return renderPng(page, W, H, S);
 }
 
 /** Lauréats publiés d'une édition, dans l'ordre des catégories (visuel final de la cérémonie). */
@@ -126,11 +138,11 @@ export async function renderRecap(data: PublicAwards, face: "anime" | "real", fo
   const rows = recapRows(data);
   const e = data.edition;
   if (!e || !rows.length) throw new Error("Palmarès indisponible.");
-  const [W, H] = POSTER_FORMATS[format];
+  const { w: W, h: H, s: S } = LAYOUT[format];
   const ink = posterInk(e);
   const wide = format === "wall";
   const cols = wide ? 2 : 1;
-  const shown = rows.slice(0, format === "story" ? 12 : wide ? 10 : 8);
+  const shown = rows.slice(0, format === "story" || format === "a4" ? 12 : wide ? 10 : format === "square" ? 6 : 8);
   const perCol = Math.ceil(shown.length / cols);
   const headH = wide ? 230 : 330;
   const rowH = Math.min(150, Math.floor((H - headH - 150) / perCol));
@@ -142,7 +154,7 @@ export async function renderRecap(data: PublicAwards, face: "anime" | "real", fo
     if (!m || !src) continue;
     const real = src === m.real;
     const im = await decoded(src, origin, m.name);
-    faces.set(id, (await cover(im, av, av, { ...parseFocus(real ? m.realPos : m.animePos), z: real ? m.realZoom : m.animeZoom }, 1)).src);
+    faces.set(id, (await cover(im, av, av, { ...parseFocus(real ? m.realPos : m.animePos), z: real ? m.realZoom : m.animeZoom }, S)).src);
   }
   const colW = Math.floor((W - 120 - (cols - 1) * 24) / cols);
   const page: ReactElement = (
@@ -180,5 +192,5 @@ export async function renderRecap(data: PublicAwards, face: "anime" | "real", fo
       </div>
     </div>
   );
-  return renderPng(page, W, H);
+  return renderPng(page, W, H, S);
 }

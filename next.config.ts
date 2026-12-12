@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
   // Affiches des Awards : polices et portraits lus sur le disque par la fonction serveur.
   outputFileTracingIncludes: {
     "/api/awards/poster": ["./assets/fonts/*.ttf", "./public/photos/**", "./public/anime/**"],
+    // Cartes de collection et fiches téléchargeables : polices des familles artistiques.
+    "/api/card/member": ["./assets/fonts/**"],
+    "/api/admin/card-preview": ["./assets/fonts/**"],
   },
   // Compression activée
   compress: true,

@@ -155,6 +155,7 @@ li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
 .aa-poster { display: grid; gap: 8px; align-content: start; }
 .aa-poster-frame { position: relative; background: #08070a; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
 .aa-poster-frame.f-post { aspect-ratio: 1080 / 1350; } .aa-poster-frame.f-story { aspect-ratio: 1080 / 1920; } .aa-poster-frame.f-wall { aspect-ratio: 1920 / 1080; }
+.aa-poster-frame.f-square { aspect-ratio: 1; } .aa-poster-frame.f-xl { aspect-ratio: 2160 / 2700; } .aa-poster-frame.f-a4 { aspect-ratio: 2480 / 3508; }
 .aa-poster-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .aa-poster-ph { font-size: .85rem; opacity: .6; padding: 12px; text-align: center; }
 .aa-poster.is-a-valider .aa-poster-frame, .aa-poster.is-honorifique .aa-poster-frame { border-style: dashed; }

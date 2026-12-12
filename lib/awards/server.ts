@@ -190,7 +190,8 @@ export async function voterCast(s: VoterSession | null, raw: unknown, store: Awa
   for (const [k, a] of entries) {
     const c = cats.find((x) => String(x.id) === k);
     if (!c) throw new AwardsError("Catégorie inconnue.");
-    if (!categoryOpen(e, c)) { errors[c.id] = "Cette catégorie n'est pas ouverte au vote."; continue; }
+    // Une distinction honorifique (Jaïze d'Or) ne reçoit jamais de bulletin, quel que soit son statut.
+    if (c.config.honorary || !categoryOpen(e, c)) { errors[c.id] = "Cette catégorie n'est pas ouverte au vote."; continue; }
     const r = validateAnswer(c, nominees.filter((n) => n.categoryId === c.id), a, { voterMemberId: v.memberId });
     if ("error" in r) errors[c.id] = r.error; else out[c.id] = r.ok;
   }

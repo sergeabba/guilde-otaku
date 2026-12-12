@@ -90,3 +90,21 @@ select.am-input option { background: #0c0c16; }
   .am-sheet { animation: am-in 220ms cubic-bezier(.2,.8,.2,1) both; }
   @keyframes am-in { from { transform: translateX(24px); opacity: 0; } }
 }
+
+/* Atelier « Carte de collection » : aperçu collant à gauche sur grand écran, empilé sur téléphone. */
+.am-cs-grid { display: grid; gap: 16px; }
+@media (min-width: 900px) { .am-cs-grid { grid-template-columns: minmax(240px, 320px) 1fr; align-items: start; } .am-cs-preview { position: sticky; top: 72px; } }
+.am-cs-preview { display: grid; gap: 10px; }
+.am-cs-frame { position: relative; width: min(100%, 320px); justify-self: center; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,0.04); border: 1px solid var(--am-line); }
+.am-cs-frame img, .am-cs-frame .gk-skel { display: block; width: 100%; height: 100%; object-fit: contain; }
+.am-cs-frame[data-busy] img { opacity: 0.6; transition: opacity 0.2s; }
+.am-cs-actions { flex-wrap: wrap; gap: 6px; }
+.am-cs-controls { display: grid; gap: 10px; min-width: 0; }
+.am-cs-sec { border: 1px solid var(--am-line); border-radius: 12px; padding: 0 12px; }
+.am-cs-sec[open] { padding-bottom: 12px; display: grid; gap: 12px; }
+.am-cs-sec > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font: 800 0.85rem var(--am-font); text-transform: uppercase; letter-spacing: 0.08em; }
+.am-cs-show { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.am-cs-show label, .am-cs-sec label.am-row { min-height: 40px; }
+.am-cs-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.am-cs-hist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.88rem; color: var(--am-dim); }
+.am-chip:disabled { opacity: 0.4; cursor: not-allowed; }

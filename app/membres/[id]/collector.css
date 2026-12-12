@@ -5,7 +5,7 @@
 .cc-title { display: grid; margin: 0; font: 400 clamp(30px, 4.6vw, 58px)/1 var(--gk-font-display); text-wrap: balance; }
 .cc-title span { font: 900 italic 14px/1 var(--gk-font-ui); letter-spacing: .22em; text-transform: uppercase; color: var(--gk-dim); margin-bottom: 8px; }
 .cc-lede { margin: 0; color: var(--gk-dim); }
-.cc-stage { perspective: 1400px; width: min(100%, 520px); }
+.cc-stage { perspective: 1400px; width: min(100%, 520px, 56svh); }
 .cc-card { --rx: 0deg; --ry: 0deg; --gx: 30%; position: relative; aspect-ratio: var(--cc-ar); transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d;
   transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1); box-shadow: calc(10px - var(--ry) * .8) calc(12px + var(--rx) * .8) 0 #000; animation: cc-in 760ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 /* Squelette sous l'image (l'image en cache s'affiche même si son chargement précède l'hydratation). */

@@ -21,7 +21,7 @@ const WORK_LABEL: Record<ArchiveWork["type"], string> = { anime: "Anime", manga:
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
 export function ArchivePanel({ members, confirm, notify }: { members: Member[]; confirm: Confirm; notify: Notify }) {
-  const [state, setState] = useState<{ available: boolean; custom: boolean; updatedAt: string | null; invalid: string[] } | null>(null);
+  const [state, setState] = useState<{ available: boolean; custom: boolean; updatedAt: string | null; invalid: string[]; version: string | null; backup: { savedAt: string; count: number; custom: boolean } | null } | null>(null);
   const [list, setList] = useState<ArchiveEntry[]>([]);
   const [saved, setSaved] = useState("[]");
   const [year, setYear] = useState<number | null>(null);
@@ -33,7 +33,7 @@ export function ArchivePanel({ members, confirm, notify }: { members: Member[]; 
   useEffect(() => {
     fetch("/api/admin/awards/archive", { cache: "no-store", headers: getAdminHeaders() })
       .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `Erreur ${r.status}`); return d; })
-      .then((d) => { apply(d); setState({ available: !!d.available, custom: !!d.custom, updatedAt: d.updatedAt ?? null, invalid: d.invalid ?? [] }); })
+      .then((d) => { apply(d); setState({ available: !!d.available, custom: !!d.custom, updatedAt: d.updatedAt ?? null, invalid: d.invalid ?? [], version: d.version ?? null, backup: d.backup ?? null }); })
       .catch((e) => setErr(e instanceof Error ? e.message : "Erreur"));
   }, []);
 
@@ -60,17 +60,30 @@ export function ArchivePanel({ members, confirm, notify }: { members: Member[]; 
   async function put(body: unknown, ok: string) {
     setBusy(true); setErr(null);
     try {
-      const r = await fetch("/api/admin/awards/archive", { method: "PUT", cache: "no-store", headers: getAdminHeaders(), body: JSON.stringify(body) });
+      const r = await fetch("/api/admin/awards/archive", { method: "PUT", cache: "no-store", headers: getAdminHeaders(), body: JSON.stringify({ ...(body as object), expected: state?.version ?? null }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || `Erreur ${r.status}`);
-      apply(d); setState((s) => (s ? { ...s, custom: !!d.custom, updatedAt: d.custom ? new Date().toISOString() : null, invalid: [] } : s));
+      apply(d); setState((s) => (s ? { ...s, custom: !!d.custom, updatedAt: d.custom ? d.version ?? new Date().toISOString() : null, invalid: [], version: d.version ?? null, backup: d.backup ?? s.backup } : s));
       notify(ok, "ok");
     } catch (e) { setErr(e instanceof Error ? e.message : "Erreur"); } finally { setBusy(false); }
   }
   const save = () => put({ entries: list }, "Archives enregistrées : fiches, Hall of Fame et vitrine sont à jour.");
+  // Copie locale de la liste active, téléchargée avant toute réinitialisation.
+  const download = () => {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), custom: !!state?.custom, entries: JSON.parse(saved) }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `archives-awards-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
   const reset = async () => {
-    if (!(await confirm({ title: "Revenir aux archives d'origine ?", body: "Toutes les corrections faites ici seront abandonnées au profit de la liste fournie dans le code.", confirmLabel: "Revenir à l'origine", danger: true }))) return;
-    await put({ reset: true }, "Archives d'origine rétablies.");
+    if (!(await confirm({ title: "Revenir aux archives d'origine ?", body: "Une copie JSON de la liste actuelle va être téléchargée, et elle restera aussi en sauvegarde sur le serveur (bouton « Rétablir »). Les corrections seront remplacées par la liste fournie dans le code.", confirmLabel: "Sauvegarder puis revenir à l'origine", danger: true }))) return;
+    download();
+    await put({ reset: true }, "Archives d'origine rétablies. L'ancienne liste est en sauvegarde.");
+  };
+  const restore = async () => {
+    const b = state?.backup;
+    if (!b) return;
+    if (!(await confirm({ title: "Rétablir la sauvegarde ?", body: `Liste sauvegardée le ${new Date(b.savedAt).toLocaleString("fr-FR")} (${b.count} distinctions, ${b.custom ? "liste corrigée" : "liste d'origine"}). La liste actuelle deviendra à son tour la sauvegarde.`, confirmLabel: "Rétablir" }))) return;
+    await put({ restore: true }, "Sauvegarde rétablie.");
   };
 
   return (
@@ -84,6 +97,8 @@ export function ArchivePanel({ members, confirm, notify }: { members: Member[]; 
           </p>
         </div>
         <div className="aa-arch-actions">
+          <button type="button" className="am-btn" disabled={busy} onClick={download}>Copie JSON</button>
+          {state?.backup && <button type="button" className="am-btn" disabled={busy || ro || dirty} title={dirty ? "Enregistre ou annule tes modifications d'abord." : undefined} onClick={() => void restore()}>Rétablir la sauvegarde</button>}
           {state?.custom && <button type="button" className="am-btn" disabled={busy || ro} onClick={() => void reset()}><RotateCcw size={16} aria-hidden="true" /> Origine</button>}
           <button type="button" className="am-btn am-btn--gold" disabled={busy || ro || !dirty || check.errors.length > 0} onClick={() => void save()}><Save size={16} aria-hidden="true" /> {busy ? "Enregistrement…" : "Enregistrer"}</button>
         </div>

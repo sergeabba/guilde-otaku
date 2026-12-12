@@ -1,6 +1,7 @@
 // Données de profil enrichies d'un membre (colonne additive `fighters.extras`, JSON).
 // Tout est facultatif : un membre sans extras garde exactement son affichage actuel.
 // Le contenu vient de la base : il est validé et borné ici avant tout affichage.
+import { parseCardDesign, type CardDesign } from "./card/design";
 import { isValidMusicId, type MusicProvider } from "./music";
 import { safeCover } from "./music-search";
 import { parseTheme, type MemberTheme } from "./member-theme";
@@ -108,7 +109,8 @@ export const TMDB_REF = /^(tv|movie):\d{1,9}$/;
 export const CARD_MOTIFS = ["points", "vitesse", "trame", "rayons"] as const;
 export type CardMotif = (typeof CARD_MOTIFS)[number];
 export const CARD_MOTIF_LABEL: Record<CardMotif, string> = { points: "Points", vitesse: "Lignes de vitesse", trame: "Trame manga", rayons: "Rayons" };
-export interface CardStyle { color?: string; motif?: CardMotif }
+/** Réglages de la carte de collection : voir lib/card/design.ts (couleur et motif d'origine conservés). */
+export type CardStyle = CardDesign;
 
 const JAPANESE = /[　-〿぀-ヿ㐀-䶿一-鿿ｦ-ﾟ]/;
 
@@ -165,11 +167,7 @@ function focus(v: unknown): FocusPoint | undefined {
 }
 
 function cardStyle(v: unknown): CardStyle | undefined {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
-  const o = v as Record<string, unknown>;
-  const color = typeof o.color === "string" && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color.toLowerCase() : undefined;
-  const motif = CARD_MOTIFS.find((m) => m === o.motif);
-  return color || motif ? { ...(color && { color }), ...(motif && { motif }) } : undefined;
+  return parseCardDesign(v);
 }
 
 function work(v: unknown, kind: "ANIME" | "MANGA"): FavoriteWork | null {

@@ -14,6 +14,38 @@ import { dominantVivid } from "./palette";
 import { PROVIDER_LABEL } from "../music";
 import { absoluteAsset } from "../members-server";
 
+type OgFont = { name: string; data: Buffer; weight: 400 | 500 | 700 | 900; style: "normal" };
+
+/**
+ * Satori double chaque `overflow: hidden` d'un masque plein cadre que librsvg rastérise
+ * à pleine surface (coût quadratique en 2K/UHD). Un masque fait d'un seul rectangle blanc
+ * sans arrondi n'ajoute rien au clipPath déjà posé : on le retire (rendu identique).
+ */
+export function stripRectMasks(svg: string): string {
+  const ids: string[] = [];
+  let out = svg.replace(/<mask id="(satori_om-id[^"]*)"><rect x="[^"]*" y="[^"]*" width="[^"]*" height="[^"]*" fill="#fff"(?: mask="url\(#[^)]*\)")?\/><\/mask>/g, (_m, id: string) => { ids.push(id); return ""; });
+  for (const id of ids) out = out.split(` mask="url(#${id})"`).join("");
+  return out;
+}
+
+/**
+ * Rendu natif à une autre résolution : Satori produit le SVG de la composition (pensée en w × h),
+ * puis librsvg le rastérise directement à la taille finale (densité multipliée). Textes, traits,
+ * dégradés et images sont dessinés à cette taille ; aucune image n'est agrandie après coup.
+ * À l'échelle 1, rendu next/og habituel (adresses de partage inchangées).
+ */
+export async function ogResponse(node: React.ReactElement, w: number, h: number, s: number, fonts: OgFont[]): Promise<Response> {
+  if (s === 1) return new ImageResponse(node, { width: w, height: h, fonts });
+  const [{ default: satori }, { default: sharp }] = await Promise.all([import("satori"), import("sharp")]);
+  const svg = stripRectMasks(await satori(node, { width: w, height: h, fonts }));
+  const W = Math.round(w * s), H = Math.round(h * s);
+  let png = await sharp(Buffer.from(svg), { density: 72 * s, limitInputPixels: false }).png({ compressionLevel: 6 }).toBuffer();
+  const meta = await sharp(png).metadata();
+  // librsvg arrondit parfois au pixel près : on recadre (jamais d'agrandissement significatif).
+  if (meta.width !== W || meta.height !== H) png = await sharp(png).resize(W, H, { fit: "fill" }).png({ compressionLevel: 6 }).toBuffer();
+  return new Response(new Uint8Array(png), { headers: { "content-type": "image/png" } });
+}
+
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 export const CARD_SIZE = { width: 1080, height: 1350 } as const;
 
@@ -62,9 +94,9 @@ export async function portraitData(src: string | undefined, origin: string, widt
   return null;
 }
 
-const safeHex = (c: string | undefined) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : GOLD);
+export const safeHex = (c: string | undefined) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : GOLD);
 
-function onAccent(hex: string): string {
+export function onAccent(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
   const lum = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
   return lum > 140 ? INK : "#ffffff";
@@ -95,7 +127,7 @@ function Portrait({ src, position, label, width, height, accent }: { src: string
   );
 }
 
-function rankInfo(m: Member) {
+export function rankInfo(m: Member) {
   const accent = safeHex(rankAccents[m.rank as Rank] ?? m.color);
   const romaji = rankRomaji[m.rank as Rank];
   const country = COUNTRIES.find((c) => c.code === m.country);
@@ -110,14 +142,14 @@ function nameSize(name: string, base: number) {
 }
 
 /** Coupe un texte trop long (les images ne savent pas faire défiler). */
-function cut(s: string, max: number): string {
+export function cut(s: string, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 }
 
-const ONE_LINE = { display: "flex", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
+export const ONE_LINE = { display: "flex", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
 
 /** Contenu enrichi présent dans la fiche (rien n'est inventé). */
-function richContent(m: Member) {
+export function richContent(m: Member) {
   const awards = memberAwards(m);
   const anime = featuredWorks(m.extras?.favoriteAnime, 3);
   const manga = featuredWorks(m.extras?.favoriteManga, 3);
@@ -129,7 +161,7 @@ function richContent(m: Member) {
   return { awards, anime, manga, track, trackLine };
 }
 
-function awardText(a: { title: string; year?: number }) {
+export function awardText(a: { title: string; year?: number }) {
   return a.year && !a.title.includes(String(a.year)) ? `${a.title} ${a.year}` : a.title;
 }
 
@@ -216,7 +248,7 @@ function Cover({ src, kind, width, height }: { src: string | null; kind: string;
   );
 }
 
-const hexA = (hex: string, a: number) => `${hex}${Math.round(a * 255).toString(16).padStart(2, "0")}`;
+export const hexA = (hex: string, a: number) => `${hex}${Math.round(a * 255).toString(16).padStart(2, "0")}`;
 
 let displayFontPromise: Promise<{ name: string; data: Buffer; weight: 400; style: "normal" }[]> | null = null;
 export function loadDisplayFont() {
@@ -231,7 +263,7 @@ export function loadDisplayFont() {
 }
 
 /** Drapeau (SVG du site) en data URI, ou null. */
-async function flagData(code: string | undefined, origin: string): Promise<string | null> {
+export async function flagData(code: string | undefined, origin: string): Promise<string | null> {
   if (!code || !/^[a-z]{2}$/i.test(code)) return null;
   try {
     const res = await fetch(`${origin}/flags/${code.toLowerCase()}.svg`, { signal: AbortSignal.timeout(5000) });
@@ -259,7 +291,7 @@ function displaySize(name: string, width: number, max: number) {
 }
 
 /** Coupe un texte au dernier mot entier avant `max` caractères. */
-function cutWords(s: string, max: number): string {
+export function cutWords(s: string, max: number): string {
   if (s.length <= max) return s;
   const cutAt = s.lastIndexOf(" ", max - 1);
   return `${s.slice(0, cutAt > max * 0.6 ? cutAt : max - 1).replace(/[\s,;:.]+$/, "")}…`;
@@ -276,7 +308,7 @@ function cutWords(s: string, max: number): string {
  * grade, posée en liseré métallique autour de la carte et nommée dans l'en-tête. La mise en page
  * de la carte ne change pas ; seule la finition dit le grade.
  */
-const EDITIONS: Record<string, { name: string; metal: [string, string, string] }> = {
+export const EDITIONS: Record<string, { name: string; metal: [string, string, string] }> = {
   "Fondateur": { name: "Signature · feuille d'or", metal: ["#8a6414", "#ffe7a3", "#b8861f"] },
   "Monarque": { name: "Or et velours", metal: ["#7a5a14", "#f3d98a", "#a67c22"] },
   "Ex Monarque": { name: "Bronze", metal: ["#6b3a17", "#f0b27a", "#9c5a26"] },
@@ -287,17 +319,18 @@ const EDITIONS: Record<string, { name: string; metal: [string, string, string] }
   "Fantôme": { name: "Étain givré", metal: ["#4a5363", "#e3e8ef", "#7d8796"] },
   "Revenant": { name: "Étain violet", metal: ["#4b2f7a", "#dccbff", "#7a55bf"] },
 };
-const metalGradient = (m: [string, string, string], deg: number) => `linear-gradient(${deg}deg, ${m[0]} 0%, ${m[1]} 38%, ${m[2]} 55%, ${m[1]} 78%, ${m[0]} 100%)`;
+export const metalGradient = (m: [string, string, string], deg: number) => `linear-gradient(${deg}deg, ${m[0]} 0%, ${m[1]} 38%, ${m[2]} 55%, ${m[1]} 78%, ${m[0]} 100%)`;
 
-export async function renderMemberCard(m: Member, origin: string, face: "anime" | "real" | "both" = "both"): Promise<ImageResponse> {
+export async function renderMemberCard(m: Member, origin: string, face: "anime" | "real" | "both" = "both", scale = 1): Promise<Response> {
+  const pw = scale > 1 ? 1920 : 1080;
   const { awards, anime: favA, manga: favM, track, trackLine } = richContent(m);
   const favs = [...favA, ...favM].slice(0, 4);
   const { accent: rankColor, romaji, country } = rankInfo(m);
   const [fonts, display, realPic, animePic, logo, flag, trackCover, ...covers] = await Promise.all([
     loadFonts(),
     loadDisplayFont(),
-    portraitData(m.photo, origin, 1080),
-    portraitData(m.animeChar, origin, 1080),
+    portraitData(m.photo, origin, pw),
+    portraitData(m.animeChar, origin, pw),
     // Logo de la série du portrait anime, sinon celui du grade.
     (async () => (seriesLogoSrc(m) ? await portraitData(seriesLogoSrc(m)!, origin, 384) : null) ?? portraitData(rankLogos[m.rank as Rank], origin, 128))(),
     flagData(m.country, origin),
@@ -372,8 +405,7 @@ export async function renderMemberCard(m: Member, origin: string, face: "anime" 
     </div>
   );
 
-  return new ImageResponse(
-    (
+  return ogResponse(
       <div style={{ position: "relative", display: "flex", flexDirection: "column", width: "100%", height: "100%", background: INK, color: PAPER, fontFamily: "Barlow", padding: PAD, overflow: "hidden" }}>
         {/* Fond : teinte du membre et motif. */}
         <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1350, display: "flex", backgroundImage: `linear-gradient(170deg, ${hexA(color, 0.55)} 0%, ${hexA(color, 0.16)} 42%, ${hexA(INK, 0)} 70%)` }} />
@@ -503,9 +535,7 @@ export async function renderMemberCard(m: Member, origin: string, face: "anime" 
           )}
         </div>
       </div>
-    ),
-    { ...CARD_SIZE, fonts: [...(await fonts), ...display] }
-  );
+    , CARD_SIZE.width, CARD_SIZE.height, scale, [...(await fonts), ...display]);
 }
 
 /** Image générique de la Guilde (anciennes URL sans identifiant, membre inconnu). */

@@ -4,12 +4,24 @@ import { awardsStore } from "../../../../../../lib/awards/store";
 import { cleanSub, isPosterFormat, ownerPosterList, renderOwnerPoster } from "../../../../../../lib/awards/owner-posters";
 import { zipStore } from "../../../../../../lib/studio/zip";
 import { clientIp, limited } from "../../../../../../lib/awards/rate";
+import { toPdf } from "../../../../../../lib/pdf";
+
+type OutType = "png" | "jpeg" | "pdf";
+const MIME: Record<OutType, string> = { png: "image/png", jpeg: "image/jpeg", pdf: "application/pdf" };
+/** Conversion du PNG rendu nativement (aucun redimensionnement) vers le type demandé. */
+async function encode(png: Buffer, type: OutType, title: string): Promise<Buffer> {
+  if (type === "png") return png;
+  if (type === "pdf") return toPdf([png], title);
+  const sharp = (await import("sharp")).default;
+  return sharp(png).flatten({ background: "#08070a" }).jpeg({ quality: 92, chromaSubsampling: "4:4:4" }).toBuffer();
+}
 
 // Affiches confidentielles des lauréats validés, avant la révélation. Propriétaire seulement
 // (session admin + phrase secrète). Lecture seule : rien n'est publié ni modifié.
 // GET ?edition=ID                         → inventaire (JSON)
 // GET ?edition=ID&category=ID&format=...  → affiche PNG [&face=real][&sub=...][&download=1]
 // GET ?edition=ID&zip=1&format=...        → toutes les affiches prêtes, en ZIP
+// &type=png|jpeg|pdf (A4 : PDF par défaut). Formats : post, story, wall, square, xl (2160×2700), a4.
 export const runtime = "nodejs";
 export const maxDuration = 120;
 export const dynamic = "force-dynamic";
@@ -27,6 +39,8 @@ export async function GET(req: NextRequest) {
     const format = sp.get("format") ?? "post";
     if (!isPosterFormat(format)) return fail("Format inconnu.");
     const face = sp.get("face") === "real" ? "real" : "anime";
+    const rawType = sp.get("type");
+    const type: OutType = rawType === "jpeg" || rawType === "pdf" || rawType === "png" ? rawType : format === "a4" ? "pdf" : "png";
     const origin = req.nextUrl.origin;
     const store = awardsStore();
 
@@ -37,9 +51,9 @@ export async function GET(req: NextRequest) {
       const files: { name: string; data: Buffer }[] = [];
       for (const it of ready) {
         const { png, slug } = await renderOwnerPoster(ed, it.categoryId, { format, face, origin }, store);
-        files.push({ name: `${slug}-${format}.png`, data: png });
+        files.push({ name: `${slug}-${format}.${type === "jpeg" ? "jpg" : type}`, data: await encode(png, type, slug) });
       }
-      await store.audit({ actor: "owner", action: "posters.export", target: String(ed), details: { format, face, count: files.length, zip: true } }).catch(() => undefined);
+      await store.audit({ actor: "owner", action: "posters.export", target: String(ed), details: { format, face, type, count: files.length, zip: true } }).catch(() => undefined);
       return new Response(new Uint8Array(zipStore(files)), { headers: { ...PRIVATE, "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="awards-${edition.year}-affiches-${format}.zip"` } });
     }
 
@@ -48,9 +62,10 @@ export async function GET(req: NextRequest) {
     const sub = cleanSub(sp.get("sub") ?? undefined);
     const { png, slug } = await renderOwnerPoster(ed, cat, { format, face, origin, sub }, store);
     const download = sp.get("download") === "1";
-    if (download) await store.audit({ actor: "owner", action: "posters.export", target: String(cat), details: { format, face, zip: false } }).catch(() => undefined);
-    return new Response(new Uint8Array(png), {
-      headers: { ...PRIVATE, "Content-Type": "image/png", "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${slug}-${format}.png"` },
+    if (download) await store.audit({ actor: "owner", action: "posters.export", target: String(cat), details: { format, face, type, zip: false } }).catch(() => undefined);
+    const out = await encode(png, type, slug);
+    return new Response(new Uint8Array(out), {
+      headers: { ...PRIVATE, "Content-Type": MIME[type], "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${slug}-${format}.${type === "jpeg" ? "jpg" : type}"` },
     });
   } catch (e) { return failFrom(e); }
 }

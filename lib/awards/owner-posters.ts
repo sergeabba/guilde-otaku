@@ -86,6 +86,6 @@ export async function renderOwnerPoster(editionId: number, categoryId: number, o
   const w = winnerOf(r, c, ns);
   const members = (await awardsMembers()).map(toPublicMember);
   const data: PublicAwards = { available: true, demo: store.demo, edition: editionOf(e), categories: [], members, archives: [] };
-  const png = await renderPoster({ data, category: publicCategory(c, ns, w), nomineeId: null, winner: true, face: o.face, format: o.format, origin: o.origin, sub: o.sub });
+  const png = await renderPoster({ data, category: publicCategory(c, ns, w), nomineeId: null, winner: true, face: o.face, format: o.format, origin: o.origin, sub: o.sub, pct: true });
   return { png, slug: `${e.year}-${String(c.position).padStart(2, "0")}-${c.slug}`, edition: e };
 }

@@ -27,6 +27,7 @@ import { getDaysUntil } from "../../types";
 import { onColor } from "../../utils/color";
 import { useShare } from "../../hooks/useShare";
 import { featuredWorks, memberAwards, objectPosition, workKey, workSubtitle, workTitle, type FavoriteWork } from "../../../lib/member-extras";
+import { seedOf } from "../../../lib/card/design";
 import MemberAwards from "../../components/MemberAwards";
 import MemberLinks from "../../liens/MemberLinks";
 import type { MemberLinksData } from "../../../lib/liens";
@@ -155,7 +156,8 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
   // Studio de téléchargement : la version (cache) suit les données de la fiche et des pouvoirs.
   const exportMember = {
     id: member.id, slug: fileSlug(member.name), name: member.name, hasAnime: !!member.animeChar, hasReal: !!member.photo,
-    version: new URLSearchParams(memberPlancheUrl(member, pouvoirs).split("?")[1]).get("v") ?? "",
+    version: `${new URLSearchParams(memberPlancheUrl(member, pouvoirs).split("?")[1]).get("v") ?? ""}${seedOf(JSON.stringify([extras.card ?? null, extras.theme ?? null])).toString(36)}`,
+    hasBirthday: !!member.birthday?.trim(), hasAwards: memberAwards(member).length > 0, edition: extras.card?.edition,
   };
 
   const panels: { key: "real" | "anime"; label: string; src: string; video?: string; pos: string }[] = [
@@ -209,12 +211,13 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
           <>
             <MemberCharacter member={member} pouvoirs={pouvoirs} />
             <div className="pf-cta pl-cta">
-              <button type="button" className="gk-btn" onClick={() => changeMode("fiche")}><IdCard size={17} aria-hidden="true" /> Ouvrir le databook</button>
+              <button type="button" className="gk-btn" onClick={() => setExportOpen(true)} aria-haspopup="dialog"><Download size={17} aria-hidden="true" /> Télécharger la fiche personnage</button>
+              <button type="button" className="gk-btn gk-btn--ghost" onClick={() => changeMode("fiche")}><IdCard size={17} aria-hidden="true" /> Ouvrir le databook</button>
               <button type="button" className="gk-btn gk-btn--ghost" onClick={() => setShareOpen(true)}><Share2 size={17} aria-hidden="true" /> Partager la fiche</button>
             </div>
           </>
         ) : mode === "carte" ? (
-          <MemberCollector member={member} onDownload={() => setExportOpen(true)} />
+          <MemberCollector member={member} onDownload={() => setExportOpen(true)} version={exportMember.version} edition={exportMember.hasAwards || extras.card?.edition !== "awards" ? (extras.card?.edition === "anniversaire" && !exportMember.hasBirthday ? "original" : extras.card?.edition ?? "original") : "original"} />
         ) : mode === "planche" ? (
           <>
             <h1 className="gk-sr">{member.name}, planche de manga</h1>
@@ -457,7 +460,7 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
 
       {openWork && <WorkSheet key={workKey(openWork)} work={openWork} chronique={chroniques[workKey(openWork)]} onClose={closeWork} />}
       <ShareSheet member={member} open={shareOpen} onClose={() => setShareOpen(false)} />
-      <ExportSheet member={exportMember} open={exportOpen} kind={mode === "planche" ? "planche" : "carte"} onClose={() => setExportOpen(false)} />
+      <ExportSheet member={exportMember} open={exportOpen} kind={mode === "planche" ? "planche" : mode === "personnage" ? "personnage" : mode === "fiche" ? "databook" : "carte"} onClose={() => setExportOpen(false)} />
       <Toast />
     </div>
   );

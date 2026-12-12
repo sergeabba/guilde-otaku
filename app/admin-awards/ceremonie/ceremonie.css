@@ -282,3 +282,4 @@
 @media (prefers-reduced-motion: reduce) {
   .cer-fam-stamp, .cer-laurel path { animation: none; stroke-dashoffset: 0; }
 }
+.cer-cat.is-hommage .cer-count { margin: 22px 0 0; }

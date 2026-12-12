@@ -6,7 +6,7 @@ import { ExternalLink, Eye, EyeOff, Trash2, X } from "lucide-react";
 import { RANK_FILTER_ORDER, type Rank } from "../../data/members";
 import { COUNTRIES } from "../config/countries";
 import { adminDb } from "../../lib/admin-db-client";
-import { CARD_MOTIFS, CARD_MOTIF_LABEL, EXTRAS_KEYS, hasJapanese, memberAwards, parseMemberExtras, type FocusPoint, type MemberExtras } from "../../lib/member-extras";
+import { EXTRAS_KEYS, hasJapanese, memberAwards, parseMemberExtras, type FocusPoint, type MemberExtras } from "../../lib/member-extras";
 import type { SupabaseMemberRow } from "../types";
 import PortraitPanel from "./PortraitPanel";
 import WorkSearch from "../components/works/WorkSearch";
@@ -14,6 +14,8 @@ import { portraitSeries, portraitCharacter } from "../../lib/series-logo";
 import UniverseEditor from "./UniverseEditor";
 import AwardsEditor, { awardsIssue, type AwardPeer } from "./AwardsEditor";
 import { useConfirm } from "../admin-ui/ui";
+import { hasCardSettings, withHistory } from "../../lib/card/design";
+import CardStudio from "./CardStudio";
 
 type Tab = "identite" | "portraits" | "combat" | "univers";
 
@@ -136,7 +138,10 @@ export default function MemberEditor({ member, extrasSupported, onClose, onSaved
       special: { name: form.specialName.trim() || "—", effect: form.specialEffect.trim() || "—" },
     };
     const awards = (extras.awards ?? []).map((a) => ({ ...a, title: a.title.trim(), description: a.description?.trim() || undefined }));
-    const card = extras.card?.color || extras.card?.motif ? JSON.parse(JSON.stringify(extras.card)) : undefined;
+    // Carte : chaque enregistrement modifié garde les réglages précédents (5 au plus) pour les restaurer.
+    const cardChanged = JSON.stringify(extras.card ?? null) !== JSON.stringify(baseExtras.card ?? null);
+    const cardNext = cardChanged && extras.card ? (({ history: _h, updatedAt: _u, ...rest }) => withHistory(baseExtras.card, rest))(extras.card) : extras.card;
+    const card = hasCardSettings(cardNext) || cardNext?.history?.length ? JSON.parse(JSON.stringify(cardNext)) : undefined;
     const normalized: MemberExtras = { ...extras, awards: awards.length ? awards : undefined, card };
     if (extrasSupported) {
       // N'envoyer que les rubriques modifiées (null = rubrique retirée) : une donnée
@@ -345,27 +350,8 @@ export default function MemberEditor({ member, extrasSupported, onClose, onSaved
                   </fieldset>
                 );
               })()}
-              {extrasSupported && (
-                <fieldset className="am-fieldset">
-                  <legend>Carte téléchargeable</legend>
-                  <p className="am-intro" style={{ margin: 0 }}>Par défaut, la couleur de la carte est tirée du portrait anime. Tu peux la forcer et choisir le motif du fond.</p>
-                  <div className="am-row">
-                    <label className="am-row" style={{ gap: 8 }}>
-                      <input type="checkbox" checked={!!extras.card?.color} onChange={(e) => patchExtras({ card: { ...extras.card, color: e.target.checked ? "#e0218a" : undefined } })} />
-                      Forcer la couleur
-                    </label>
-                    {extras.card?.color && (
-                      <span className="am-color"><input type="color" value={extras.card.color} onChange={(e) => patchExtras({ card: { ...extras.card, color: e.target.value } })} aria-label="Couleur de la carte" /><code>{extras.card.color}</code></span>
-                    )}
-                  </div>
-                  <div className="am-chips" role="group" aria-label="Motif du fond">
-                    <button type="button" className="am-chip" aria-pressed={!extras.card?.motif} onClick={() => patchExtras({ card: { ...extras.card, motif: undefined } })}>Automatique</button>
-                    {CARD_MOTIFS.map((m) => (
-                      <button key={m} type="button" className="am-chip" aria-pressed={extras.card?.motif === m} onClick={() => patchExtras({ card: { ...extras.card, motif: m } })}>{CARD_MOTIF_LABEL[m]}</button>
-                    ))}
-                  </div>
-                  <button type="button" className="am-btn am-btn--sm" style={{ justifySelf: "start" }} onClick={() => window.open(`/api/card/member?id=${row.id}&v=${Date.now()}`, "_blank", "noopener")}><ExternalLink size={14} aria-hidden="true" /> Voir la carte enregistrée</button>
-                </fieldset>
+              {extrasSupported && row && (
+                <CardStudio memberId={row.id} name={form.name} card={extras.card} saved={baseExtras.card} hasBirthday={!!form.birthday.trim()} hasAwards={(extras.awards ?? []).length > 0} onChange={(card) => patchExtras({ card })} />
               )}
             </>
           )}

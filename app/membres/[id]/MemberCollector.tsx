@@ -7,15 +7,18 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Download } from "lucide-react";
 import type { Member } from "../../../data/members";
 import { memberCardUrl } from "../../../lib/share";
+import type { CardEdition } from "../../../lib/card/design";
 import { useFacePref } from "../../../lib/face";
 import { rankRomaji, type Rank } from "../../config/ranks";
 import "./collector.css";
 
-export default function MemberCollector({ member, onDownload }: { member: Member; onDownload: () => void }) {
+export default function MemberCollector({ member, onDownload, edition, version }: { member: Member; onDownload: () => void; edition: CardEdition; version: string }) {
   const pref = useFacePref();
   const face = pref === "real" && member.photo ? "real" : pref === "anime" && member.animeChar ? "anime" : null;
-  const base = memberCardUrl(member);
-  const src = face ? `${base}${base.includes("?") ? "&" : "?"}face=${face}` : base;
+  // Édition choisie dans l'administration (Originale par défaut) ; la Gravure garde son 4:5.
+  const gravure = edition === "gravure";
+  const base = gravure ? memberCardUrl(member) : `/api/card/member?id=${member.id}&v=${version}&kind=carte&edition=${edition}&format=native&res=hd`;
+  const src = face ? `${base}&face=${face}` : base;
   const ref = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
   const romaji = rankRomaji[member.rank as Rank];
@@ -41,9 +44,9 @@ export default function MemberCollector({ member, onDownload }: { member: Member
         </p>
       </header>
       <div className="cc-stage">
-        <div ref={ref} className="cc-card" data-ready={loaded === src ? "" : undefined} onPointerMove={move} onPointerLeave={leave} style={{ "--cc-ar": "4 / 5" } as CSSProperties}>
+        <div ref={ref} className="cc-card" data-ready={loaded === src ? "" : undefined} onPointerMove={move} onPointerLeave={leave} style={{ "--cc-ar": gravure ? "4 / 5" : "2 / 3" } as CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={src} src={src} alt={`Carte de collection de ${member.name}`} width={1080} height={1350} decoding="async" onLoad={() => setLoaded(src)} />
+          <img key={src} src={src} alt={`Carte de collection de ${member.name}`} width={1080} height={gravure ? 1350 : 1620} decoding="async" onLoad={() => setLoaded(src)} />
           <span className="cc-gloss" aria-hidden="true" />
           {loaded !== src && <span className="cc-wait gk-skel" aria-hidden="true" />}
         </div>

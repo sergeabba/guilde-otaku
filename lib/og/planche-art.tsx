@@ -1,13 +1,12 @@
 // Carte « planche de manga » 1080×1350 : la fiche découpée en cases, comme le mode
 // « Lire en planche » du site (portrait anime, bio en bulle, photo, combat, bankai,
 // extension du territoire). Rendu serveur via next/og, données de la base uniquement.
-import { ImageResponse } from "next/og";
 import type { Member } from "../../data/members";
 import type { Pouvoirs } from "../../data/pouvoirs";
 import { rankAccents, rankRomaji, type Rank } from "../../app/config/ranks";
 import { COUNTRIES } from "../../app/config/countries";
 import { memberAwards, objectPosition } from "../member-extras";
-import { CARD_SIZE, INK, PAPER, loadDisplayFont, loadFonts, portraitData } from "./member-art";
+import { CARD_SIZE, INK, PAPER, loadDisplayFont, loadFonts, portraitData, ogResponse } from "./member-art";
 
 const WHITE = "#fffdf8";
 const GOLD = "#c9a84c";
@@ -41,7 +40,7 @@ const BORDER = `5px solid ${INK}`;
 const LINES = `repeating-linear-gradient(115deg, ${hexA(WHITE, 0.1)} 0px, ${hexA(WHITE, 0.1)} 3px, transparent 3px, transparent 26px)`;
 const DOTS = `radial-gradient(circle, ${INK} 1.6px, transparent 2.2px)`;
 
-export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, origin: string, face: "anime" | "real" | "both" = "both"): Promise<ImageResponse> {
+export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, origin: string, face: "anime" | "real" | "both" = "both", scale = 1): Promise<Response> {
   const accent = safeHex(rankAccents[m.rank as Rank] ?? m.color);
   const on = onAccent(accent);
   const romaji = rankRomaji[m.rank as Rank];
@@ -55,8 +54,8 @@ export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, 
   const mainIsAnime = !!m.animeChar && !(face === "real" && m.photo);
   const [fonts, display, anime, real] = await Promise.all([
     loadFonts(), loadDisplayFont(),
-    portraitData(mainIsAnime ? m.animeChar : m.photo, origin, 828),
-    face === "both" && m.animeChar && m.photo ? portraitData(m.photo, origin, 640) : Promise.resolve(null),
+    portraitData(mainIsAnime ? m.animeChar : m.photo, origin, scale > 1 ? 1920 : 828),
+    face === "both" && m.animeChar && m.photo ? portraitData(m.photo, origin, scale > 1 ? 1200 : 640) : Promise.resolve(null),
   ]);
 
   const bio = cutWords((m.bio || "").replace(/\s+/g, " ").trim(), 230);
@@ -77,8 +76,7 @@ export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, 
     </div>
   );
 
-  return new ImageResponse(
-    (
+  return ogResponse(
       <div style={{ ...flex, position: "relative", width: "100%", height: "100%", background: INK, fontFamily: "Barlow", color: INK }}>
         {/* Ombre décalée à la couleur du grade, puis la page de papier. */}
         <div style={{ ...flex, position: "absolute", left: 40, top: 40, width: 1012, height: 1282, background: accent }} />
@@ -165,7 +163,5 @@ export async function renderMemberPlanche(m: Member, pouvoirs: Pouvoirs | null, 
           </div>
         </div>
       </div>
-    ),
-    { ...CARD_SIZE, fonts: [...fonts, ...display] }
-  );
+    , CARD_SIZE.width, CARD_SIZE.height, scale, [...fonts, ...display]);
 }

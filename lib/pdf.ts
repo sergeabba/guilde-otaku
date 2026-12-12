@@ -2,7 +2,7 @@
 // branche, lib/export/render.ts).
 import sharp from "sharp";
 
-/** Pages (PNG ou JPEG) posées chacune sur une page A4 entière. */
+/** Pages (PNG ou JPEG), chacune sur une page à ses proportions (A4 pour une image A4). */
 export async function toPdf(pngs: Buffer[], title: string): Promise<Buffer> {
   const A4W = 595.28, A4H = 841.89;
   const objs: Buffer[] = [];
@@ -12,9 +12,12 @@ export async function toPdf(pngs: Buffer[], title: string): Promise<Buffer> {
   for (const png of pngs) {
     const { data, info } = await sharp(png).flatten({ background: "#ffffff" }).jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer({ resolveWithObject: true });
     const img = add(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n`, "latin1"), data, Buffer.from("\nendstream", "latin1")]));
-    const content = `q ${A4W} 0 0 ${A4H} 0 0 cm /Im0 Do Q`;
+    // Page aux proportions exactes de l'image (A4 quand l'image est en A4) : jamais de déformation.
+    const ratio = info.height / info.width;
+    const pw = A4W, ph = Math.abs(ratio - A4H / A4W) < 0.01 ? A4H : Math.round(A4W * ratio * 100) / 100;
+    const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
     const c = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${A4W} ${A4H}] /Resources << /XObject << /Im0 ${img} 0 R >> >> /Contents ${c} 0 R >>`));
+    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${img} 0 R >> >> /Contents ${c} 0 R >>`));
   }
   objs[catalog - 1] = Buffer.from(`<< /Type /Catalog /Pages ${pagesObj} 0 R >>`, "latin1");
   objs[pagesObj - 1] = Buffer.from(`<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`, "latin1");

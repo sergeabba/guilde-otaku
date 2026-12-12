@@ -5,6 +5,7 @@ import { hallOfFame } from "../../lib/awards/hall";
 import { publicAwards } from "../../lib/awards/server";
 import { editionShowcase, showcaseYear } from "../../lib/awards/showcase";
 import { primeArchive } from "../../lib/awards/archive-server";
+import { archiveReadFailed } from "../../lib/awards/archive-source";
 
 export const metadata: Metadata = {
   title: "Awards | Guilde Otaku",
@@ -33,5 +34,15 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
   const shownYear = data.edition?.year ?? new Date().getFullYear();
   const sy = data.edition && data.edition.year < new Date().getFullYear() ? null : showcaseYear(shownYear);
   const showcase = sy ? editionShowcase(sy) : null;
-  return <AwardsClient data={data} hall={hall} faces={faces} showcase={showcase} />;
+  const stale = archiveReadFailed();
+  return (
+    <>
+      {stale && (
+        <p role="status" className="gk-wrap" style={{ margin: "12px auto", padding: "10px 14px", border: "2px solid var(--gk-hanko)", background: "var(--gk-surface)", color: "var(--gk-text)" }}>
+          Les archives enregistrées n&apos;ont pas pu être lues : le palmarès historique affiché peut ne pas être à jour. Réessaie dans quelques minutes.
+        </p>
+      )}
+      <AwardsClient data={data} hall={hall} faces={faces} showcase={showcase} />
+    </>
+  );
 }

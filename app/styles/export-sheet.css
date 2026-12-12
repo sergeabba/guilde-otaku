@@ -27,3 +27,26 @@
 .ex-switch button small { font: 600 0.68rem/1 var(--gk-font-ui); letter-spacing: 0.04em; opacity: 0.7; text-transform: none; font-style: normal; }
 .ex-go { width: 100%; justify-content: center; }
 .ex-switch--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* V4 : représentations, éditions, résolutions, informations du fichier, repli iPhone. */
+.ex-preview--port { aspect-ratio: 2 / 3; }
+.ex-preview--tall { aspect-ratio: 9 / 16; }
+.ex-preview--land { aspect-ratio: 16 / 9; }
+.ex-preview--square { aspect-ratio: 1; }
+.ex-switch button:disabled { opacity: 0.45; cursor: not-allowed; }
+.ex-hint { margin: -4px 0 0; font: 500 0.82rem/1.35 var(--gk-font-body); color: var(--gk-dim); }
+.ex-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 700 0.9rem/1.2 var(--gk-font-ui); }
+.ex-check input { width: 20px; height: 20px; accent-color: var(--gk-accent); }
+.ex-check.is-off { color: var(--gk-faint); }
+.ex-check small { font-weight: 500; }
+.ex-facts { display: grid; gap: 4px; padding: 10px 12px; border: 2px solid var(--gk-rule); background: var(--gk-surface); }
+.ex-facts p { margin: 0; font: 500 0.85rem/1.4 var(--gk-font-body); color: var(--gk-dim); }
+.ex-facts strong { color: var(--gk-text); font-family: var(--gk-font-ui); letter-spacing: 0.04em; }
+.ex-facts .ex-warn { color: var(--gk-text); border-left: 4px solid var(--gk-hanko); padding-left: 8px; }
+.ex-actions { display: grid; gap: 8px; }
+.ex-actions .gk-btn { width: 100%; justify-content: center; }
+@media (min-width: 760px) {
+  .ex-sheet > .ex-facts, .ex-sheet > .ex-actions { grid-column: 2; }
+}
+.ex-manual { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; align-content: center; gap: 14px; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(13, 12, 16, 0.96); text-align: center; color: var(--gk-paper); }
+.ex-manual img { max-width: 100%; max-height: 70dvh; width: auto; height: auto; -webkit-touch-callout: default; user-select: auto; }
+.ex-manual p { margin: 0; font: 600 1rem/1.4 var(--gk-font-body); }
