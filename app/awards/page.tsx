@@ -4,6 +4,7 @@ import { awardsMembers as studioMembers } from "../../lib/awards/members";
 import { hallOfFame } from "../../lib/awards/hall";
 import { publicAwards } from "../../lib/awards/server";
 import { editionShowcase, showcaseYear } from "../../lib/awards/showcase";
+import { primeArchive } from "../../lib/awards/archive-server";
 
 export const metadata: Metadata = {
   title: "Awards | Guilde Otaku",
@@ -19,6 +20,7 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
   const [data, members] = await Promise.all([
     publicAwards(typeof edition === "string" ? edition.slice(0, 40) : null),
     studioMembers().catch(() => []),
+    primeArchive(),
   ]);
   // Hall of Fame : distinctions réellement enregistrées dans les fiches publiques.
   const hall = hallOfFame(members.map((m) => ({ id: m.id, name: m.name, first: m.first, alias: m.alias, awards: m.awards })));

@@ -4,7 +4,8 @@
 // - « duo » : la distinction Duo de l'année (candidature collective) ;
 // - « familles » : toutes les distinctions de l'année, rangées par famille ;
 // - « hommage » : la distinction honorifique (Jaïze d'Or), présentée à part.
-import { AWARDS_ARCHIVE, type ArchiveEntry, type ArchiveGroup, type ArchiveLaureate } from "../../data/awards-archive";
+import { type ArchiveEntry, type ArchiveGroup, type ArchiveLaureate } from "../../data/awards-archive";
+import { getArchive } from "./archive-source";
 
 export const SHOWCASE_GROUPS: readonly Exclude<ArchiveGroup, "hommage">[] = ["majeure", "communaute", "chaos", "relations", "culture"];
 
@@ -19,7 +20,7 @@ export interface EditionShowcase {
 }
 
 /** Années présentes dans les archives, de la plus récente à la plus ancienne. */
-export function archiveYears(archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE): number[] {
+export function archiveYears(archive: readonly ArchiveEntry[] = getArchive()): number[] {
   return [...new Set(archive.map((e) => e.year))].sort((a, b) => b - a);
 }
 
@@ -27,12 +28,12 @@ export function archiveYears(archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE):
  * Édition passée à mettre en vitrine : la plus récente des archives qui précède l'édition en
  * cours (ou la plus récente tout court sans édition). `null` si les archives n'en ont pas.
  */
-export function showcaseYear(currentYear: number | null, archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE): number | null {
+export function showcaseYear(currentYear: number | null, archive: readonly ArchiveEntry[] = getArchive()): number | null {
   const years = archiveYears(archive).filter((y) => currentYear == null || y < currentYear);
   return years[0] ?? null;
 }
 
-export function editionShowcase(year: number, archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE): EditionShowcase | null {
+export function editionShowcase(year: number, archive: readonly ArchiveEntry[] = getArchive()): EditionShowcase | null {
   const all = archive.filter((e) => e.year === year);
   if (!all.length) return null;
   const counts = new Map<number, { laureate: ArchiveLaureate & { id: number }; categories: string[] }>();

@@ -12,7 +12,8 @@ import { ChevronLeft, ChevronRight, LibraryBig, ListOrdered } from "lucide-react
 import { hallYears, multiLabel, multiWinners, type HallEntry } from "../../lib/awards/hall";
 import { lineageKey, lineageOf } from "../../lib/awards/lineage";
 import { editionInk } from "../../lib/awards/seal";
-import { ARCHIVE_GROUP_LABEL, AWARDS_ARCHIVE, type ArchiveGroup } from "../../data/awards-archive";
+import { ARCHIVE_GROUP_LABEL, type ArchiveGroup } from "../../data/awards-archive";
+import { getArchive } from "../../lib/awards/archive-source";
 import { AwardsSeal } from "./identity";
 import { FaceImg, type FaceData } from "./parts";
 import type { Face } from "./face";
@@ -108,7 +109,8 @@ const KIND_NOTE: Partial<Record<NonNullable<HallEntry["archive"]>["kind"], strin
   hommage: "Hommage annuel de la Guilde. Sans nomination, sans scrutin, sans classement.",
 };
 
-const ARCHIVE_ORDER = new Map(AWARDS_ARCHIVE.map((a, i) => [a.id, i]));
+let orderOf: { list: unknown; map: Map<string, number> } | null = null;
+const archiveOrder = () => { const list = getArchive(); if (orderOf?.list !== list) orderOf = { list, map: new Map(list.map((a, i) => [a.id, i])) }; return orderOf.map; };
 const GROUPS: (ArchiveGroup | "autres")[] = ["majeure", "communaute", "chaos", "relations", "culture", "hommage", "autres"];
 const groupOf = (h: HallEntry): ArchiveGroup | "autres" => h.archive?.group ?? "autres";
 const GROUP_LABEL: Record<ArchiveGroup | "autres", string> = { ...ARCHIVE_GROUP_LABEL, autres: "Autres distinctions des fiches" };
@@ -181,7 +183,7 @@ type Page =
   | { t: "ranking" };
 
 const archiveSort = (list: HallEntry[]) => [...list].sort((a, b) =>
-  (ARCHIVE_ORDER.get(a.archive?.id ?? "") ?? 999) - (ARCHIVE_ORDER.get(b.archive?.id ?? "") ?? 999) || a.title.localeCompare(b.title, "fr"));
+  (archiveOrder().get(a.archive?.id ?? "") ?? 999) - (archiveOrder().get(b.archive?.id ?? "") ?? 999) || a.title.localeCompare(b.title, "fr"));
 
 function pagesOf(v: Volume, wide: boolean): Page[] {
   if (!v.entries.some((e) => e.archive)) {

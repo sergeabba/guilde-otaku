@@ -5,6 +5,7 @@
 // qui exige en plus une phrase secrète distincte (vérifiée par le serveur).
 import { VisualField } from "../admin-ui/VisualField";
 import { HallPanel } from "./HallPanel";
+import { ArchivePanel } from "./ArchivePanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Pencil, Plus, Save, Trash2, Undo2 } from "lucide-react";
 import AdminShell from "../admin-ui/AdminShell";
@@ -125,7 +126,7 @@ export default function AdminAwardsPage() {
                 {tab === "edition" && <EditionForm key={e.id} e={e} state={state} run={run} confirm={confirm} />}
                 {tab === "categories" && <Categories e={e} state={state} members={members} run={run} confirm={confirm} />}
                 {tab === "votants" && <Voters e={e} state={state} members={members} run={run} confirm={confirm} notify={notify} />}
-                {tab === "hall" && <HallPanel members={members} />}
+                {tab === "hall" && <><HallPanel members={members} /><ArchivePanel members={members} confirm={confirm} notify={notify} /></>}
                 {tab === "resultats" && <OwnerPanel e={e} members={members} notify={notify} confirm={confirm} />}
               </div>
             </>

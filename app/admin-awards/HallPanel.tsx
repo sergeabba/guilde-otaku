@@ -3,7 +3,8 @@
 // Lecture seule ici : la source reste le palmarès de chaque fiche (extras.awards), modifiable
 // dans Membres > fiche > Palmarès. Chaque distinction mène directement à la fiche concernée.
 // Rien n'est déduit ni inventé : mêmes règles que la page publique (lib/awards/hall.ts).
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { primeArchiveClient } from "../../lib/awards/archive-client";
 import { ExternalLink, Pencil } from "lucide-react";
 import { hallOfFame, hallYears } from "../../lib/awards/hall";
 import { memberAwards } from "../../lib/member-extras";
@@ -14,10 +15,12 @@ const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 export function HallPanel({ members }: { members: Member[] }) {
   const [query, setQuery] = useState("");
+  const [archiveTick, setArchiveTick] = useState(0);
+  useEffect(() => { primeArchiveClient().then(() => setArchiveTick(1)); }, []);
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
   const entries = useMemo(() => hallOfFame(members.map((m) => ({
     id: m.id, name: m.name, first: first(m.name), alias: m.extras?.displayNameRomaji ?? null, awards: memberAwards(m),
-  }))), [members]);
+  }))), [members, archiveTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = norm(query);
   const shown = q ? entries.filter((e) => norm(`${e.title} ${e.year ?? ""} ${e.memberIds.map((id) => byId.get(id)?.name ?? "").join(" ")}`).includes(q)) : entries;
   const years = hallYears(shown);

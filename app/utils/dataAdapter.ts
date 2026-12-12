@@ -126,11 +126,23 @@ function fallbackMembers(): Member[] {
   return process.env.NEXT_PUBLIC_SUPABASE_URL ? [] : localMembers.map((m) => ({ ...m, extras: withCorrectedAwards(m.id, m.extras, m.badge) }));
 }
 
+// Archives officielles des Awards : liste corrigée dans l'admin (site_settings), sinon celle du code.
+async function ensureArchive(): Promise<void> {
+  if (typeof window === "undefined") {
+    const { primeArchive } = await import("../../lib/awards/archive-server");
+    await primeArchive();
+  } else {
+    const { primeArchiveClient } = await import("../../lib/awards/archive-client");
+    await primeArchiveClient();
+  }
+}
+
 export async function fetchMembers(): Promise<Member[]> {
   // Retourner le cache si valide
   if (isCacheValid()) {
     return membersCache!;
   }
+  await ensureArchive().catch(() => undefined);
 
   try {
     const result = await fetchWithRetry(async () => {

@@ -1,6 +1,7 @@
 // Assemblage de la une de l'accueil (serveur) : événement en cours, aperçu des Awards quand
 // l'événement les concerne, Otaku mis à l'honneur. Aucune donnée inventée : catégories et
 // échéances viennent de la base des Awards, le tenant du titre et le Hall des fiches.
+import { primeArchive } from "../awards/archive-server";
 import type { Member } from "../../data/members";
 import { publicAwards } from "../awards/server";
 import { hallOfFame } from "../awards/hall";
@@ -53,6 +54,7 @@ async function awardsTeaser(members: Member[], event: HomeEvent): Promise<Awards
   const e = data?.edition ?? null;
   const year = e?.year ?? Number(/\b20\d{2}\b/.exec(event.title)?.[0] ?? new Date().getFullYear());
   const awards = members.map(toAwardsMember);
+  await primeArchive();
   const hall = hallOfFame(awards.map((m) => ({ id: m.id, name: m.name, first: m.first, alias: m.alias, awards: m.awards })));
   const holder = titleHolder("Ballon d'Or", hall, year);
   const byId = new Map(members.map((m) => [m.id, m]));

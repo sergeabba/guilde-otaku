@@ -10,7 +10,8 @@ import { ArrowLeft, ArrowRight, Copy, Download, FileArchive, FileText, Images, P
 import AdminShell from "../admin-ui/AdminShell";
 import { Chip, useConfirm, useToast } from "../admin-ui/ui";
 import { getAdminHeaders } from "../../lib/admin-fetch";
-import { AWARDS_ARCHIVE } from "../../data/awards-archive";
+import { getArchive } from "../../lib/awards/archive-source";
+import { primeArchiveClient } from "../../lib/awards/archive-client";
 import { palmaresCarousel } from "../../lib/studio/carousel";
 import {
   BACKGROUNDS, BACKGROUND_LABEL, COMPOSITION_LABEL, PALETTES, PALETTE_LABEL, STUDIO_FORMATS, STUDIO_FORMAT_IDS, TEMPLATES, TEMPLATE_BY_ID,
@@ -23,7 +24,7 @@ interface StudioMember { id: number; name: string; first: string; rank: string; 
 interface SavedTemplate { name: string; slides: SlideSpec[] }
 
 const LOCAL_KEY = "gk-studio-templates";
-const ARCHIVE_YEARS = [...new Set(AWARDS_ARCHIVE.map((e) => e.year))].sort((a, b) => b - a);
+const archiveYearList = () => [...new Set(getArchive().map((e) => e.year))].sort((a, b) => b - a);
 
 function readLocal(): SavedTemplate[] {
   try { const v = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? "[]"); return Array.isArray(v) ? v.map((t) => ({ name: String(t.name ?? ""), slides: (t.slides ?? []).map(normalizeSpec) })).filter((t) => t.name) : []; } catch { return []; }
@@ -57,7 +58,8 @@ export default function AdminStudioPage() {
   const [saved, setSaved] = useState<SavedTemplate[]>([]);
   const [serverStore, setServerStore] = useState(false);
   const [tplName, setTplName] = useState("");
-  const [year, setYear] = useState(ARCHIVE_YEARS[0] ?? 2025);
+  const [archiveYears, setArchiveYears] = useState(archiveYearList);
+  const [year, setYear] = useState(() => archiveYearList()[0] ?? 2025);
   const [confirm, confirmNode] = useConfirm();
   const [notify, toasts] = useToast();
 
@@ -65,6 +67,7 @@ export default function AdminStudioPage() {
   const tpl = TEMPLATE_BY_ID.get(s.template) ?? TEMPLATES[0];
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
 
+  useEffect(() => { primeArchiveClient().then(() => setArchiveYears(archiveYearList())); }, []);
   useEffect(() => {
     fetch("/api/admin/studio", { cache: "no-store" }).then(async (r) => {
       const d = await r.json();
@@ -118,7 +121,7 @@ export default function AdminStudioPage() {
     setCur((c) => Math.max(0, c - 1));
   };
   const autoPalmares = async () => {
-    const list = palmaresCarousel(AWARDS_ARCHIVE, year, new Set(members.map((m) => m.id)));
+    const list = palmaresCarousel(getArchive(), year, new Set(members.map((m) => m.id)));
     if (!list.length) { notify("Aucune archive pour cette année.", "error"); return; }
     if (slides.length > 1 && !(await confirm({ title: `Remplacer le carrousel par le palmarès ${year} ?`, body: `${list.length} diapositives seront créées à partir des archives officielles publiques. Le carrousel actuel sera remplacé.`, confirmLabel: "Remplacer" }))) return;
     setSlides(list.map(normalizeSpec));
@@ -349,7 +352,7 @@ export default function AdminStudioPage() {
             <legend>Carrousel automatique</legend>
             <p className="st-note">Construit à partir des archives officielles publiques : couverture, distinctions majeures, familles, récompenses collectives, œuvres, Jaïze d&apos;Or, conclusion. Les résultats d&apos;une édition en cours ne sont jamais lus ici.</p>
             <div className="am-row">
-              <select className="am-input st-year" aria-label="Année du palmarès" value={year} onChange={(e) => setYear(+e.target.value)}>{ARCHIVE_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+              <select className="am-input st-year" aria-label="Année du palmarès" value={year} onChange={(e) => setYear(+e.target.value)}>{archiveYears.map((y) => <option key={y} value={y}>{y}</option>)}</select>
               <button type="button" className="am-btn" disabled={!members.length} onClick={autoPalmares}><Wand2 size={16} aria-hidden="true" /> Palmarès {year}</button>
             </div>
           </fieldset>

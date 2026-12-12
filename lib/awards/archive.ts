@@ -4,7 +4,8 @@
 //   tout le reste du palmarès est conservé ;
 // - au Hall of Fame : une entrée par récompense officielle (les collectives et les
 //   co-lauréats ne sont pas dupliqués), y compris œuvres, moments et hommages.
-import { AWARDS_ARCHIVE, type ArchiveEntry } from "../../data/awards-archive";
+import { type ArchiveEntry } from "../../data/awards-archive";
+import { getArchive } from "./archive-source";
 import { coveredBy } from "./hall";
 
 export interface ArchiveAward { title: string; year?: number; description?: string; with?: number[] }
@@ -36,7 +37,7 @@ function describe(e: ArchiveEntry, memberId: number): ArchiveAward {
  * décroissante), puis ses autres distinctions inchangées. Renvoie la même référence
  * si rien ne change.
  */
-export function withArchive<T extends ArchiveAward>(memberId: number, awards: T[] | undefined, archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE): (T | ArchiveAward)[] | undefined {
+export function withArchive<T extends ArchiveAward>(memberId: number, awards: T[] | undefined, archive: readonly ArchiveEntry[] = getArchive()): (T | ArchiveAward)[] | undefined {
   const mine = archive.filter((e) => e.laureates?.some((l) => l.id === memberId));
   const list = awards ?? [];
   // Anciennes formulations remplacées (seulement pour les entrées où ce membre est lauréat).
@@ -57,6 +58,6 @@ export interface ArchiveHallInfo {
   moment?: string;
   note?: string;
 }
-export function archiveFor(year?: number, archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE): ArchiveEntry[] {
+export function archiveFor(year?: number, archive: readonly ArchiveEntry[] = getArchive()): ArchiveEntry[] {
   return archive.filter((e) => year === undefined || e.year === year);
 }

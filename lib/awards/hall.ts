@@ -7,7 +7,8 @@
 //   ou cités par leur nom dans l'intitulé ou la description. Rien n'est déduit d'autre chose.
 // - Les doublons (même intitulé, même année, mêmes membres) ne comptent qu'une fois.
 
-import { AWARDS_ARCHIVE, type ArchiveEntry } from "../../data/awards-archive";
+import { type ArchiveEntry } from "../../data/awards-archive";
+import { getArchive } from "./archive-source";
 
 export interface HallMember { id: number; name: string; first?: string; alias?: string | null; awards: { title: string; year?: number; description?: string; with?: number[] }[] }
 
@@ -63,7 +64,7 @@ function archiveEntry(e: ArchiveEntry, members: HallMember[]): HallEntry {
   };
 }
 
-export function hallOfFame(members: HallMember[], archive: readonly ArchiveEntry[] = AWARDS_ARCHIVE): HallEntry[] {
+export function hallOfFame(members: HallMember[], archive: readonly ArchiveEntry[] = getArchive()): HallEntry[] {
   const byKey = new Map<string, HallEntry>();
   for (const m of members) {
     for (const a of m.awards) {
