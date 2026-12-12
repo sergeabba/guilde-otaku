@@ -3,6 +3,7 @@ import AwardsClient, { type HallFace } from "./AwardsClient";
 import { awardsMembers as studioMembers } from "../../lib/awards/members";
 import { hallOfFame } from "../../lib/awards/hall";
 import { publicAwards } from "../../lib/awards/server";
+import { editionShowcase, showcaseYear } from "../../lib/awards/showcase";
 
 export const metadata: Metadata = {
   title: "Awards | Guilde Otaku",
@@ -26,5 +27,9 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
     id: m.id, name: m.name, rank: m.rank, accent: m.accent,
     anime: m.anime, real: m.real, animePos: m.animePos, realPos: m.realPos, animeZoom: m.animeZoom, realZoom: m.realZoom,
   }));
-  return <AwardsClient data={data} hall={hall} faces={faces} />;
+  // Vitrine : la dernière édition archivée avant l'édition affichée (archives officielles).
+  const shownYear = data.edition?.year ?? new Date().getFullYear();
+  const sy = data.edition && data.edition.year < new Date().getFullYear() ? null : showcaseYear(shownYear);
+  const showcase = sy ? editionShowcase(sy) : null;
+  return <AwardsClient data={data} hall={hall} faces={faces} showcase={showcase} />;
 }

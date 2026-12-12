@@ -258,3 +258,27 @@
 .cer-cat.is-hommage .cer-cat-no { display: none; }
 .cer-cat.is-hommage .cer-cat-title { color: var(--fam); letter-spacing: .01em; }
 .cer-cat.is-hommage .cer-cat-body { padding: 28px clamp(20px, 4vw, 48px); border: 1px solid color-mix(in srgb, var(--fam) 55%, transparent); outline: 1px solid color-mix(in srgb, var(--fam) 25%, transparent); outline-offset: 8px; }
+
+/* Identité de famille à la révélation : couleur, emblème tamponné, ligne de famille. */
+.cer-award { color: var(--rv-ink, #fff); }
+.cer-fam-line { margin: 4px 0 0; font: 800 italic clamp(14px, 1.3vw, 18px)/1.2 var(--aw-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--aw-dim); }
+.cer-fam-line b { margin-right: 6px; padding: 2px 8px; background: var(--rv); color: var(--rv-ink, #111); }
+.cer-fam-stamp { position: absolute; z-index: 2; left: max(0px, calc(50% - min(50%, 30vh) - 18px)); top: -10px; display: grid; place-items: center; width: clamp(56px, 6vw, 84px); aspect-ratio: 1; background: var(--fam); color: var(--fam-ink); border: var(--gk-stroke) solid #000; box-shadow: 5px 5px 0 #000; transform: rotate(-8deg); animation: cer-stamp-in 460ms 1080ms cubic-bezier(.3, 1.5, .5, 1) both; }
+.cer-fam-stamp .aw-emblem { width: 66%; height: 66%; color: inherit; }
+@keyframes cer-stamp-in { from { opacity: 0; transform: scale(1.8) rotate(-24deg); } to { opacity: 1; transform: rotate(-8deg); } }
+
+/* Hommage : pas de secousse ni de confettis, un laurier qui se dessine autour du portrait. */
+.cer[data-slide="reveal"]:has(.cer-reveal.is-hommage) .cer-stage { animation: none; }
+.cer-reveal.is-hommage .cer-flash { display: none; }
+.cer-laurel { position: absolute; width: min(150%, 96vh); color: #d9c48a; opacity: .9; pointer-events: none; }
+.cer-laurel .aw-emblem { width: 100%; height: 100%; color: inherit; }
+.cer-laurel path { stroke-dasharray: 400; stroke-dashoffset: 400; stroke-width: 1.2; animation: cer-draw 2400ms 500ms ease-out forwards; }
+@keyframes cer-draw { to { stroke-dashoffset: 0; } }
+.cer-reveal.is-hommage .cer-portrait { animation-duration: 1600ms; }
+.cer-reveal.is-hommage .cer-portrait .aw-art { border-radius: 50%; box-shadow: 0 0 0 6px #d9c48a, 10px 10px 0 6px #000; }
+.cer-reveal.is-hommage .cer-name .cer-word > span { animation-duration: 900ms; animation-delay: calc(900ms + min(var(--l), 18) * 60ms); }
+.cer-reveal.is-hommage .cer-award { background: #d9c48a; color: #16131a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cer-fam-stamp, .cer-laurel path { animation: none; stroke-dashoffset: 0; }
+}

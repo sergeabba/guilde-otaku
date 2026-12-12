@@ -384,13 +384,20 @@ function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; 
   const { ns, ids, name } = winnerIds(c, w);
   const first = ns[0];
   const gold = /ballon/i.test(c.title);
+  const fam = familyOfCategory(c.slug, c.config?.family);
+  // Hommage (Jaïze d'Or) : pas de confettis ni de secousse, un laurier qui se dessine.
+  const hommage = !!c.config?.honorary || fam.id === "hommage";
+  const style = (gold ? {} : { "--rv": fam.color, "--rv-ink": fam.ink }) as CSSProperties;
   return (
-    <section className={`cer-reveal${gold ? " is-gold" : ""}`}>
+    <section className={`cer-reveal${gold ? " is-gold" : ""}${hommage ? " is-hommage" : ""}`} data-fam={fam.id} style={style}>
       <div className="cer-curtain" aria-hidden="true"><i /><i /></div>
       <div className="cer-flash" aria-hidden="true" />
-      <Confetti gold={gold} />
+      {!hommage && <Confetti gold={gold} />}
       <div className="cer-reveal-art">
-        <AwardsSeal accent={gold ? "#c9a84c" : accent} metal={gold ? "gold" : "ivory"} ring={false} className="cer-burst" />
+        {hommage
+          ? <span className="cer-laurel" aria-hidden="true"><Emblem name="laurier" /></span>
+          : <AwardsSeal accent={gold ? "#c9a84c" : accent} metal={gold ? "gold" : "ivory"} ring={false} className="cer-burst" />}
+        <span className="cer-fam-stamp" aria-hidden="true" style={{ "--fam": fam.color, "--fam-ink": fam.ink } as CSSProperties}><Emblem name={fam.emblem} /></span>
         <div className="cer-portrait">
           {ids.length || first
             ? <NomineeArt kind={first?.kind ?? (ids.length > 1 ? "group" : "member")} memberIds={ids} title={name} imageUrl={first?.imageUrl ?? null} faces={faces} face={face} />
@@ -398,7 +405,8 @@ function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; 
         </div>
       </div>
       <div className="cer-reveal-text">
-        <p className="aw-kicker">{w.exAequo ? "Lauréats ex aequo" : "Lauréat"} · {year}</p>
+        <p className="aw-kicker">{hommage ? "Hommage de la Guilde" : w.exAequo ? "Lauréats ex aequo" : "Lauréat"} · {year}</p>
+        <p className="cer-fam-line"><b lang="ja-Latn">{fam.romaji}</b> {fam.label}</p>
         <h2 className="cer-name" aria-label={name}>
           {name.split(/(\s+)/).map((w, k) => (/^\s+$/.test(w) ? w : (
             <span key={k} className="cer-word" aria-hidden="true">{[...w].map((ch, j) => <span key={j} style={{ "--l": j + k * 3 } as CSSProperties}>{ch}</span>)}</span>

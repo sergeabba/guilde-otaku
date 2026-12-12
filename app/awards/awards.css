@@ -780,3 +780,97 @@
 .aw-podium-txt { display: grid; min-width: 0; }
 .aw-podium-txt small { font: 800 12px/1.2 var(--aw-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--aw-dim); }
 .aw-podium-txt b { font: 700 17px/1.25 var(--aw-body); overflow-wrap: anywhere; }
+
+/* ── Emblème de famille dans le programme ── */
+.aw-fam-head { justify-content: flex-start; }
+.aw-fam-head h3 { flex: 1; min-width: 0; }
+.aw-fam-head > .aw-fam-emb { display: grid; place-items: center; flex: none; width: 54px; height: 54px; background: var(--fam); color: var(--fam-ink); -webkit-text-stroke: 0; font: inherit; transform: rotate(-4deg); box-shadow: 4px 4px 0 #000; }
+.aw-fam-emb .aw-emblem { width: 38px; height: 38px; }
+
+/* ── Palmarès de l'édition archivée (vitrine) ── */
+.aw-pm { --gold: #e8b84a; }
+.aw-pm .aw-emblem, .aw-fam-emb .aw-emblem { color: inherit; }
+.aw-pm-kick { margin: 0 0 6px; font: 900 italic 13px/1.2 var(--aw-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.aw-pm-kick span { margin-right: 6px; padding: 2px 6px; color: var(--aw-ink); background: var(--fam, var(--gold)); }
+.aw-pm-top { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(18px, 2.4vw, 28px); margin-top: 8px; }
+
+.aw-pm-star { position: relative; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(18px, 2.4vw, 32px); align-items: center; padding: clamp(20px, 2.6vw, 34px); border: var(--gk-stroke) solid #000; background: var(--aw-ink-2); box-shadow: 8px 8px 0 #000; isolation: isolate; overflow: hidden; }
+.aw-pm-star::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 46%; background: var(--gold); clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%); z-index: -1; }
+.aw-pm-star-art { position: relative; aspect-ratio: 4 / 5; }
+.aw-pm-star-face { width: 100%; height: 100%; border: var(--gk-stroke) solid #000; box-shadow: 6px 6px 0 #000; transform: rotate(-3deg); }
+.aw-pm-stamp { position: absolute; right: -10px; bottom: 14px; padding: 8px 14px 9px; background: var(--gk-hanko); color: #fff; border: 2px solid #000; font: 400 clamp(20px, 2.4vw, 28px)/1 var(--aw-grav); letter-spacing: .02em; transform: rotate(-8deg); box-shadow: 4px 4px 0 #000; }
+.aw-pm-star h3 { margin: 0 0 14px; font: 400 clamp(48px, 7vw, 96px)/.88 var(--aw-grav); letter-spacing: -.03em; text-shadow: .05em .05em 0 #000; overflow-wrap: anywhere; }
+.aw-pm-titles { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; }
+.aw-pm-titles li { display: flex; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-left: 4px solid var(--gold); background: color-mix(in srgb, var(--gold) 9%, transparent); }
+.aw-pm-titles b { font: 800 italic clamp(17px, 1.8vw, 21px)/1.1 var(--aw-ui); letter-spacing: .04em; text-transform: uppercase; }
+.aw-pm-mini { flex: none; width: 40px; height: 40px; }
+
+.aw-pm-duo { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(20px, 2.6vw, 30px); border: var(--gk-stroke) solid #000; background: var(--aw-ink-2); box-shadow: 8px 8px 0 #000; overflow: hidden; }
+.aw-pm-duo h3 { margin: 0 0 8px; font: 400 clamp(32px, 4vw, 52px)/.95 var(--aw-grav); letter-spacing: -.02em; }
+.aw-pm-duo-art { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0 0 20px; }
+.aw-pm-duo-art .aw-face { aspect-ratio: 3 / 4; border: var(--gk-stroke) solid #000; box-shadow: 5px 5px 0 #000; }
+.aw-pm-duo-art .aw-face:first-child { transform: rotate(-4deg) translateX(6%); z-index: 1; }
+.aw-pm-duo-art .aw-face:nth-child(2) { transform: rotate(3deg) translate(-6%, 8%); }
+.aw-pm-duo-link { position: absolute; left: 50%; top: 52%; z-index: 2; display: grid; place-items: center; width: 58px; height: 58px; margin: -29px 0 0 -29px; border: 2px solid #000; border-radius: 50%; background: var(--fam); color: #22040f; box-shadow: 3px 3px 0 #000; }
+.aw-pm-duo-link .aw-emblem { width: 38px; height: 38px; }
+
+.aw-pm-fams { display: grid; gap: clamp(28px, 3.6vw, 44px); margin-top: clamp(36px, 5vw, 60px); }
+.aw-pm-fam-head { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 4px solid var(--fam); margin-bottom: 16px; }
+.aw-pm-fam-emb { display: grid; place-items: center; flex: none; width: 50px; height: 50px; background: var(--fam); color: var(--fam-ink); transform: rotate(-4deg); box-shadow: 4px 4px 0 #000; }
+.aw-pm-fam-emb .aw-emblem { width: 34px; height: 34px; }
+.aw-pm-fam-head h3 { flex: 1; min-width: 0; display: grid; gap: 6px; margin: 0; font: 400 clamp(22px, 3vw, 34px)/1 var(--aw-grav); letter-spacing: -.01em; }
+.aw-pm-fam-head h3 span { justify-self: start; padding: 3px 8px; background: var(--fam); color: var(--fam-ink); font: 900 italic 12px/1 var(--aw-ui); letter-spacing: .16em; text-transform: uppercase; }
+.aw-pm-count { font: 400 clamp(34px, 5vw, 60px)/.8 var(--aw-grav); color: transparent; -webkit-text-stroke: 2px var(--fam); }
+.aw-pm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.aw-pm-item { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border: 2px solid #000; border-top: 5px solid var(--fam); background: var(--aw-ink-2); box-shadow: 4px 4px 0 #000; }
+.aw-pm-cat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0; font: 800 italic 15px/1.15 var(--aw-ui); letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--fam) 70%, #fff); }
+.aw-pm-cat i { padding: 2px 6px; border: 1.5px solid currentColor; font: 800 11px/1 var(--aw-ui); letter-spacing: .1em; font-style: normal; }
+.aw-pm-who { display: flex; align-items: center; gap: 12px; margin-top: auto; }
+.aw-pm-who b { font: 400 clamp(18px, 1.8vw, 22px)/1.05 var(--aw-grav); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.aw-pm-faces { display: flex; flex: none; }
+.aw-pm-faces .aw-face { flex: none; width: 52px; height: 52px; border: 2px solid #000; border-radius: 50%; }
+.aw-pm-faces .aw-face + .aw-face { margin-left: -14px; }
+.aw-pm-moment { margin: 4px 0 0; font: 400 clamp(22px, 2.4vw, 28px)/1.05 var(--aw-grav); color: var(--aw-ivory); text-wrap: balance; }
+.aw-pm-works { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.aw-pm-works li { display: flex; align-items: baseline; gap: 10px; }
+.aw-pm-works span { flex: none; padding: 2px 6px; background: var(--fam); color: var(--fam-ink); font: 900 italic 11px/1.2 var(--aw-ui); letter-spacing: .1em; text-transform: uppercase; }
+.aw-pm-works b { font: 400 clamp(19px, 2vw, 24px)/1.05 var(--aw-grav); }
+.aw-pm-note { margin: 0; font: 400 20px/1.1 var(--gk-font-hand); color: var(--aw-dim); }
+
+.aw-pm-hommage { --fam: #d9c48a; display: flex; width: fit-content; max-width: 100%; align-items: center; gap: clamp(16px, 3vw, 36px); margin-top: clamp(36px, 5vw, 60px); padding: clamp(20px, 3vw, 36px); border: var(--gk-stroke) solid #000; outline: 2px solid #d9c48a; outline-offset: -10px; background: #1a1611; box-shadow: 8px 8px 0 #000; }
+.aw-pm-laurel { flex: none; display: grid; place-items: center; width: clamp(64px, 8vw, 96px); aspect-ratio: 1; color: #d9c48a; }
+.aw-pm-laurel .aw-emblem { width: 100%; height: 100%; }
+.aw-pm-hommage-face { flex: none; width: clamp(84px, 10vw, 128px); aspect-ratio: 1; border: 3px solid #d9c48a; border-radius: 50%; }
+.aw-pm-hommage h3 { margin: 0; font: 400 clamp(34px, 5vw, 64px)/.92 var(--aw-grav); color: #ecdcae; letter-spacing: -.02em; }
+.aw-pm-hommage-name { margin: 6px 0 8px; font: 800 italic 22px/1.1 var(--aw-ui); letter-spacing: .06em; text-transform: uppercase; }
+.aw-pm-hommage .aw-pm-kick { color: #d9c48a; }
+
+/* Entrée : titres du triplé posés l'un après l'autre (seulement si le mouvement est accepté). */
+@media (prefers-reduced-motion: no-preference) {
+  .aw-pm-top.gk-motion-pending .aw-pm-titles li { opacity: 0; transform: translateX(-14px); }
+  .aw-pm-top.gk-motion-visible .aw-pm-titles li { opacity: 1; transform: none; transition: opacity 320ms var(--aw-ease), transform 420ms var(--aw-ease); transition-delay: calc(240ms + var(--k) * 140ms); }
+  .aw-pm-top.gk-motion-pending .aw-pm-stamp { opacity: 0; transform: rotate(-8deg) scale(1.6); }
+  .aw-pm-top.gk-motion-visible .aw-pm-stamp { transition: opacity 200ms ease-out 760ms, transform 360ms cubic-bezier(.3, 1.5, .5, 1) 760ms; }
+}
+
+@media (max-width: 899px) {
+  .aw-pm-top { grid-template-columns: 1fr; }
+}
+@media (max-width: 599px) {
+  .aw-pm-star { grid-template-columns: 1fr; }
+  .aw-pm-star::before { width: 100%; height: 44%; clip-path: polygon(0 0, 100% 0, 100% 70%, 0 100%); }
+  .aw-pm-star-art { max-width: 300px; width: 82%; justify-self: center; }
+  .aw-pm-stamp { right: -16px; }
+  .aw-pm-hommage { flex-wrap: wrap; }
+  .aw-pm-laurel { display: none; }
+  .aw-pm-list { gap: 8px; }
+  .aw-pm-item { gap: 6px; padding: 10px 12px 11px; border-top-width: 4px; box-shadow: 3px 3px 0 #000; }
+  .aw-pm-cat { font-size: 13px; }
+  .aw-pm-faces .aw-face { width: 38px; height: 38px; }
+  .aw-pm-faces .aw-face + .aw-face { margin-left: -10px; }
+  .aw-pm-who { gap: 10px; }
+  .aw-pm-who b { font-size: 18px; }
+  .aw-pm-fam-head { margin-bottom: 12px; }
+  .aw-fam-head > .aw-fam-emb { width: 44px; height: 44px; }
+  .aw-fam-emb .aw-emblem { width: 30px; height: 30px; }
+}

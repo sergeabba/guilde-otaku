@@ -16,6 +16,8 @@ import type { PublicAwards, PublicCategory } from "../../lib/awards/public";
 import { Emblem, FaceImg, NomineeArt, NOMINEE_KIND_LABEL, PodiumList, dateDay, dateTime, type FaceData } from "./parts";
 import { AwardsLogo, AwardsSeal } from "./identity";
 import HallLibrary from "./HallLibrary";
+import Palmares from "./Palmares";
+import type { EditionShowcase } from "../../lib/awards/showcase";
 import VoteDesk from "./VoteDesk";
 import { joinNames } from "../../lib/awards/engine";
 import { nextMilestone, phaseNotice } from "../../lib/awards/timeline";
@@ -66,7 +68,7 @@ function catState(c: PublicCategory): { label: string; tone: "soon" | "noms" | "
   return { label: "Catégorie annoncée", tone: "soon" };
 }
 
-export default function AwardsClient({ data, hall, faces: hallFaces }: { data: PublicAwards; hall: HallEntry[]; faces: HallFace[] }) {
+export default function AwardsClient({ data, hall, faces: hallFaces, showcase = null }: { data: PublicAwards; hall: HallEntry[]; faces: HallFace[]; showcase?: EditionShowcase | null }) {
   const face = useFace();
   const e = data.edition;
   const faces = useMemo(() => {
@@ -208,6 +210,7 @@ export default function AwardsClient({ data, hall, faces: hallFaces }: { data: P
                 {groupByFamily(cats.slice(1)).map(({ family, items }) => (
                   <section key={family.id} className="aw-fam" aria-labelledby={`aw-fam-${family.id}`} style={{ "--fam": family.color, "--fam-ink": family.ink } as CSSProperties}>
                     <header className="aw-fam-head">
+                      <span className="aw-fam-emb"><Emblem name={family.emblem} /></span>
                       <h3 id={`aw-fam-${family.id}`}><span lang="ja-Latn">{family.romaji}</span>{family.label}</h3>
                       <span aria-hidden="true">{items.length}</span>
                     </header>
@@ -233,6 +236,8 @@ export default function AwardsClient({ data, hall, faces: hallFaces }: { data: P
             </div>
           </section>
         )}
+
+        {showcase && <Palmares s={showcase} faces={faces} face={face} />}
 
         {e?.rules && (
           <section className="aw-band" aria-labelledby="aw-rules">

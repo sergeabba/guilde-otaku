@@ -62,6 +62,11 @@ export function Emblem({ name, className = "" }: { name: string; className?: str
     micro: <path d="M20 8 H32 V28 H20 Z M14 24 C14 34 38 34 38 24 M26 33 V44 M18 44 H34" />,
     sceau: <path d="M26 6 L44 16 V36 L26 46 L8 36 V16 Z M18 26 L24 32 L35 20" />,
     plume: <path d="M40 8 C22 12 14 26 12 44 M12 44 L20 36 M40 8 C38 24 30 32 18 36" />,
+    banniere: <path d="M14 46 V6 M14 8 H40 L34 17 L40 26 H14" />,
+    eclair: <path d="M30 6 L12 29 H25 L21 46 L40 21 H27 Z" />,
+    liens: <path d="M20 26 m-11 0 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 M32 26 m-11 0 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0" />,
+    livre: <path d="M26 14 C20 10 13 10 6 12 V42 C13 40 20 40 26 44 C32 40 39 40 46 42 V12 C39 10 32 10 26 14 Z M26 14 V44" />,
+    laurier: <path d="M24 44 C12 38 8 26 12 10 M28 44 C40 38 44 26 40 10 M12 14 Q6 13 6 8 Q11 8 12 14 Z M40 14 Q46 13 46 8 Q41 8 40 14 Z M10 22 Q4 23 3 18 Q8 17 10 22 Z M42 22 Q48 23 49 18 Q44 17 42 22 Z M11 30 Q5 32 4 28 Q9 27 11 30 Z M41 30 Q47 32 48 28 Q43 27 41 30 Z M15 37 Q10 42 9 39 Q13 35 15 37 Z M37 37 Q42 42 43 39 Q39 35 37 37 Z" />,
   };
   return (
     <svg className={`aw-emblem ${className}`} viewBox="0 0 52 52" aria-hidden="true">
@@ -69,7 +74,7 @@ export function Emblem({ name, className = "" }: { name: string; className?: str
     </svg>
   );
 }
-export const EMBLEMS = ["etoile", "couronne", "podium", "duo", "ecran", "micro", "sceau", "plume"];
+export const EMBLEMS = ["etoile", "couronne", "podium", "duo", "ecran", "micro", "sceau", "plume", "banniere", "eclair", "liens", "livre", "laurier"];
 
 // Heure de Paris, comme le reste du site (sondages, calendrier).
 const fmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });

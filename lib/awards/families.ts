@@ -1,17 +1,17 @@
 // Familles de catégories des Awards : regroupement d'affichage (programme de la page, cérémonie,
 // affiches). La famille vient de `config.family` quand l'admin l'a choisie, sinon de l'identifiant
 // connu de la catégorie. Une catégorie inconnue tombe dans « Autres distinctions ».
-export interface CategoryFamily { id: string; label: string; romaji: string; color: string; ink: string }
+export interface CategoryFamily { id: string; label: string; romaji: string; color: string; ink: string; emblem: string }
 
 export const CATEGORY_FAMILIES: readonly CategoryFamily[] = [
-  { id: "majeure", label: "Distinctions majeures", romaji: "Meiyo", color: "#e8b84a", ink: "#1a1305" },
-  { id: "communaute", label: "Communauté", romaji: "Nakama", color: "#4d9dff", ink: "#04101f" },
-  { id: "chaos", label: "Awards du chaos", romaji: "Konton", color: "#ff4f4f", ink: "#220404" },
-  { id: "relations", label: "Relations communautaires", romaji: "Kizuna", color: "#ff6fae", ink: "#22040f" },
-  { id: "culture", label: "Culture otaku et moments cultes", romaji: "Bunka", color: "#2fc28e", ink: "#03170f" },
-  { id: "hommage", label: "Hommage", romaji: "Kenshō", color: "#d9c48a", ink: "#16131a" },
+  { id: "majeure", label: "Distinctions majeures", romaji: "Meiyo", color: "#e8b84a", ink: "#1a1305", emblem: "couronne" },
+  { id: "communaute", label: "Communauté", romaji: "Nakama", color: "#4d9dff", ink: "#04101f", emblem: "banniere" },
+  { id: "chaos", label: "Awards du chaos", romaji: "Konton", color: "#ff4f4f", ink: "#220404", emblem: "eclair" },
+  { id: "relations", label: "Relations communautaires", romaji: "Kizuna", color: "#ff6fae", ink: "#22040f", emblem: "liens" },
+  { id: "culture", label: "Culture otaku et moments cultes", romaji: "Bunka", color: "#2fc28e", ink: "#03170f", emblem: "livre" },
+  { id: "hommage", label: "Hommage", romaji: "Kenshō", color: "#d9c48a", ink: "#16131a", emblem: "laurier" },
 ];
-const OTHER: CategoryFamily = { id: "autres", label: "Autres distinctions", romaji: "Hoka", color: "#b27bff", ink: "#12051f" };
+const OTHER: CategoryFamily = { id: "autres", label: "Autres distinctions", romaji: "Hoka", color: "#b27bff", ink: "#12051f", emblem: "etoile" };
 
 export const FAMILY_IDS: readonly string[] = CATEGORY_FAMILIES.map((f) => f.id);
 
