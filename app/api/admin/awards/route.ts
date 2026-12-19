@@ -3,8 +3,9 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "../../../../lib/auth";
 import { body, fail, failFrom, json } from "../../../../lib/awards/http";
 import {
-  adminAddVoters, adminDeleteCategory, adminDeleteNominee, adminDuplicateCategory, adminRenewVoter, adminReorder,
-  adminRevokeVoter, adminSaveCategory, adminSaveEdition, adminSaveNominee, adminState,
+  adminAddVoters, adminBulkPatchCategories, adminBulkSaveCategories, adminBulkSaveNominees, adminBulkStatusCategories,
+  adminCloneEditionCategories, adminDeleteCategory, adminDeleteNominee, adminDuplicateCategory, adminRenewVoter,
+  adminReorder, adminReorderNominees, adminRevokeVoter, adminSaveCategory, adminSaveEdition, adminSaveNominee, adminState,
 } from "../../../../lib/awards/server";
 
 // Studio des Awards (admin). Aucune route ici ne renvoie de décompte ni de lauréat non publié.
@@ -18,12 +19,18 @@ export async function GET(req: NextRequest) {
 
 const OPS = {
   "edition.save": adminSaveEdition,
+  "edition.cloneCategories": adminCloneEditionCategories,
   "category.save": adminSaveCategory,
   "category.duplicate": adminDuplicateCategory,
   "category.reorder": adminReorder,
   "category.delete": adminDeleteCategory,
+  "categories.bulkSave": adminBulkSaveCategories,
+  "categories.bulkStatus": adminBulkStatusCategories,
+  "categories.bulkPatch": adminBulkPatchCategories,
   "nominee.save": adminSaveNominee,
   "nominee.delete": adminDeleteNominee,
+  "nominees.bulkSave": adminBulkSaveNominees,
+  "nominee.reorder": adminReorderNominees,
   "voters.add": adminAddVoters,
   "voter.revoke": adminRevokeVoter,
   "voter.renew": adminRenewVoter,

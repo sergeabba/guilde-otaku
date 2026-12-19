@@ -874,3 +874,11 @@
   .aw-fam-head > .aw-fam-emb { width: 44px; height: 44px; }
   .aw-fam-emb .aw-emblem { width: 30px; height: 30px; }
 }
+
+/* Traitement visuel dédié aux distinctions honorifiques (Jaïze d'Or) */
+.aw-strip.is-hommage { background: #1a1611; border-color: #d9c48a; outline: 1px solid rgba(217,196,138,.35); outline-offset: -6px; }
+.aw-strip.is-hommage .aw-strip-no, .aw-strip.is-hommage .aw-strip-emb { color: #d9c48a; }
+.aw-strip.is-hommage .aw-strip-title { color: #f3e4b8; }
+.aw-strip.is-hommage .aw-strip-state { color: #d9c48a; border-color: rgba(217,196,138,.45); }
+.aw-hommage-callout { display: flex; align-items: center; gap: 14px; background: #1a1611; border-color: #d9c48a; color: #f3e4b8; }
+.aw-hommage-callout .aw-emblem { width: 42px; height: 42px; color: #d9c48a; flex: none; }

@@ -61,6 +61,7 @@ const STEPS = [
 const STEP_OF: Record<string, number> = { soon: 0, nominations: 1, voting: 2, paused: 2, closed: 3, results: 4, archived: 4 };
 
 function catState(c: PublicCategory): { label: string; tone: "soon" | "noms" | "open" | "closed" | "won" } {
+  if (c.config?.honorary || c.slug === "jaize-d-or") return { label: "Hommage annuel", tone: "won" };
   if (c.winner) return { label: "Lauréat révélé", tone: "won" };
   if (c.open) return { label: "Votes ouverts", tone: "open" };
   if (c.status === "closed") return { label: "Votes clôturés", tone: "closed" };
@@ -329,20 +330,23 @@ function CategoryCard({ c, i, hall, year, faces, face, onOpen }: { c: PublicCate
 /** Ligne du programme : numéro, intitulé, ce qu'elle récompense, état, précédent lauréat. */
 function CategoryStrip({ c, i, hall, year, faces, face, onOpen }: { c: PublicCategory; i: number; hall: HallEntry[]; year: number | null; faces: Map<number, FaceData>; face: FaceMode; onOpen: () => void }) {
   const st = catState(c);
+  const honorary = !!c.config?.honorary || c.slug === "jaize-d-or";
   const prev = lineageOf(c.title, hall, year ?? undefined)[0] ?? null;
-  const noms = (c.nominees ?? []).slice(0, 6);
+  const noms = honorary ? [] : (c.nominees ?? []).slice(0, 6);
   return (
-    <li className="aw-strip" data-tone={st.tone} id={`cat-${c.slug}`} style={{ "--i": i } as CSSProperties}>
+    <li className={`aw-strip${honorary ? " is-hommage" : ""}`} data-tone={st.tone} id={`cat-${c.slug}`} style={{ "--i": i } as CSSProperties}>
       <button type="button" className="aw-strip-btn" onClick={onOpen} aria-haspopup="dialog" aria-labelledby={`cat-${c.slug}-t`} aria-describedby={`cat-${c.slug}-s`}>
-        <span className="aw-strip-no" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        <span className="aw-strip-no" aria-hidden="true">{honorary ? "★" : String(i + 1).padStart(2, "0")}</span>
         <span className="aw-strip-main">
-          <span className="aw-strip-emb" aria-hidden="true"><Emblem name={c.emblem} /></span>
+          <span className="aw-strip-emb" aria-hidden="true"><Emblem name={honorary ? "laurier" : c.emblem} /></span>
           <b className="aw-strip-title" id={`cat-${c.slug}-t`}>{c.title}</b>
           {c.description && <span className="aw-strip-desc">{c.description}</span>}
         </span>
         <span className="aw-strip-side">
-          <span className="aw-strip-state" id={`cat-${c.slug}-s`}>{noms.length ? st.label : c.nominees === null && st.tone === "soon" ? "Nominations à venir" : st.label}</span>
-          {noms.length > 0 ? (
+          <span className="aw-strip-state" id={`cat-${c.slug}-s`}>{honorary ? "Hors compétition" : noms.length ? st.label : c.nominees === null && st.tone === "soon" ? "Nominations à venir" : st.label}</span>
+          {honorary ? (
+            <span className="aw-strip-prev is-new"><small>Hommage annuel · Sans vote</small></span>
+          ) : noms.length > 0 ? (
             <span className="aw-strip-noms" aria-label={`${c.nominees!.length} nommés`}>
               <span className="aw-strip-noms-row">{noms.map((n, k) => <span key={n.id} className="aw-strip-nom" style={{ "--k": k } as CSSProperties}><NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} /></span>)}</span>
               <small aria-hidden="true">{c.nominees!.length} nommé{c.nominees!.length > 1 ? "s" : ""}</small>
@@ -410,45 +414,54 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
             <button type="button" className="aw-icon-btn aw-dialog-x" onClick={close} aria-label="Fermer">×</button>
           </header>
           {c.description && <p className="aw-dialog-desc">{c.description}</p>}
-          {c.question && <p className="aw-q-text">{c.question}</p>}
+          {!(c.config?.honorary || c.slug === "jaize-d-or") && c.question && <p className="aw-q-text">{c.question}</p>}
           {c.mediaUrl && /\.(mp4|webm)(\?|$)/i.test(c.mediaUrl) ? <video className="aw-cat-media" src={c.mediaUrl} controls preload="none" playsInline /> : c.mediaUrl ? <img className="aw-cat-media" src={c.mediaUrl} alt="" loading="lazy" /> : null}
 
-          <h3 className="aw-dialog-h">Les nommés</h3>
-          {c.nominees === null ? (
-            <p className="aw-callout">Nominations à venir.</p>
-          ) : c.nominees.length === 0 ? (
-            c.kind === "yesno" || c.kind === "choices" || c.kind === "free"
-              ? <p className="aw-callout">{c.kind === "choices" ? `Options : ${c.rules.choices.map((x) => x.label).join(", ")}.` : c.kind === "yesno" ? "Question à répondre par oui ou par non." : "Question à réponse libre (jamais publiée)."}</p>
-              : <p className="aw-callout">Nominations à venir.</p>
+          {c.config?.honorary || c.slug === "jaize-d-or" ? (
+            <div className="aw-callout aw-hommage-callout">
+              <Emblem name="laurier" />
+              <p>Hommage annuel exclusivement réservé à Jaïze. Remis hors compétition pendant la cérémonie : aucun candidat concurrent, aucun scrutin.</p>
+            </div>
           ) : (
             <>
-              {c.nominees.some((n) => n.memberIds.length) && <FaceSwitch />}
-              <ul className={`aw-noms${c.nominees.length > 6 ? " is-many" : ""}`}>
-                {c.nominees.map((n, k) => {
-                  const won = c.winner?.nomineeIds.includes(n.id);
-                  const link = n.memberIds.length === 1 ? `/membres/${n.memberIds[0]}` : n.linkUrl;
-                  const body = (
-                    <>
-                      <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />
-                      <span className="aw-nom-plate">
-                        <span className="aw-nom-kind">{NOMINEE_KIND_LABEL[n.kind]}</span>
-                        <b className="aw-nom-name">{n.title}</b>
-                      </span>
-                      {n.subtitle && <span className="aw-nom-sub">{n.subtitle}</span>}
-                      {n.description && <span className="aw-nom-desc">{n.description}</span>}
-                    </>
-                  );
-                  return (
-                    <li key={n.id} className="aw-nom" data-won={won || undefined} style={{ "--k": k } as CSSProperties}>
-                      {won && <span className="aw-nom-crown">Lauréat</span>}
-                      {link ? (link.startsWith("/") ? <Link href={link}>{body}</Link> : <a href={link} target="_blank" rel="noopener noreferrer">{body}</a>) : <div>{body}</div>}
-                      <Posters q={`category=${c.id}&nominee=${n.id}`} ed={ed} face={face} label={`Affiche de ${n.title}`} />
-                    </li>
-                  );
-                })}
-              </ul>
-              {!c.open && !c.winner && c.status !== "closed" && <p className="aw-callout">Les votes ouvriront prochainement.</p>}
-              {c.open && anyOpen && <a className="aw-btn aw-btn-acc" href="#voter" onClick={close}>Voter dans cette catégorie</a>}
+              <h3 className="aw-dialog-h">Les nommés</h3>
+              {c.nominees === null ? (
+                <p className="aw-callout">Nominations à venir.</p>
+              ) : c.nominees.length === 0 ? (
+                c.kind === "yesno" || c.kind === "choices" || c.kind === "free"
+                  ? <p className="aw-callout">{c.kind === "choices" ? `Options : ${c.rules.choices.map((x) => x.label).join(", ")}.` : c.kind === "yesno" ? "Question à répondre par oui ou par non." : "Question à réponse libre (jamais publiée)."}</p>
+                  : <p className="aw-callout">Nominations à venir.</p>
+              ) : (
+                <>
+                  {c.nominees.some((n) => n.memberIds.length) && <FaceSwitch />}
+                  <ul className={`aw-noms${c.nominees.length > 6 ? " is-many" : ""}`}>
+                    {c.nominees.map((n, k) => {
+                      const won = c.winner?.nomineeIds.includes(n.id);
+                      const link = n.memberIds.length === 1 ? `/membres/${n.memberIds[0]}` : n.linkUrl;
+                      const body = (
+                        <>
+                          <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />
+                          <span className="aw-nom-plate">
+                            <span className="aw-nom-kind">{NOMINEE_KIND_LABEL[n.kind]}</span>
+                            <b className="aw-nom-name">{n.title}</b>
+                          </span>
+                          {n.subtitle && <span className="aw-nom-sub">{n.subtitle}</span>}
+                          {n.description && <span className="aw-nom-desc">{n.description}</span>}
+                        </>
+                      );
+                      return (
+                        <li key={n.id} className="aw-nom" data-won={won || undefined} style={{ "--k": k } as CSSProperties}>
+                          {won && <span className="aw-nom-crown">Lauréat</span>}
+                          {link ? (link.startsWith("/") ? <Link href={link}>{body}</Link> : <a href={link} target="_blank" rel="noopener noreferrer">{body}</a>) : <div>{body}</div>}
+                          <Posters q={`category=${c.id}&nominee=${n.id}`} ed={ed} face={face} label={`Affiche de ${n.title}`} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {!c.open && !c.winner && c.status !== "closed" && <p className="aw-callout">Les votes ouvriront prochainement.</p>}
+                  {c.open && anyOpen && <a className="aw-btn aw-btn-acc" href="#voter" onClick={close}>Voter dans cette catégorie</a>}
+                </>
+              )}
             </>
           )}
 

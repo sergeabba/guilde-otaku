@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
 // Studio des Guilde Otaku Awards. L'admin prépare l'édition, les catégories, les nommés et les
 // votants. Il ne voit JAMAIS de décompte : les résultats sont dans l'onglet du propriétaire,
 // qui exige en plus une phrase secrète distincte (vérifiée par le serveur).
@@ -7,20 +6,26 @@ import { VisualField } from "../admin-ui/VisualField";
 import { HallPanel } from "./HallPanel";
 import { ArchivePanel } from "./ArchivePanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, ExternalLink, Pencil, Plus, Save, Trash2, Undo2 } from "lucide-react";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ArrowDown, ArrowUp, Copy, ExternalLink, GripVertical, Layers, Pencil, Plus, Save, Search, Trash2, Upload } from "lucide-react";
 import AdminShell from "../admin-ui/AdminShell";
 import { Chip, EditorSheet, useConfirm, useToast } from "../admin-ui/ui";
 import { fetchMembers } from "../utils/dataAdapter";
 import type { Member } from "../../data/members";
 import { KIND_LABEL, categoryIssues, parseConfig } from "../../lib/awards/engine";
-import { BALLOT_KINDS, NOMINEE_KINDS, type BallotKind, type Category, type CategoryConfig, type Edition, type EditionStatus, type Nominee, type NomineeKind } from "../../lib/awards/types";
-import { EMBLEMS, Emblem, NOMINEE_KIND_LABEL } from "../awards/parts";
-import { CATEGORY_FAMILIES } from "../../lib/awards/families";
+import { BALLOT_KINDS, type BallotKind, type Category, type CategoryConfig, type Edition, type EditionStatus, type Nominee } from "../../lib/awards/types";
+import { EMBLEMS, Emblem } from "../awards/parts";
+import { CATEGORY_FAMILIES, familyOfCategory } from "../../lib/awards/families";
 import { CANDIDATE_TYPES, type CandidateType } from "../../lib/awards/types";
+import { normAwardKey, slugifyAward } from "../../lib/awards/presets";
 import { ApiError, adminOp, api, fromLocalInput, toLocalInput, type AdminState } from "./api";
 import Voters from "./Voters";
 import OwnerPanel from "./OwnerPanel";
 import Assistant from "./Assistant";
+import { BulkCategoriesSheet, BulkEditSheet } from "./CategoriesBulk";
+import NomineesStudio from "./NomineesStudio";
 import "./admin-awards.css";
 
 const CANDIDATE_LABEL: Record<CandidateType, string> = {
@@ -114,7 +119,12 @@ export default function AdminAwardsPage() {
                 {(state.editions ?? []).map((x) => <option key={x.id} value={x.id}>{x.title} {x.year} ({EDITION_STATUS.find((s) => s.key === x.status)?.label})</option>)}
               </select>
             </label>
-            <NewEdition onCreate={(b) => run(async () => { const x = await adminOp<Edition>("edition.save", b); setEditionId(x.id); await load(x.id); }, "Édition créée.")} />
+            <NewEdition editions={state.editions ?? []} onCreate={(b, cloneFrom) => run(async () => {
+              const x = await adminOp<Edition>("edition.save", b);
+              if (cloneFrom) await adminOp("edition.cloneCategories", { fromEditionId: cloneFrom, toEditionId: x.id });
+              setEditionId(x.id);
+              await load(x.id);
+            }, cloneFrom ? "Édition créée avec les catégories copiées en brouillon." : "Édition créée.")} />
           </div>
           {e && (
             <>
@@ -124,7 +134,7 @@ export default function AdminAwardsPage() {
               <div className="aa-tabpanel" role="tabpanel">
                 {tab === "assistant" && <Assistant e={e} state={state} onTab={setTab} run={run} confirm={confirm} />}
                 {tab === "edition" && <EditionForm key={e.id} e={e} state={state} run={run} confirm={confirm} />}
-                {tab === "categories" && <Categories e={e} state={state} members={members} run={run} confirm={confirm} />}
+                {tab === "categories" && <Categories e={e} state={state} members={members} run={run} confirm={confirm} notify={notify} />}
                 {tab === "votants" && <Voters e={e} state={state} members={members} run={run} confirm={confirm} notify={notify} />}
                 {tab === "hall" && <><HallPanel members={members} /><ArchivePanel members={members} confirm={confirm} notify={notify} /></>}
                 {tab === "resultats" && <OwnerPanel e={e} members={members} notify={notify} confirm={confirm} />}
@@ -141,14 +151,23 @@ export default function AdminAwardsPage() {
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>;
 type Confirm = ReturnType<typeof useConfirm>[0];
 
-function NewEdition({ onCreate }: { onCreate: (b: Record<string, unknown>) => void }) {
+function NewEdition({ editions, onCreate }: { editions: Edition[]; onCreate: (b: Record<string, unknown>, cloneFrom: number | null) => void }) {
   const [open, setOpen] = useState(false);
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(new Date().getFullYear() + (editions.some((e) => e.year === new Date().getFullYear()) ? 1 : 0));
+  const [cloneFrom, setCloneFrom] = useState<string>("");
   if (!open) return <button className="am-btn" onClick={() => setOpen(true)}><Plus size={16} aria-hidden="true" /> Nouvelle édition</button>;
   return (
     <div className="am-row">
-      <label className="am-field"><span>Année</span><input className="am-input" type="number" min={2020} max={2100} value={year} onChange={(ev) => setYear(Number(ev.target.value))} style={{ width: 110 }} /></label>
-      <button className="am-btn am-btn--gold" onClick={() => { onCreate({ slug: `awards-${year}`, year, title: "Guilde Otaku Awards", status: "draft" }); setOpen(false); }}>Créer en brouillon</button>
+      <label className="am-field"><span>Année</span><input className="am-input" type="number" min={2020} max={2100} value={year} onChange={(ev) => setYear(Number(ev.target.value))} style={{ width: 100 }} /></label>
+      {editions.length > 0 && (
+        <label className="am-field"><span>Catégories de départ</span>
+          <select className="am-input" value={cloneFrom} onChange={(ev) => setCloneFrom(ev.target.value)}>
+            <option value="">Vierge</option>
+            {editions.map((ed) => <option key={ed.id} value={String(ed.id)}>Copier {ed.title} {ed.year} (brouillons)</option>)}
+          </select>
+        </label>
+      )}
+      <button className="am-btn am-btn--gold" onClick={() => { onCreate({ slug: `awards-${year}`, year, title: "Guilde Otaku Awards", status: "draft" }, cloneFrom ? Number(cloneFrom) : null); setOpen(false); }}>Créer en brouillon</button>
       <button className="am-btn" onClick={() => setOpen(false)}>Annuler</button>
     </div>
   );
@@ -211,65 +230,215 @@ function EditionForm({ e, state, run, confirm }: { e: Edition; state: AdminState
 
 // ── Catégories ───────────────────────────────────────────────────────────────
 interface CatDraft { id?: number; slug: string; title: string; question: string; description: string; emblem: string; mediaUrl: string; kind: BallotKind; config: CategoryConfig; status: Category["status"]; opensAt: string | null; closesAt: string | null }
-const slugify = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+const slugify = slugifyAward;
 
-function Categories({ e, state, members, run, confirm }: { e: Edition; state: AdminState; members: Member[]; run: Run; confirm: Confirm }) {
-  const cats = state.categories ?? [];
+function SortableCategoryRow({ c, i, total, canDrag, checked, onToggle, noms, r, issues, isDup, e, move, open, run, confirm }: {
+  c: Category; i: number; total: number; canDrag: boolean; checked: boolean; onToggle: () => void;
+  noms: Nominee[]; r?: "validated" | "published"; issues: string[]; isDup: boolean;
+  e: Edition; move: (i: number, d: -1 | 1) => void; open: (c: Category) => void; run: Run; confirm: Confirm;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.id, disabled: !canDrag });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.65 : undefined };
+  const fam = familyOfCategory(c.slug, c.config.family);
+  const honorary = c.config.honorary || c.slug === "jaize-d-or";
+  return (
+    <li ref={setNodeRef} style={style} className={`am-panel aa-cat${honorary ? " is-hommage" : ""}`}>
+      <div className="aa-cat-lead">
+        <input type="checkbox" className="aa-cat-chk" checked={checked} onChange={onToggle} aria-label={`Sélectionner ${c.title}`} />
+        {canDrag && (
+          <button type="button" className="aa-drag" aria-label={`Réordonner ${c.title}`} {...attributes} {...listeners}>
+            <GripVertical size={16} aria-hidden="true" />
+          </button>
+        )}
+        <Emblem name={honorary ? "laurier" : c.emblem} className="aa-emb" />
+      </div>
+      <div className="aa-cat-main">
+        <b>{String(i + 1).padStart(2, "0")} · {c.title}</b>
+        <span className="aa-cat-meta">
+          <i className="aa-arch-fam" data-g={fam.id}>{fam.label}</i>
+          {honorary && <i className="aa-arch-fam" data-g="hommage">Hommage hors vote</i>}
+          {isDup && <i className="aa-dup-badge">Doublon potentiel</i>}
+          {!honorary && <> · {KIND_LABEL[c.kind]} · {noms.filter((x) => !x.withdrawn).length} nommé{noms.length > 1 ? "s" : ""}{noms.some((x) => x.withdrawn) ? ` (${noms.filter((x) => x.withdrawn).length} retiré)` : ""}</>}
+          {" · "}<em>{CAT_STATUS[c.status]}</em>{r ? ` · résultat ${r === "published" ? "publié" : "validé"}` : ""}
+        </span>
+        {(!c.question.trim() || !c.description.trim()) && !honorary && (
+          <small className="aa-issue">{!c.question.trim() && !c.description.trim() ? "Question et description vides." : !c.question.trim() ? "Question vide." : "Description vide."}</small>
+        )}
+        {issues.length > 0 && !honorary && <small className="aa-issue">{issues.join(" ")}</small>}
+      </div>
+      <div className="aa-cat-act">
+        {canDrag && (
+          <>
+            <button className="am-btn am-btn--sm" aria-label="Monter" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp size={15} aria-hidden="true" /></button>
+            <button className="am-btn am-btn--sm" aria-label="Descendre" onClick={() => move(i, 1)} disabled={i === total - 1}><ArrowDown size={15} aria-hidden="true" /></button>
+          </>
+        )}
+        <label className="aa-quick">
+          <span className="gk-sr">État de {c.title}</span>
+          <select className="am-input" value={c.status} onChange={(ev) => { const s = ev.target.value as Category["status"]; void run(() => adminOp("category.save", { editionId: e.id, id: c.id, status: s }), `${c.title} : ${CAT_STATUS[s]}.`); }}>
+            {(Object.keys(CAT_STATUS) as Category["status"][]).map((s) => (
+              <option key={s} value={s} disabled={((c.status === "open" || c.status === "closed") && s !== "open" && s !== "closed") || (honorary && (s === "open" || s === "closed" || s === "nominations"))}>
+                {CAT_STATUS[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="am-btn am-btn--sm" onClick={() => open(c)}><Pencil size={15} aria-hidden="true" /> Gérer</button>
+        <button className="am-btn am-btn--sm" aria-label={`Dupliquer ${c.title}`} onClick={() => void run(() => adminOp("category.duplicate", { editionId: e.id, id: c.id }), "Catégorie dupliquée (brouillon).")}><Copy size={15} aria-hidden="true" /></button>
+        <a className="am-btn am-btn--sm" href={`/awards#cat-${c.slug}`} target="_blank" rel="noreferrer" aria-label="Aperçu public"><ExternalLink size={15} aria-hidden="true" /></a>
+        <button className="am-btn am-btn--sm" aria-label={`Supprimer ${c.title}`} onClick={async () => { if (await confirm({ title: `Supprimer « ${c.title} » ?`, body: "La catégorie et ses nommés sont supprimés. Impossible une fois le vote ouvert.", confirmLabel: "Supprimer", danger: true })) void run(() => adminOp("category.delete", { editionId: e.id, id: c.id }), "Catégorie supprimée."); }}><Trash2 size={15} aria-hidden="true" /></button>
+      </div>
+    </li>
+  );
+}
+
+function Categories({ e, state, members, run, confirm, notify }: {
+  e: Edition; state: AdminState; members: Member[]; run: Run; confirm: Confirm;
+  notify: (msg: string, kind?: "ok" | "error" | "info") => void;
+}) {
+  const cats = useMemo(() => state.categories ?? [], [state.categories]);
   const noms = state.nominees ?? [];
   const [edit, setEdit] = useState<CatDraft | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [q, setQ] = useState("");
+  const [famFilter, setFamFilter] = useState<string>("");
+  const [stFilter, setStFilter] = useState<string>("");
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const dupIds = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of cats) counts.set(normAwardKey(c.title), (counts.get(normAwardKey(c.title)) ?? 0) + 1);
+    const out = new Set<number>();
+    const hasExpr = cats.some((c) => c.slug === "expression-de-l-annee");
+    const hasMot = cats.some((c) => c.slug === "mot-de-l-annee");
+    for (const c of cats) {
+      if ((counts.get(normAwardKey(c.title)) ?? 0) > 1) out.add(c.id);
+      if (hasExpr && hasMot && (c.slug === "expression-de-l-annee" || c.slug === "mot-de-l-annee")) out.add(c.id);
+    }
+    return out;
+  }, [cats]);
+
+  const filtered = useMemo(() => cats.filter((c) => {
+    if (famFilter && familyOfCategory(c.slug, c.config.family).id !== famFilter) return false;
+    if (stFilter && c.status !== stFilter) return false;
+    if (q.trim() && !normAwardKey(`${c.title} ${c.slug} ${c.question}`).includes(normAwardKey(q))) return false;
+    return true;
+  }), [cats, famFilter, stFilter, q]);
+
+  const canDrag = !q.trim() && !famFilter && !stFilter;
   const move = (i: number, d: -1 | 1) => {
     const order = cats.map((c) => c.id); const j = i + d;
     if (j < 0 || j >= order.length) return;
     [order[i], order[j]] = [order[j], order[i]];
     void run(() => adminOp("category.reorder", { editionId: e.id, order }));
   };
+  const onDragEnd = (ev: DragEndEvent) => {
+    if (!canDrag || !ev.over || ev.active.id === ev.over.id) return;
+    const ids = cats.map((c) => c.id);
+    const oldIdx = ids.indexOf(Number(ev.active.id));
+    const newIdx = ids.indexOf(Number(ev.over.id));
+    if (oldIdx < 0 || newIdx < 0) return;
+    void run(() => adminOp("category.reorder", { editionId: e.id, order: arrayMove(ids, oldIdx, newIdx) }), "Ordre enregistré.");
+  };
+
+  const toggle = (id: number) => setSelected((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
+  const toggleAll = () => {
+    const visIds = filtered.map((c) => c.id);
+    setSelected((xs) => (visIds.every((id) => xs.includes(id)) ? xs.filter((id) => !visIds.includes(id)) : [...new Set([...xs, ...visIds])]));
+  };
+  const bulkStatus = async (status: "draft" | "hidden" | "announced" | "nominations", label: string) => {
+    const ids = selected.filter((id) => cats.some((c) => c.id === id));
+    if (!ids.length) return;
+    if (!(await confirm({ title: `${label} (${ids.length} catégorie${ids.length > 1 ? "s" : ""}) ?`, body: "Aucun vote n'est ouvert par cette action. Les catégories verrouillées ou honorifiques incompatibles sont ignorées.", confirmLabel: label }))) return;
+    await run(async () => {
+      const res = await adminOp<{ updated: number; skipped: string[] }>("categories.bulkStatus", { editionId: e.id, ids, status });
+      notify(`${res.updated} catégorie(s) mise(s) à jour${res.skipped.length ? ` · ignorées : ${res.skipped.join(", ")}` : ""}.`, "ok");
+      setSelected([]);
+    });
+  };
+
   const open = (c?: Category) => setEdit(c ? { id: c.id, slug: c.slug, title: c.title, question: c.question, description: c.description, emblem: c.emblem, mediaUrl: c.mediaUrl ?? "", kind: c.kind, config: c.config, status: c.status, opensAt: c.opensAt, closesAt: c.closesAt }
     : { slug: "", title: "", question: "", description: "", emblem: "etoile", mediaUrl: "", kind: "single", config: parseConfig("single", {}), status: "draft", opensAt: null, closesAt: null });
   const current = edit?.id ? cats.find((c) => c.id === edit.id) : undefined;
+  const selectedCats = cats.filter((c) => selected.includes(c.id));
+
   return (
     <section>
-      <div className="am-row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
-        <p className="am-help">Chaque catégorie a son propre état : en préparation et masquée restent invisibles ; annoncée et nominations sont publiques sans vote. Le vote n&apos;ouvre que si la catégorie est « Votes ouverts » et l&apos;édition « Vote ouvert ».</p>
-        <button className="am-btn am-btn--gold" onClick={() => open()}><Plus size={16} aria-hidden="true" /> Nouvelle catégorie</button>
+      <div className="aa-cat-toolbar">
+        <p className="am-help">Gère individuellement ou en masse les catégories, leurs textes, leur ordre (glisser-déposer) et leurs nommés. Le vote reste fermé tant que l&apos;édition et la catégorie ne sont pas ouvertes manuellement.</p>
+        <div className="am-row">
+          <button className="am-btn" onClick={() => setBulkOpen(true)}><Upload size={16} aria-hidden="true" /> Import / Lot (26)</button>
+          <button className="am-btn am-btn--gold" onClick={() => open()}><Plus size={16} aria-hidden="true" /> Nouvelle catégorie</button>
+        </div>
       </div>
-      {!cats.length && <p className="am-empty">Aucune catégorie pour cette édition.</p>}
-      <ol className="aa-cats">
-        {cats.map((c, i) => {
-          const issues = state.issues?.[c.id] ?? [];
-          const n = noms.filter((x) => x.categoryId === c.id);
-          const r = state.results?.[c.id];
-          return (
-            <li key={c.id} className="am-panel aa-cat">
-              <Emblem name={c.emblem} className="aa-emb" />
-              <div className="aa-cat-main">
-                <b>{String(i + 1).padStart(2, "0")} · {c.title}</b>
-                <span>{KIND_LABEL[c.kind]} · {n.filter((x) => !x.withdrawn).length} nommé{n.length > 1 ? "s" : ""}{n.some((x) => x.withdrawn) ? ` (${n.filter((x) => x.withdrawn).length} retiré)` : ""} · <em>{CAT_STATUS[c.status]}</em>{r ? ` · résultat ${r === "published" ? "publié" : "validé"}` : ""}</span>
-                {issues.length > 0 && <small className="aa-issue">{issues.join(" ")}</small>}
-              </div>
-              <div className="aa-cat-act">
-                <button className="am-btn" aria-label="Monter" onClick={() => move(i, -1)} disabled={i === 0}><ArrowUp size={16} aria-hidden="true" /></button>
-                <button className="am-btn" aria-label="Descendre" onClick={() => move(i, 1)} disabled={i === cats.length - 1}><ArrowDown size={16} aria-hidden="true" /></button>
-                <label className="aa-quick">
-                  <span className="gk-sr">État de {c.title}</span>
-                  <select className="am-input" value={c.status} onChange={(ev) => { const s = ev.target.value as Category["status"]; void run(() => adminOp("category.save", { editionId: e.id, id: c.id, status: s }), `${c.title} : ${CAT_STATUS[s]}.`); }}>
-                    {(Object.keys(CAT_STATUS) as Category["status"][]).map((s) => <option key={s} value={s} disabled={(c.status === "open" || c.status === "closed") && s !== "open" && s !== "closed"}>{CAT_STATUS[s]}</option>)}
-                  </select>
-                </label>
-                <button className="am-btn" onClick={() => open(c)}><Pencil size={16} aria-hidden="true" /> Modifier</button>
-                <button className="am-btn" onClick={() => void run(() => adminOp("category.duplicate", { editionId: e.id, id: c.id }), "Catégorie dupliquée (brouillon).")}><Copy size={16} aria-hidden="true" /> Dupliquer</button>
-                <a className="am-btn" href={`/awards#cat-${c.slug}`} target="_blank" rel="noreferrer" aria-label="Aperçu public"><ExternalLink size={16} aria-hidden="true" /></a>
-                <button className="am-btn" aria-label={`Supprimer ${c.title}`} onClick={async () => { if (await confirm({ title: `Supprimer « ${c.title} » ?`, body: "La catégorie et ses nommés sont supprimés. Impossible une fois le vote ouvert.", confirmLabel: "Supprimer", danger: true })) void run(() => adminOp("category.delete", { editionId: e.id, id: c.id }), "Catégorie supprimée."); }}><Trash2 size={16} aria-hidden="true" /></button>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {edit && <CategorySheet e={e} d={edit} setD={setEdit} current={current} nominees={noms.filter((x) => x.categoryId === edit.id)} members={members} run={run} confirm={confirm} />}
+
+      <div className="aa-filters">
+        <label className="aa-search">
+          <Search size={15} aria-hidden="true" />
+          <input className="am-input" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Filtrer par titre ou question…" />
+        </label>
+        <select className="am-input" aria-label="Filtrer par famille" value={famFilter} onChange={(ev) => setFamFilter(ev.target.value)}>
+          <option value="">Toutes les familles ({cats.length})</option>
+          {CATEGORY_FAMILIES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
+        <select className="am-input" aria-label="Filtrer par statut" value={stFilter} onChange={(ev) => setStFilter(ev.target.value)}>
+          <option value="">Tous les statuts</option>
+          {(Object.keys(CAT_STATUS) as Category["status"][]).map((s) => <option key={s} value={s}>{CAT_STATUS[s]}</option>)}
+        </select>
+        {filtered.length > 0 && (
+          <button type="button" className="am-btn am-btn--sm" onClick={toggleAll}>
+            {filtered.every((c) => selected.includes(c.id)) ? "Tout désélectionner" : "Tout sélectionner"}
+          </button>
+        )}
+      </div>
+
+      {selected.length > 0 && (
+        <div className="aa-bulk-bar" role="region" aria-label="Actions groupées">
+          <b>{selected.length} sélectionnée{selected.length > 1 ? "s" : ""}</b>
+          <button type="button" className="am-btn am-btn--sm" onClick={() => setBulkEditOpen(true)}><Layers size={14} aria-hidden="true" /> Modifier textes</button>
+          <button type="button" className="am-btn am-btn--sm" onClick={() => void bulkStatus("announced", "Annoncer")}>Annoncer</button>
+          <button type="button" className="am-btn am-btn--sm" onClick={() => void bulkStatus("nominations", "Publier nominations")}>Publier nominations</button>
+          <button type="button" className="am-btn am-btn--sm" onClick={() => void bulkStatus("draft", "Passer en brouillon")}>Brouillon</button>
+          <button type="button" className="am-btn am-btn--sm" onClick={() => void bulkStatus("hidden", "Masquer")}>Masquer</button>
+          <button type="button" className="am-btn am-btn--sm" onClick={() => setSelected([])}>Annuler</button>
+        </div>
+      )}
+
+      {!cats.length && <p className="am-empty">Aucune catégorie pour cette édition. Clique sur « Import / Lot (26) » pour démarrer.</p>}
+
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={filtered.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+          <ol className="aa-cats">
+            {filtered.map((c, i) => (
+              <SortableCategoryRow
+                key={c.id} c={c} i={i} total={filtered.length} canDrag={canDrag}
+                checked={selected.includes(c.id)} onToggle={() => toggle(c.id)}
+                noms={noms.filter((x) => x.categoryId === c.id)} r={state.results?.[c.id]}
+                issues={state.issues?.[c.id] ?? []} isDup={dupIds.has(c.id)}
+                e={e} move={move} open={open} run={run} confirm={confirm}
+              />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
+
+      {edit && <CategorySheet e={e} d={edit} setD={setEdit} current={current} nominees={noms.filter((x) => x.categoryId === edit.id)} members={members} run={run} confirm={confirm} notify={notify} />}
+      {bulkOpen && <BulkCategoriesSheet e={e} cats={cats} onClose={() => setBulkOpen(false)} run={run} confirm={confirm} notify={notify} />}
+      {bulkEditOpen && selectedCats.length > 0 && <BulkEditSheet e={e} cats={selectedCats} onClose={() => { setBulkEditOpen(false); setSelected([]); }} run={run} confirm={confirm} />}
     </section>
   );
 }
 
-function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }: { e: Edition; d: CatDraft; setD: (d: CatDraft | null) => void; current?: Category; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
+function CategorySheet({ e, d, setD, current, nominees, members, run, confirm, notify }: {
+  e: Edition; d: CatDraft; setD: (d: CatDraft | null) => void; current?: Category; nominees: Nominee[]; members: Member[];
+  run: Run; confirm: Confirm; notify: (msg: string, kind?: "ok" | "error" | "info") => void;
+}) {
   const locked = !!current && (current.status === "open" || current.status === "closed");
   const set = (p: Partial<CatDraft>) => setD({ ...d, ...p });
   const cfg = (p: Partial<CategoryConfig>) => set({ config: parseConfig(d.kind, { ...d.config, ...p }) });
@@ -367,70 +536,13 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
           {d.status === "open" && issues.length > 0 && <small className="aa-issue">Ouverture impossible : {issues.join(" ")}</small>}
         </div>
 
-        {d.id ? <NomineesEditor categoryId={d.id} kind={d.kind} locked={locked} nominees={nominees} members={members} run={run} confirm={confirm} /> : <p className="am-help">Enregistre la catégorie pour ajouter ses nommés.</p>}
+        {d.id ? (
+          <NomineesStudio
+            categoryId={d.id} slug={d.slug} kind={d.kind} config={d.config} locked={locked}
+            nominees={nominees} members={members} run={run} confirm={confirm} notify={notify}
+          />
+        ) : <p className="am-help">Enregistre la catégorie pour ajouter ses nommés.</p>}
       </div>
     </EditorSheet>
-  );
-}
-
-function NomineesEditor({ categoryId, kind, locked, nominees, members, run, confirm }: { categoryId: number; kind: BallotKind; locked: boolean; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
-  const blank = { kind: "member" as NomineeKind, memberIds: [] as number[], title: "", subtitle: "", description: "", imageUrl: "", linkUrl: "" };
-  const [n, setN] = useState<typeof blank & { id?: number }>(blank);
-  const [q, setQ] = useState("");
-  const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
-  const found = q.trim() ? members.filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : [];
-  const auto = (ids: number[]) => ids.map((id) => byId.get(id)?.name ?? "").filter(Boolean).join(ids.length > 2 ? ", " : " et ");
-  const addMember = (id: number) => {
-    const ids = n.kind === "member" ? [id] : n.memberIds.includes(id) ? n.memberIds : [...n.memberIds, id];
-    const wasAuto = !n.title || n.title === auto(n.memberIds);
-    setN({ ...n, memberIds: ids, ...(wasAuto ? { title: auto(ids) } : {}), ...(n.kind === "member" && byId.get(id) ? { subtitle: n.subtitle || byId.get(id)!.rank } : {}) });
-    setQ("");
-  };
-  const usesMembers = ["member", "duo", "group", "team"].includes(n.kind);
-  const save = () => run(async () => {
-    await adminOp("nominee.save", { categoryId, ...(n.id ? { id: n.id } : {}), kind: n.kind, memberIds: usesMembers ? n.memberIds : [], title: n.title, subtitle: n.subtitle, description: n.description, imageUrl: n.imageUrl, linkUrl: n.linkUrl });
-    setN(blank);
-  }, n.id ? "Nommé modifié." : "Nommé ajouté.");
-  if (kind === "yesno" || kind === "choices" || kind === "free") return <p className="am-help">Ce type de question n&apos;a pas de nommés.</p>;
-  return (
-    <fieldset className="am-fieldset">
-      <legend>Nommés ({nominees.filter((x) => !x.withdrawn).length})</legend>
-      {kind === "pair" && <p className="am-help">Duo composé par les votants : ajoute ici des membres individuels ; chaque votant compose son duo ou son groupe parmi eux.</p>}
-      <ul className="aa-noms">
-        {nominees.map((x) => (
-          <li key={x.id} data-withdrawn={x.withdrawn || undefined}>
-            <span className="aa-faces">{x.memberIds.slice(0, 3).map((id) => { const m = byId.get(id); const src = m?.animeChar || m?.photo; return src ? <img key={id} src={src} alt="" /> : <i key={id} />; })}{!x.memberIds.length && (x.imageUrl ? <img src={x.imageUrl} alt="" /> : <i />)}</span>
-            <span><b>{x.title}</b><small>{NOMINEE_KIND_LABEL[x.kind]}{x.subtitle ? ` · ${x.subtitle}` : ""}{x.withdrawn ? " · retiré" : ""}</small></span>
-            {!x.withdrawn && <button className="am-btn" onClick={() => setN({ id: x.id, kind: x.kind, memberIds: x.memberIds, title: x.title, subtitle: x.subtitle, description: x.description, imageUrl: x.imageUrl ?? "", linkUrl: x.linkUrl ?? "" })}><Pencil size={15} aria-hidden="true" /></button>}
-            {locked ? (!x.withdrawn && <button className="am-btn" onClick={async () => { if (await confirm({ title: `Retirer « ${x.title} » ?`, body: "Le nommé disparaît de la page et du bulletin. Les voix déjà reçues restent en base mais sont écartées du décompte. Un retrait est définitif pendant le scrutin.", confirmLabel: "Retirer", danger: true })) void run(() => adminOp("nominee.save", { categoryId, id: x.id, withdrawn: true }), "Nommé retiré."); }}><Undo2 size={15} aria-hidden="true" /> Retirer</button>)
-              : <button className="am-btn" aria-label={`Supprimer ${x.title}`} onClick={async () => { if (await confirm({ title: `Supprimer « ${x.title} » ?`, body: "Le nommé est supprimé de la catégorie.", confirmLabel: "Supprimer", danger: true })) void run(() => adminOp("nominee.delete", { categoryId, id: x.id }), "Nommé supprimé."); }}><Trash2 size={15} aria-hidden="true" /></button>}
-          </li>
-        ))}
-      </ul>
-      {(!locked || n.id) && (
-        <div className="aa-nom-form">
-          <h3>{n.id ? "Modifier le nommé" : "Ajouter un nommé"}</h3>
-          {!n.id || !locked ? (
-            <div className="am-row" role="group" aria-label="Type de nommé">{NOMINEE_KINDS.filter((k) => kind !== "pair" || k === "member").map((k) => <Chip key={k} active={n.kind === k} onClick={() => setN({ ...n, kind: k, memberIds: k === "member" ? n.memberIds.slice(0, 1) : n.memberIds })}>{NOMINEE_KIND_LABEL[k]}</Chip>)}</div>
-          ) : null}
-          {usesMembers && !locked && (
-            <div className="am-field"><span>Membres de l&apos;annuaire</span>
-              <div className="am-row">{n.memberIds.map((id) => <Chip key={id} active onClick={() => setN({ ...n, memberIds: n.memberIds.filter((x) => x !== id) })}>{byId.get(id)?.name ?? id} ×</Chip>)}</div>
-              <input className="am-input" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Chercher un membre" />
-              {found.length > 0 && <div className="am-row">{found.map((m) => <button key={m.id} type="button" className="am-btn" onClick={() => addMember(m.id)}>{m.name}</button>)}</div>}
-            </div>
-          )}
-          <label className="am-field"><span>Nom affiché <b>*</b></span><input className="am-input" value={n.title} maxLength={100} onChange={(ev) => setN({ ...n, title: ev.target.value })} /></label>
-          <label className="am-field"><span>Sous-titre</span><input className="am-input" value={n.subtitle} maxLength={120} onChange={(ev) => setN({ ...n, subtitle: ev.target.value })} /></label>
-          <label className="am-field"><span>Pourquoi cette nomination</span><textarea className="am-input" rows={2} value={n.description} maxLength={800} onChange={(ev) => setN({ ...n, description: ev.target.value })} /></label>
-          {!usesMembers && <label className="am-field"><span>Image (https:// ou chemin du site ; droits d&apos;usage à vérifier)</span><input className="am-input" value={n.imageUrl} maxLength={500} onChange={(ev) => setN({ ...n, imageUrl: ev.target.value })} /></label>}
-          <label className="am-field"><span>Lien (facultatif)</span><input className="am-input" value={n.linkUrl} maxLength={500} onChange={(ev) => setN({ ...n, linkUrl: ev.target.value })} /></label>
-          <div className="am-row">
-            <button type="button" className="am-btn am-btn--gold" disabled={!n.title.trim() || (usesMembers && !n.memberIds.length)} onClick={() => void save()}>{n.id ? "Enregistrer le nommé" : "Ajouter"}</button>
-            {n.id && <button type="button" className="am-btn" onClick={() => setN(blank)}>Annuler</button>}
-          </div>
-        </div>
-      )}
-    </fieldset>
   );
 }

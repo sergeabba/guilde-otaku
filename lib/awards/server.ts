@@ -15,6 +15,7 @@ import { withAward } from "./palmares";
 import { podiumFromRows, podiumPlaces } from "./podium";
 import { correctAwards, correctField, withHistoricalAdditions } from "../historical-corrections";
 import { NOMINEE_KINDS, type Answer, type Category, type Edition, type Nominee, type NomineeKind } from "./types";
+import { normAwardKey, slugifyAward } from "./presets";
 import type { PublicAwards, PublicCategory, PublicMember, PublicNominee, PublicWinner } from "./public";
 
 if (typeof window !== "undefined") throw new Error("Les opérations des Awards sont réservées au serveur.");
@@ -337,6 +338,9 @@ export async function adminSaveCategory(b: Record<string, unknown>, store: Award
   const current = id ? cats.find((c) => c.id === id) : undefined;
   if (id && !current) throw new AwardsError("Catégorie inconnue.", 404);
   const patch = parseCategory(b, current);
+  if ((patch.slug ?? current?.slug) === "jaize-d-or") {
+    patch.config = parseConfig(patch.kind ?? current?.kind ?? "single", { ...(patch.config ?? current?.config ?? {}), honorary: true, family: "hommage" });
+  }
   if (patch.slug && cats.some((c) => c.slug === patch.slug && c.id !== id)) throw new AwardsError("Une catégorie porte déjà cet identifiant.");
   if (!current && patch.position === undefined) patch.position = cats.reduce((m, c) => Math.max(m, c.position + 1), 0);
   if (current && LOCKED_CAT.has(current.status) && patch.status && !LOCKED_CAT.has(patch.status))
@@ -378,6 +382,243 @@ export async function adminReorder(b: Record<string, unknown>, store: AwardsStor
   if (!order || order.length !== cats.length || !cats.every((c) => order.includes(c.id))) throw new AwardsError("Ordre incomplet.");
   for (const [i, id] of order.entries()) await store.saveCategory({ id, editionId, position: i });
   await store.audit({ actor: "admin", action: "category.reorder", target: String(editionId), details: {} });
+}
+
+const SAFE_BULK_STATUS = new Set<Category["status"]>(["draft", "hidden", "announced", "nominations"]);
+
+export interface BulkCategoryDiff {
+  slug: string;
+  title: string;
+  action: "create" | "update" | "unchanged" | "skipped";
+  reason?: string;
+  fields?: string[];
+  existingId?: number;
+  status?: Category["status"];
+  warning?: string;
+}
+
+/**
+ * Création / complétion en masse des catégories d'une édition.
+ * Sécurités : refuse `open` et `closed`, ne touche jamais une catégorie déjà ouverte/close,
+ * force `honorary: true` sur `jaize-d-or` (sans nomination ni scrutin).
+ * Avec `dryRun: true`, renvoie uniquement la prévisualisation sans rien écrire.
+ */
+export async function adminBulkSaveCategories(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
+  const editionId = intId(b.editionId, "Édition");
+  if (!(await store.editions()).some((x) => x.id === editionId)) throw new AwardsError("Édition inconnue.", 404);
+  if (!Array.isArray(b.items) || !b.items.length) throw new AwardsError("Aucune catégorie dans le lot.");
+  if (b.items.length > 60) throw new AwardsError("60 catégories au maximum par importation.");
+
+  const mode = b.mode === "overwrite" ? "overwrite" : "fill";
+  const newStatus: Category["status"] = b.newStatus === "announced" ? "announced" : "draft";
+  const keepPosition = b.keepPosition === true;
+  const dryRun = b.dryRun === true;
+
+  const cats = await store.categories(editionId);
+  const bySlug = new Map(cats.map((c) => [c.slug, c]));
+  const byNormTitle = new Map(cats.map((c) => [normAwardKey(c.title), c]));
+  const seenSlugs = new Set<string>();
+  const duplicates: string[] = [];
+  const plan: BulkCategoryDiff[] = [];
+  const writes: { existing?: Category; patch: Partial<Category> }[] = [];
+
+  for (let idx = 0; idx < b.items.length; idx++) {
+    const raw = b.items[idx];
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const item = raw as Record<string, unknown>;
+    const rawTitle = line(item.title, 80);
+    if (!rawTitle) continue;
+    const slug = slugifyAward(typeof item.slug === "string" && item.slug.trim() ? item.slug : rawTitle);
+    if (!SLUG.test(slug)) {
+      plan.push({ slug, title: rawTitle, action: "skipped", reason: "Identifiant invalide." });
+      continue;
+    }
+    if (seenSlugs.has(slug)) {
+      duplicates.push(rawTitle);
+      plan.push({ slug, title: rawTitle, action: "skipped", reason: "Doublon dans le lot." });
+      continue;
+    }
+    seenSlugs.add(slug);
+
+    const existing = bySlug.get(slug);
+    const sameTitle = !existing ? byNormTitle.get(normAwardKey(rawTitle)) : undefined;
+    if (existing && LOCKED_CAT.has(existing.status)) {
+      plan.push({ slug, title: existing.title, existingId: existing.id, action: "skipped", reason: "Catégorie verrouillée (vote ouvert ou clos)." });
+      continue;
+    }
+
+    const isJaize = slug === "jaize-d-or";
+    const incomingStatus = typeof item.status === "string" ? item.status : undefined;
+    if (incomingStatus && (incomingStatus === "open" || incomingStatus === "closed")) {
+      throw new AwardsError(`« ${rawTitle} » : l'import en masse n'ouvre jamais les votes (statuts autorisés : brouillon, masquée, annoncée, nominations).`);
+    }
+
+    const rawCfg = item.config && typeof item.config === "object" ? (item.config as Record<string, unknown>) : {};
+    const mergedCfgInput: Record<string, unknown> = {
+      ...(existing?.config ?? {}),
+      ...rawCfg,
+      ...(item.family !== undefined && item.family !== "" ? { family: item.family } : {}),
+      ...(item.candidate !== undefined && item.candidate !== "" ? { candidate: item.candidate } : {}),
+      ...(item.coLaureates !== undefined ? { coLaureates: item.coLaureates } : {}),
+      ...(item.groupMin !== undefined ? { groupMin: item.groupMin } : {}),
+      ...(item.groupMax !== undefined ? { groupMax: item.groupMax } : {}),
+      ...(item.honorary !== undefined ? { honorary: item.honorary } : {}),
+      ...(isJaize ? { honorary: true, family: "hommage" } : {}),
+    };
+    const kind = typeof item.kind === "string" && isBallotKind(item.kind) ? item.kind : existing?.kind ?? "single";
+    const nextConfig = parseConfig(kind, mergedCfgInput);
+
+    const rawQ = item.question !== undefined ? line(item.question, 200) : undefined;
+    const rawD = item.description !== undefined ? clean(item.description, 1200) : undefined;
+    const rawEmb = typeof item.emblem === "string" ? line(item.emblem, 24).toLowerCase().replace(/[^a-z0-9-]/g, "") : undefined;
+    const rawPos = item.position !== undefined && Number.isInteger(Number(item.position)) ? Math.max(0, Math.min(999, Number(item.position))) : idx;
+
+    if (!existing) {
+      const st: Category["status"] = nextConfig.honorary
+        ? (incomingStatus === "announced" || incomingStatus === "hidden" ? incomingStatus : newStatus)
+        : (incomingStatus && SAFE_BULK_STATUS.has(incomingStatus as Category["status"]) ? (incomingStatus as Category["status"]) : newStatus);
+      const warning = sameTitle
+        ? `Titre proche/identique d'une catégorie existante (${sameTitle.slug}).`
+        : slug === "mot-de-l-annee" && bySlug.has("expression-de-l-annee")
+          ? "Une catégorie « expression-de-l-annee » existe déjà en base."
+          : undefined;
+      const patch: Partial<Category> = {
+        slug, title: rawTitle, question: rawQ ?? "", description: rawD ?? "",
+        emblem: rawEmb || (isJaize ? "laurier" : "etoile"),
+        kind, config: nextConfig, status: st,
+        position: keepPosition ? cats.length + writes.length : rawPos,
+      };
+      writes.push({ patch });
+      plan.push({ slug, title: rawTitle, action: "create", status: st, fields: ["title", "question", "description", "emblem", "config"], ...(warning ? { warning } : {}) });
+    } else {
+      const patch: Partial<Category> = {};
+      const fields: string[] = [];
+      if (mode === "overwrite" && rawTitle !== existing.title) { patch.title = rawTitle; fields.push("title"); }
+      if (rawQ !== undefined) {
+        if (mode === "overwrite" ? rawQ !== existing.question : !existing.question.trim() && !!rawQ) {
+          patch.question = rawQ; fields.push("question");
+        }
+      }
+      if (rawD !== undefined) {
+        if (mode === "overwrite" ? rawD !== existing.description : !existing.description.trim() && !!rawD) {
+          patch.description = rawD; fields.push("description");
+        }
+      }
+      if (rawEmb) {
+        const shouldSetEmb = isJaize ? existing.emblem !== "laurier" : mode === "overwrite" ? rawEmb !== existing.emblem : (!existing.emblem || existing.emblem === "etoile") && rawEmb !== "etoile";
+        if (shouldSetEmb) { patch.emblem = isJaize ? "laurier" : rawEmb; fields.push("emblem"); }
+      }
+      if (!keepPosition && rawPos !== existing.position) { patch.position = rawPos; fields.push("position"); }
+      if (kind !== existing.kind && mode === "overwrite") { patch.kind = kind; fields.push("kind"); }
+      if (JSON.stringify(nextConfig) !== JSON.stringify(existing.config)) { patch.config = nextConfig; fields.push("config"); }
+      if (nextConfig.honorary && existing.status === "nominations") { patch.status = "draft"; fields.push("status"); }
+
+      if (!fields.length) {
+        plan.push({ slug, title: existing.title, existingId: existing.id, action: "unchanged", status: existing.status });
+      } else {
+        writes.push({ existing, patch });
+        plan.push({ slug, title: patch.title ?? existing.title, existingId: existing.id, action: "update", status: patch.status ?? existing.status, fields });
+      }
+    }
+  }
+
+  const summary = {
+    created: plan.filter((p) => p.action === "create").length,
+    updated: plan.filter((p) => p.action === "update").length,
+    unchanged: plan.filter((p) => p.action === "unchanged").length,
+    skipped: plan.filter((p) => p.action === "skipped").length,
+    duplicates,
+  };
+
+  if (!dryRun && writes.length) {
+    for (const w of writes) {
+      await store.saveCategory({ ...w.patch, ...(w.existing ? { id: w.existing.id } : {}), editionId });
+    }
+    await store.audit({ actor: "admin", action: "categories.bulkSave", target: String(editionId), details: { mode, newStatus, created: summary.created, updated: summary.updated } });
+  }
+  return { dryRun, summary, plan };
+}
+
+/** Changement de statut groupé (jamais open ni closed). */
+export async function adminBulkStatusCategories(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
+  const editionId = intId(b.editionId, "Édition");
+  const status = b.status as Category["status"];
+  if (!SAFE_BULK_STATUS.has(status)) throw new AwardsError("Statut groupé refusé : seules les étapes draft, hidden, announced et nominations sont autorisées (jamais d'ouverture de vote en masse).");
+  const ids = Array.isArray(b.ids) ? [...new Set(b.ids.map((x) => intId(x)))] : [];
+  if (!ids.length) throw new AwardsError("Sélectionne au moins une catégorie.");
+  const cats = await store.categories(editionId);
+  let updated = 0;
+  const skipped: string[] = [];
+  for (const id of ids) {
+    const c = cats.find((x) => x.id === id);
+    if (!c) continue;
+    if (LOCKED_CAT.has(c.status)) { skipped.push(`${c.title} (verrouillée)`); continue; }
+    if (c.config.honorary && status === "nominations") { skipped.push(`${c.title} (hommage sans nominations)`); continue; }
+    if (c.status === status) continue;
+    await store.saveCategory({ id: c.id, editionId, status });
+    updated++;
+  }
+  await store.audit({ actor: "admin", action: "categories.bulkStatus", target: String(editionId), details: { status, updated, skipped: skipped.length } });
+  return { updated, skipped };
+}
+
+/** Modification groupée des textes / emblème / famille / candidature sur plusieurs catégories. */
+export async function adminBulkPatchCategories(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
+  const editionId = intId(b.editionId, "Édition");
+  if (!Array.isArray(b.updates) || !b.updates.length) throw new AwardsError("Aucune modification à enregistrer.");
+  const cats = await store.categories(editionId);
+  let updated = 0;
+  const skipped: string[] = [];
+  for (const raw of b.updates.slice(0, 60)) {
+    if (!raw || typeof raw !== "object") continue;
+    const u = raw as Record<string, unknown>;
+    const id = intId(u.id);
+    const c = cats.find((x) => x.id === id);
+    if (!c) continue;
+    const patch: Partial<Category> = {};
+    if ("title" in u) { const t = line(u.title, 80); if (t && t !== c.title) patch.title = t; }
+    if ("question" in u) { const q = line(u.question, 200); if (q !== c.question) patch.question = q; }
+    if ("description" in u) { const d = clean(u.description, 1200); if (d !== c.description) patch.description = d; }
+    if ("emblem" in u) {
+      const emb = line(u.emblem, 24).toLowerCase().replace(/[^a-z0-9-]/g, "");
+      if (emb && emb !== c.emblem) patch.emblem = emb;
+    }
+    if (!LOCKED_CAT.has(c.status) && ("family" in u || "candidate" in u)) {
+      const nextCfg = parseConfig(c.kind, { ...c.config, ...("family" in u ? { family: u.family } : {}), ...("candidate" in u ? { candidate: u.candidate } : {}), ...(c.slug === "jaize-d-or" ? { honorary: true, family: "hommage" } : {}) });
+      if (JSON.stringify(nextCfg) !== JSON.stringify(c.config)) patch.config = nextCfg;
+    } else if (LOCKED_CAT.has(c.status) && ("family" in u || "candidate" in u)) {
+      skipped.push(`${c.title} (règles verrouillées)`);
+    }
+    if (Object.keys(patch).length) {
+      await store.saveCategory({ id: c.id, editionId, ...patch });
+      updated++;
+    }
+  }
+  await store.audit({ actor: "admin", action: "categories.bulkPatch", target: String(editionId), details: { updated } });
+  return { updated, skipped };
+}
+
+/** Duplique la structure des catégories (en draft, sans nommés ni bulletins) vers une édition future. */
+export async function adminCloneEditionCategories(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
+  const fromId = intId(b.fromEditionId, "Édition source");
+  const toId = intId(b.toEditionId, "Édition cible");
+  if (fromId === toId) throw new AwardsError("Choisis deux éditions différentes.");
+  const srcCats = await store.categories(fromId);
+  const dstCats = await store.categories(toId);
+  const existingSlugs = new Set(dstCats.map((c) => c.slug));
+  let created = 0;
+  let pos = dstCats.reduce((m, c) => Math.max(m, c.position + 1), 0);
+  for (const c of srcCats) {
+    if (existingSlugs.has(c.slug)) continue;
+    await store.saveCategory({
+      editionId: toId, position: pos++, slug: c.slug, title: c.title,
+      description: c.description, question: c.question, emblem: c.emblem,
+      mediaUrl: null, kind: c.kind, config: c.config, status: "draft",
+    });
+    created++;
+  }
+  await store.audit({ actor: "admin", action: "edition.cloneCategories", target: String(toId), details: { from: fromId, created } });
+  return { created, skipped: srcCats.length - created };
 }
 
 export async function adminDeleteCategory(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
@@ -433,6 +674,77 @@ export async function adminDeleteNominee(b: Record<string, unknown>, store: Awar
   if (LOCKED_CAT.has(c.status)) throw new AwardsError("Le scrutin a commencé : retire le nommé au lieu de le supprimer (ses voix sont alors écartées du décompte, sans être effacées).", 409);
   await store.deleteNominee(n.id);
   await store.audit({ actor: "admin", action: "nominee.delete", target: String(n.id), details: { category: categoryId } });
+}
+
+/** Ajout groupé de nommés dans une catégorie (avec détection des doublons et mode dryRun). */
+export async function adminBulkSaveNominees(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
+  const categoryId = intId(b.categoryId, "Catégorie");
+  const { c } = await categoryOf(store, categoryId);
+  if (c.config.honorary) throw new AwardsError("Distinction honorifique : elle n'accepte aucun candidat.", 409);
+  if (LOCKED_CAT.has(c.status)) throw new AwardsError("Le scrutin a commencé : on n'ajoute plus de nommé.", 409);
+  if (!Array.isArray(b.items) || !b.items.length) throw new AwardsError("Aucun nommé dans le lot.");
+  const dryRun = b.dryRun === true;
+  const known = await knownMemberIds(store);
+  const current = await store.nominees([categoryId]);
+  const existingTitles = new Set(current.map((x) => normAwardKey(x.title)));
+  const existingMembers = new Set(current.map((x) => [...x.memberIds].sort((a, z) => a - z).join(",")).filter(Boolean));
+  const seenTitles = new Set<string>();
+  const created: Partial<Nominee>[] = [];
+  const skipped: { title: string; reason: string }[] = [];
+  let pos = current.reduce((m, x) => Math.max(m, x.position + 1), 0);
+
+  for (const raw of b.items.slice(0, 40)) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    try {
+      const patch = parseNominee(raw as Record<string, unknown>, known);
+      const tk = normAwardKey(patch.title ?? "");
+      const mk = (patch.memberIds ?? []).length ? [...patch.memberIds!].sort((a, z) => a - z).join(",") : "";
+      if (!tk) continue;
+      if (existingTitles.has(tk) || seenTitles.has(tk) || (mk && existingMembers.has(mk))) {
+        skipped.push({ title: patch.title!, reason: "Déjà présent (doublon)." });
+        continue;
+      }
+      if (current.length + created.length >= 40) {
+        skipped.push({ title: patch.title!, reason: "Limite de 40 nommés atteinte." });
+        continue;
+      }
+      const cand = c.config.candidate;
+      if ((cand === "duo" || cand === "couple") && patch.kind !== "duo") {
+        skipped.push({ title: patch.title!, reason: "Attend un duo de deux membres." });
+        continue;
+      }
+      if (cand === "groupe" && (patch.kind === "group" || patch.kind === "team")) {
+        const n = patch.memberIds?.length ?? 0;
+        if (n < c.config.groupMin || n > c.config.groupMax) {
+          skipped.push({ title: patch.title!, reason: `De ${c.config.groupMin} à ${c.config.groupMax} membres attendus.` });
+          continue;
+        }
+      }
+      seenTitles.add(tk);
+      if (mk) existingMembers.add(mk);
+      created.push({ ...patch, categoryId, position: pos++ });
+    } catch (err) {
+      const t = line((raw as Record<string, unknown>).title, 100) || "Entrée";
+      skipped.push({ title: t, reason: err instanceof Error ? err.message : "Entrée invalide." });
+    }
+  }
+
+  if (!dryRun && created.length) {
+    for (const item of created) await store.saveNominee({ ...item, categoryId });
+    await store.audit({ actor: "admin", action: "nominees.bulkSave", target: String(categoryId), details: { created: created.length, skipped: skipped.length } });
+  }
+  return { dryRun, created: created.length, items: created.map((x) => ({ title: x.title, kind: x.kind, subtitle: x.subtitle ?? "" })), skipped };
+}
+
+/** Réordonne les nommés d'une catégorie. */
+export async function adminReorderNominees(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
+  const categoryId = intId(b.categoryId, "Catégorie");
+  const { c } = await categoryOf(store, categoryId);
+  const order = Array.isArray(b.order) ? b.order.map((x) => intId(x)) : null;
+  const list = await store.nominees([c.id]);
+  if (!order || order.length !== list.length || !list.every((n) => order.includes(n.id))) throw new AwardsError("Ordre incomplet.");
+  for (const [i, id] of order.entries()) await store.saveNominee({ id, categoryId: c.id, position: i });
+  await store.audit({ actor: "admin", action: "nominee.reorder", target: String(c.id), details: {} });
 }
 
 /**
