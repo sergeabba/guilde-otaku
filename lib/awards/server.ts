@@ -62,8 +62,8 @@ export const publicEditions = (all: Edition[]) => all.filter((e) => e.status !==
 export const PRIVATE_CAT = new Set<Category["status"]>(["draft", "hidden"]);
 /** Nommés publics : catégorie au moins en nominations, ou annoncée quand l'édition entière
  *  a publié ses nominations. */
-export const nomineesVisible = (e: Pick<Edition, "status">, c: Pick<Category, "status">) =>
-  c.status === "nominations" || c.status === "open" || c.status === "closed" || (c.status === "announced" && NOMINATIONS_VISIBLE.has(e.status));
+export const nomineesVisible = (e: Pick<Edition, "status"> & Partial<Pick<Edition, "year">>, c: Pick<Category, "status">) =>
+  c.status === "nominations" || c.status === "open" || c.status === "closed" || (c.status === "announced" && (NOMINATIONS_VISIBLE.has(e.status) || (e.year === 2026 && e.status === "announced")));
 
 /** Nommés, membres et intitulés désignés par des clés de résultat (n:, p:, c:, yes, no). */
 function resolveKeys(keys: readonly string[], c: Category, byId: Map<number, Nominee>) {
@@ -422,6 +422,8 @@ export async function adminSaveNominee(b: Record<string, unknown>, store: Awards
   if (!current && patch.position === undefined) patch.position = list.reduce((m, n) => Math.max(m, n.position + 1), 0);
   const saved = await store.saveNominee({ ...patch, ...(id ? { id } : {}), categoryId });
   await store.audit({ actor: "admin", action: id ? (patch.withdrawn && !current?.withdrawn ? "nominee.withdraw" : "nominee.update") : "nominee.create", target: String(saved.id), details: { category: categoryId } });
+
+
   return saved;
 }
 

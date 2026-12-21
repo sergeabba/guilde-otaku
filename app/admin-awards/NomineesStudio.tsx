@@ -34,6 +34,7 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
   const [selected, setSelected] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState("");
   const [queue, setQueue] = useState<Pending[]>([]);
+  const [batchMode, setBatchMode] = useState(false);
   const [workKind, setWorkKind] = useState<"ANIME"|"MANGA">(/manga/i.test(category.title) ? "MANGA" : "ANIME");
   const [workQuery, setWorkQuery] = useState("");
   const [works, setWorks] = useState<Work[]>([]);
@@ -53,14 +54,23 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
   const visible = members.filter(m => normalized(m.name).includes(normalized(query)));
   const available = Math.max(0, 40 - nominees.length);
   const enqueue = (items: Pending[]) => {
+    if (saving.current) return;
     const used = new Set([...existing, ...queue.map(nomineeKey)]);
     const next: Pending[] = [];
     for (const item of items) {
       const k = nomineeKey(item);
       if (item.title && !used.has(k) && queue.length + next.length < available) { used.add(k); next.push(item); }
     }
+    if (!next.length) {
+      setMessage("Déjà nommé, déjà sélectionné, ou limite atteinte.");
+      return;
+    }
     setQueue(old => [...old, ...next]);
-    setMessage(next.length ? next.length + " candidature(s) ajoutée(s) à la sélection." : "Déjà nommé, déjà sélectionné, ou limite atteinte.");
+    if (batchMode) {
+      setMessage(next.length + " candidature(s) à enregistrer.");
+    } else {
+      void save(next);
+    }
   };
   const toggle = (id: number) => {
     if (!collective) {
@@ -99,43 +109,144 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
     enqueue([empty(mode === "text" ? "custom" : workKind === "ANIME" ? "anime" : "manga", manualTitle, [], "", cover || null)]);
     setManualTitle(""); setManualCover("");
   };
-  const save = async () => {
-    if (saving.current || !queue.length) return;
-    saving.current = true; setBusy(true); setMessage("");
+  const save = async (items: Pending[] = queue) => {
+    if (saving.current || !items.length) return;
+    saving.current = true;
+    setBusy(true);
+    setMessage("Enregistrement dans Supabase…");
+
     const done = new Set<string>();
     const errors: string[] = [];
+
+    type AdminState = {
+      demo?: boolean;
+      edition?: { status: string };
+      categories?: Category[];
+      nominees?: Nominee[];
+    };
+
+    const endpoint = "/api/admin/awards?edition=" + category.editionId;
+
     try {
       const refreshed = await run(async () => {
-        // Relecture avant écriture : évite de réinsérer un nommé créé depuis un autre onglet.
-        const state = await api<{ edition?: { status: string }; categories?: Category[]; nominees?: Nominee[] }>("/api/admin/awards?edition=" + category.editionId);
-        const live = state.categories?.find(c => c.id === category.id);
-        if (!state.edition || !["draft","announced","nominations"].includes(state.edition.status) || !live || !["draft","hidden","announced","nominations"].includes(live.status) || live.config.honorary || live.config.candidate !== candidate) throw new Error("Catégorie modifiée ou verrouillée : actualise la page.");
-        const current = (state.nominees || []).filter(n => n.categoryId === category.id);
-        const keys = new Set(current.map(nomineeKey));
-        let count = current.length;
-        for (const item of queue) {
-          const key = nomineeKey(item);
-          if (keys.has(key)) { done.add(key); continue; }
-          if (count >= 40) { errors.push(item.title + " : limite de 40 nommés."); continue; }
-          try {
-            await adminOp("nominee.save", { categoryId: category.id, ...item, imageUrl: item.imageUrl || "", linkUrl: item.linkUrl || "" });
-            done.add(key); keys.add(key); count++;
-          } catch (e) { errors.push(item.title + " : " + (e instanceof Error ? e.message : "Erreur")); }
+        try {
+          const state = await api<AdminState>(endpoint);
+
+          if (state.demo) {
+            throw new Error("Mode démonstration : aucune écriture en production.");
+          }
+
+          const live = state.categories?.find(c => c.id === category.id);
+
+          if (
+            !state.edition ||
+            !["draft","announced","nominations"].includes(state.edition.status) ||
+            !live ||
+            !["draft","hidden","announced","nominations"].includes(live.status) ||
+            live.config.honorary ||
+            live.config.candidate !== candidate
+          ) {
+            throw new Error("Catégorie verrouillée ou modifiée. Actualise la page.");
+          }
+
+          const current = (state.nominees || []).filter(
+            n => n.categoryId === category.id
+          );
+
+          const keys = new Map(current.map(n => [nomineeKey(n), n]));
+          let count = current.length;
+
+          for (const item of items) {
+            const key = nomineeKey(item);
+            const previous = keys.get(key);
+
+            if (previous) {
+              if (previous.withdrawn) {
+                errors.push(item.title + " : candidature retirée.");
+              } else {
+                done.add(key);
+              }
+              continue;
+            }
+
+            if (count >= 40) {
+              errors.push(item.title + " : limite de 40 nommés.");
+              continue;
+            }
+
+            try {
+              const saved = await adminOp("nominee.save", {
+                categoryId: category.id,
+                ...item,
+                imageUrl: item.imageUrl || "",
+                linkUrl: item.linkUrl || ""
+              });
+              if (!saved) {
+                throw new Error("Aucune confirmation du serveur.");
+              }
+              count++;
+            } catch (e) {
+              errors.push(
+                item.title + " : " +
+                (e instanceof Error ? e.message : "Erreur serveur")
+              );
+            }
+          }
+
+          const check = await api<AdminState>(endpoint);
+          const confirmed = new Set(
+            (check.nominees || [])
+              .filter(n => n.categoryId === category.id && !n.withdrawn)
+              .map(nomineeKey)
+          );
+
+          for (const item of items) {
+            const key = nomineeKey(item);
+            if (confirmed.has(key)) done.add(key);
+            else errors.push(item.title + " : absent de la base après vérification.");
+          }
+        } catch (e) {
+          errors.push(e instanceof Error ? e.message : "Erreur serveur.");
+          throw e;
         }
       });
+
       setQueue(old => old.filter(n => !done.has(nomineeKey(n))));
-      setMessage((done.size ? done.size + " candidature(s) enregistrée(s) ou déjà présente(s). " : "") + (errors.length ? errors.join(" / ") : refreshed ? "Les votes et les statuts restent inchangés." : "Enregistrement interrompu. Actualise avant de réessayer."));
-    } finally { saving.current = false; setBusy(false); }
+
+      setMessage([
+        done.size ? done.size + " candidature(s) confirmée(s) en base." : "",
+        errors.join(" / "),
+        !refreshed ? "Actualise avant de réessayer." : "",
+        "Les votes ne sont pas ouverts par cette opération."
+      ].filter(Boolean).join(" "));
+
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Échec de l'enregistrement.");
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   };
   if (category.config.honorary || !["draft","hidden","announced","nominations"].includes(category.status) || ["free","yesno","choices","pair"].includes(category.kind)) return null;
   return (
     <section className="am-fieldset aa-bulk-studio">
       <h3>Studio des nominations</h3>
-      <p className="am-help">Sélectionne les candidats, puis enregistre le lot. Aucun statut ni vote ne change automatiquement.</p>
+      <p className="am-help">Les candidatures sont enregistrées immédiatement par défaut.</p>
+      <label className="am-field">
+        <span>
+          <input type="checkbox" checked={batchMode}
+            disabled={busy}
+            onChange={e => setBatchMode(e.target.checked)} />
+          {" "}Sélectionner plusieurs candidats avant enregistrement
+        </span>
+      </label>
+      <p className="am-help">
+        {nominees.filter(n => !n.withdrawn).length} candidature(s) enregistrée(s).
+      </p>
       <fieldset disabled={busy} className="aa-bulk-fields">
         {mode === "members" && <>
           <label className="am-field"><span>Rechercher dans l’annuaire</span><input className="am-input" value={query} onChange={e => setQuery(e.target.value)} placeholder="Nom d’un membre" /></label>
-          <p className="am-help">{collective ? selected.length + " membre(s) sur " + groupMax + " · compose une candidature collective à la fois" : "Appuie sur les portraits pour les ajouter au lot."}</p>
+          <p className="am-help">{collective ? selected.length + " membre(s) sur " + groupMax + " · compose une candidature collective à la fois" : (batchMode ? "Sélectionne les portraits, puis enregistre le lot." : "Clique sur un portrait pour enregistrer sa nomination.")}</p>
           <div className="aa-bulk-grid">
             {visible.map(m => {
               const nominated = existing.has(nomineeKey(empty("member",m.name,[m.id])));

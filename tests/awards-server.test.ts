@@ -131,13 +131,19 @@ describe("serveur des Awards", () => {
   let store: AwardsStore;
   beforeEach(() => { store = memoryStore(emptyMem()); });
 
-  it("ne montre ni nommés ni décompte avant les nominations", async () => {
+  it("affiche les nominations 2026 avant ouverture des votes", async () => {
     const { e, c } = await setup(store);
     await adminSaveCategory({ editionId: e.id, id: c.id, status: "announced" }, store);
     await adminSaveEdition({ id: e.id, status: "announced" }, store);
     const p = await publicAwards(null, store);
     expect(p.edition?.phase).toBe("soon");
-    expect(p.categories[0].nominees).toBeNull();
+    expect(p.categories[0].nominees).toHaveLength(3);
+
+    // Les autres éditions conservent leur règle de visibilité.
+    const editions = await store.editions();
+    await store.saveEdition({ id: editions[0].id, year: 2025 });
+    const previous = await publicAwards(null, store);
+    expect(previous.categories[0].nominees).toBeNull();
   });
 
   it("n'expose aucun décompte au public pendant le scrutin", async () => {

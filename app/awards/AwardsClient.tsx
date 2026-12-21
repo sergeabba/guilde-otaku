@@ -64,7 +64,7 @@ function catState(c: PublicCategory): { label: string; tone: "soon" | "noms" | "
   if (c.winner) return { label: "Lauréat révélé", tone: "won" };
   if (c.open) return { label: "Votes ouverts", tone: "open" };
   if (c.status === "closed") return { label: "Votes clôturés", tone: "closed" };
-  if (c.nominees) return { label: "Nominations annoncées", tone: "noms" };
+  if (c.nominees?.length) return { label: "Nominations annoncées", tone: "noms" };
   return { label: "Catégorie annoncée", tone: "soon" };
 }
 
