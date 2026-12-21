@@ -21,6 +21,7 @@ import { ApiError, adminOp, api, fromLocalInput, toLocalInput, type AdminState }
 import Voters from "./Voters";
 import OwnerPanel from "./OwnerPanel";
 import Assistant from "./Assistant";
+import NomineesStudio from "./NomineesStudio";
 import "./admin-awards.css";
 
 const CANDIDATE_LABEL: Record<CandidateType, string> = {
@@ -367,7 +368,10 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
           {d.status === "open" && issues.length > 0 && <small className="aa-issue">Ouverture impossible : {issues.join(" ")}</small>}
         </div>
 
-        {d.id ? <NomineesEditor categoryId={d.id} kind={d.kind} locked={locked} nominees={nominees} members={members} run={run} confirm={confirm} /> : <p className="am-help">Enregistre la catégorie pour ajouter ses nommés.</p>}
+        {d.id ? (current?.config.honorary ? <p className="am-help">Hommage annuel : aucun nommé.</p> : <>
+          {current && !dirty && ["draft", "announced", "nominations"].includes(e.status) && <NomineesStudio key={current.id} category={current} nominees={nominees} members={members} run={run} />}
+          <NomineesEditor categoryId={d.id} kind={d.kind} locked={locked} nominees={nominees} members={members} run={run} confirm={confirm} />
+        </>) : <p className="am-help">Enregistre la catégorie pour ajouter ses nommés.</p>}
       </div>
     </EditorSheet>
   );
