@@ -73,3 +73,162 @@
     font-size: 11px;
   }
 }
+
+
+/* GLOBAL_FACE_SWITCH_FINAL_V3 */
+
+.gk-global-face {
+  position: fixed;
+  z-index: 80;
+  top: auto;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  display: block;
+  padding: 7px;
+  max-width: calc(100vw - 36px);
+  border: 1px solid var(--gk-hanko, #b32d2d);
+  border-radius: 8px;
+  background: var(--gk-surface, #15141a);
+  color: var(--gk-text, #f4efe4);
+  box-shadow: 0 6px 22px rgba(0,0,0,.22);
+}
+
+.gk-face-desktop {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.gk-global-face-label {
+  padding-inline: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+
+.gk-face-mobile {
+  display: none;
+}
+
+.gk-global-face .gk-face-toggle {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.gk-global-face .gk-face-toggle button {
+  min-height: 44px;
+  padding: 6px 11px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gk-global-face .gk-face-toggle button[aria-pressed="true"] {
+  background: var(--gk-hanko, #b32d2d);
+  color: #fff;
+}
+
+.gk-global-face button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* TELEPHONE : laisser libres le dock musical
+   et la navigation inférieure. */
+
+@media (max-width: 760px),
+       (max-width: 950px) and (pointer: coarse) {
+
+  .gk-global-face {
+    top: 42%;
+    bottom: auto !important;
+    left: max(8px, env(safe-area-inset-left));
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    max-width: calc(100vw - 16px);
+  }
+
+  .gk-face-desktop {
+    display: none !important;
+  }
+
+  .gk-face-mobile {
+    display: block;
+    position: relative;
+  }
+
+  .gk-face-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 86px;
+    padding: 7px 10px;
+    gap: 3px;
+    border: 1px solid var(--gk-hanko, #b32d2d);
+    border-radius: 7px;
+    background: var(--gk-surface, #15141a);
+    color: var(--gk-text, #f4efe4);
+    box-shadow: 3px 4px 0 var(--gk-hanko, #b32d2d);
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  .gk-face-trigger small {
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .12em;
+  }
+
+  .gk-face-trigger strong {
+    font-size: 13px;
+  }
+
+  .gk-face-popup {
+    position: absolute;
+    left: calc(100% + 9px);
+    top: 0;
+    min-width: 88px;
+    padding: 5px;
+    border: 1px solid var(--gk-hanko, #b32d2d);
+    border-radius: 8px;
+    background: var(--gk-surface, #15141a);
+    box-shadow: 0 6px 20px rgba(0,0,0,.3);
+  }
+
+  .gk-face-popup .gk-face-toggle {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .gk-face-popup button {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-height: 420px) and (pointer: coarse) {
+  .gk-global-face {
+    top: 30%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-global-face,
+  .gk-global-face * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
