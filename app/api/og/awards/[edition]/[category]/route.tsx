@@ -5,6 +5,7 @@ import { awardsMembers } from "../../../../../../lib/awards/members";
 import { AWARDS_ORIGIN } from "../../../../../../lib/awards/share";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 // Limiter les images aux hébergeurs de médias autorisés.
@@ -129,27 +130,294 @@ export async function GET(
 
   const nominees = c.nominees ?? [];
 
+  // FULL_CATEGORY_POSTER_V6
+  const download = new URL(_request.url)
+    .searchParams.get("download") === "1";
+
+  const selected = download
+    ? nominees
+    : nominees.slice(0, 5);
+
   // Cinq candidatures représentées, quel que soit le nombre
   // de nominations dans la catégorie.
-  const cards = await Promise.all(
-    nominees.slice(0, 5).map(async nominee => {
-      const sources = nominee.imageUrl
-        ? [nominee.imageUrl]
-        : nominee.memberIds.slice(0, 2).map(id => {
-            const m = byId.get(id);
-            return m?.anime || m?.real || null;
-          });
+  const cards: {
+    title: string;
+    images: (string | null)[];
+  }[] = [];
 
-      const images = await Promise.all(
-        sources.map(source => imageData(source))
-      );
+  for (let offset = 0; offset < selected.length; offset += 8) {
+    const chunk = selected.slice(offset, offset + 8);
 
-      return {
-        title: nominee.title,
-        images
-      };
-    })
-  );
+    const ready = await Promise.all(
+      chunk.map(async nominee => {
+        const sources = nominee.imageUrl
+          ? [nominee.imageUrl]
+          : nominee.memberIds.slice(0, 2).map(id => {
+              const m = byId.get(id);
+              return m?.anime || m?.real || null;
+            });
+
+        const images = await Promise.all(
+          sources.map(source => imageData(source))
+        );
+
+        return {
+          title: nominee.title,
+          images
+        };
+      })
+    );
+
+    cards.push(...ready);
+  }
+
+  if (download) {
+    const columns = cards.length <= 2
+      ? 2
+      : cards.length <= 6
+        ? 3
+        : 4;
+
+    const rows = Array.from(
+      { length: Math.ceil(cards.length / columns) },
+      (_, index) => cards.slice(
+        index * columns,
+        index * columns + columns
+      )
+    );
+
+    const width = 1080;
+    const gap = 14;
+
+    const tileWidth = Math.floor(
+      (992 - (columns - 1) * gap) / columns
+    );
+
+    const imageHeight = columns === 2
+      ? 390
+      : columns === 3
+        ? 305
+        : 230;
+
+    const titleHeight = 82;
+    const tileHeight = imageHeight + titleHeight + 4;
+
+    const height = Math.max(
+      1350,
+      88 + 250 + rows.length * (tileHeight + gap) + 90
+    );
+
+    return new ImageResponse(
+      (
+        <div style={{
+          display: "flex",
+          flexDirection: "column",
+          width: "100%",
+          height: "100%",
+          padding: 36,
+          border: "8px solid #d4ae56",
+          background: "#111017",
+          color: "#f6f1e5"
+        }}>
+
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            height: 230,
+            gap: 14
+          }}>
+
+            <div style={{
+              display: "flex",
+              color: "#d4ae56",
+              fontSize: 25,
+              fontWeight: 800,
+              letterSpacing: 3
+            }}>
+              GUILDE OTAKU AWARDS {year}
+            </div>
+
+            <div style={{
+              display: "flex",
+              textAlign: "center",
+              fontSize: c.title.length > 40 ? 40 : 58,
+              fontWeight: 800,
+              color: "#f6f1e5",
+              textTransform: "uppercase"
+            }}>
+              {c.title}
+            </div>
+
+            <div style={{
+              display: "flex",
+              fontSize: 20,
+              color: "#d4ae56"
+            }}>
+              NOMINATIONS OFFICIELLES
+            </div>
+
+            <div style={{
+              display: "flex",
+              width: "100%",
+              height: 3,
+              background: "#d4ae56"
+            }} />
+
+          </div>
+
+          <div style={{
+            display: "flex",
+            flex: 1,
+            flexDirection: "column",
+            justifyContent: "center",
+            gap
+          }}>
+
+            {rows.length ? rows.map((row, rowIndex) => (
+              <div key={rowIndex} style={{
+                display: "flex",
+                justifyContent: "center",
+                gap
+              }}>
+
+                {row.map((card, index) => (
+                  <div key={index} style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    width: tileWidth,
+                    height: tileHeight,
+                    border: "2px solid #d4ae56",
+                    background: "#25212c"
+                  }}>
+
+                    <div style={{
+                      display: "flex",
+                      height: imageHeight,
+                      background: "#2e2737"
+                    }}>
+
+                      {card.images.some(Boolean) ? (
+                        card.images.map((image, i) => (
+                          image ? (
+                            <img
+                              key={i}
+                              src={image}
+                              width={Math.floor(
+                                (tileWidth - 4) /
+                                card.images.length
+                              )}
+                              height={imageHeight}
+                              style={{ objectFit: "cover" }}
+                            />
+                          ) : (
+                            <div key={i} style={{
+                              display: "flex",
+                              flex: 1,
+                              justifyContent: "center",
+                              alignItems: "center",
+                              fontSize: 30,
+                              color: "#d4ae56"
+                            }}>—</div>
+                          )
+                        ))
+                      ) : (
+                        <div style={{
+                          display: "flex",
+                          flex: 1,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: 76,
+                          fontWeight: 800,
+                          color: "#d4ae56"
+                        }}>
+                          {Array.from(card.title)
+                            .slice(0, 2)
+                            .join("")
+                            .toUpperCase()}
+                        </div>
+                      )}
+
+                    </div>
+
+                    <div style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      height: titleHeight,
+                      padding: 9,
+                      textAlign: "center",
+                      background: "#efe9d8",
+                      color: "#17141c",
+                      fontWeight: 800,
+                      fontSize: card.title.length > 45
+                        ? 16
+                        : card.title.length > 25
+                          ? 19
+                          : 23
+                    }}>
+                      {card.title}
+                    </div>
+
+                  </div>
+                ))}
+
+              </div>
+            )) : (
+              <div style={{
+                display: "flex",
+                justifyContent: "center",
+                fontSize: 36,
+                color: "#d4ae56"
+              }}>
+                Candidatures à venir
+              </div>
+            )}
+
+          </div>
+
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            height: 80,
+            gap: 10
+          }}>
+
+            <div style={{
+              display: "flex",
+              color: "#d4ae56",
+              fontSize: 24,
+              fontWeight: 800
+            }}>
+              {nominees.length} NOMMÉ(S)
+            </div>
+
+            <div style={{
+              display: "flex",
+              color: "#e7dcc2",
+              fontSize: 16,
+              letterSpacing: 2
+            }}>
+              GUILDE-OTAKU.VERCEL.APP
+            </div>
+
+          </div>
+        </div>
+      ),
+      {
+        width,
+        height,
+        headers: {
+          "Content-Disposition":
+            `attachment; filename="awards-${year}-${category}.png"`,
+          "Cache-Control": "no-store"
+        }
+      }
+    );
+  }
 
   const remaining = Math.max(0, nominees.length - cards.length);
 

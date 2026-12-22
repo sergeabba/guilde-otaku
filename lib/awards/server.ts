@@ -453,7 +453,13 @@ export async function adminSaveNomineesBulk(
       throw new AwardsError("Candidature invalide.");
     }
 
-    const patch = parseNominee(raw as Record<string, unknown>, known);
+    const payload = raw as Record<string, unknown>;
+
+    const patch = parseNominee({
+      ...payload,
+      imageUrl: payload.imageUrl ?? "",
+      linkUrl: payload.linkUrl ?? ""
+    }, known);
     const candidate = c.config.candidate;
 
     if (

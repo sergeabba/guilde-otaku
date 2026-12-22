@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Copy, MessageCircle } from "lucide-react";
-import { awardCategoryUrl } from "../../lib/awards/share";
+import { Copy, MessageCircle, Download } from "lucide-react";
+import { awardCategoryUrl, awardCategoryPath } from "../../lib/awards/share";
 
 export default function CategoryShare({
   edition,
@@ -18,6 +18,9 @@ export default function CategoryShare({
   const [copied, setCopied] = useState(false);
 
   const url = awardCategoryUrl(edition, category);
+
+  const posterUrl = awardCategoryPath(edition, category)
+    .replace(/^\/awards/, "/api/og/awards") + "?download=1";
 
   const text =
     `${title} — Guilde Otaku Awards\nDécouvrez les nominations :\n${url}`;
@@ -59,6 +62,17 @@ export default function CategoryShare({
       >
         <MessageCircle size={16} />
         {!compact && <span>WhatsApp</span>}
+      </a>
+
+      <a
+        className={className}
+        href={posterUrl}
+        download
+        title="Télécharger l'affiche complète"
+        aria-label="Télécharger l'affiche complète"
+      >
+        <Download size={16} />
+        {!compact && <span>Affiche complète (PNG)</span>}
       </a>
     </div>
   );

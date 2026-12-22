@@ -36,7 +36,18 @@ export async function POST(req: NextRequest) {
     const b = await body(req);
     const op = OPS[b.op as keyof typeof OPS];
     if (!op) return fail("Opération inconnue.");
-    const result = await op(b);
+    const result = await op(b).catch(error => {
+      if (b.op === "nominee.bulk") {
+        console.error(
+          "[Awards] Erreur de nomination groupée",
+          error instanceof Error
+            ? error.message
+            : "Erreur inconnue"
+        );
+      }
+
+      throw error;
+    });
     try { revalidatePath("/awards"); } catch { /* sans effet hors requête */ }
     return json({ ok: true, result: result ?? null });
   } catch (e) { return failFrom(e); }
