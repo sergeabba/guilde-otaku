@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Member } from "../../data/members";
 import type { Category, Nominee, NomineeKind } from "../../lib/awards/types";
 import { api, adminOp } from "./api";
@@ -29,48 +29,229 @@ function parseWorks(raw: unknown): Work[] {
   });
 }
 
+
+// AUTO_NOMINATION_QUEUE_V3
+
+type QueueState = {
+  pending: Pending[];
+  confirmed: Nominee[];
+  busy: boolean;
+  error: string;
+};
+
+const EMPTY_QUEUE: QueueState = {
+  pending: [],
+  confirmed: [],
+  busy: false,
+  error: ""
+};
+
+type Job = {
+  state: QueueState;
+  listeners: Set<() => void>;
+  timer?: ReturnType<typeof setTimeout>;
+  refresh?: () => Promise<boolean>;
+};
+
+const jobs = new Map<number, Job>();
+
+function getJob(id: number): Job {
+  let job = jobs.get(id);
+  if (!job) {
+    job = {
+      state: EMPTY_QUEUE,
+      listeners: new Set()
+    };
+    jobs.set(id, job);
+  }
+  return job;
+}
+
+function protectPending(event: BeforeUnloadEvent) {
+  if ([...jobs.values()].some(j => j.state.pending.length)) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+}
+
+function updateJob(job: Job, patch: Partial<QueueState>) {
+  job.state = { ...job.state, ...patch };
+  job.listeners.forEach(notify => notify());
+
+  if (typeof window !== "undefined") {
+    window.removeEventListener("beforeunload", protectPending);
+    if ([...jobs.values()].some(j => j.state.pending.length)) {
+      window.addEventListener("beforeunload", protectPending);
+    }
+  }
+}
+
+function scheduleJob(id: number) {
+  const job = getJob(id);
+
+  if (
+    job.timer ||
+    job.state.busy ||
+    job.state.error ||
+    !job.state.pending.length
+  ) return;
+
+  job.timer = setTimeout(() => {
+    job.timer = undefined;
+    void flushJob(id);
+  }, 350);
+}
+
+async function flushJob(id: number) {
+  const job = getJob(id);
+
+  if (
+    job.state.busy ||
+    job.state.error ||
+    !job.state.pending.length
+  ) return;
+
+  const batch = job.state.pending.slice(0, 40);
+
+  updateJob(job, { busy: true, error: "" });
+
+  try {
+    const result = await adminOp<{
+      nominees: Nominee[];
+      added: number;
+      existing: number;
+    }>("nominee.bulk", {
+      categoryId: id,
+      items: batch
+    });
+
+    const keys = new Set(result.nominees.map(nomineeKey));
+    const confirmed = new Map(
+      job.state.confirmed.map(n => [nomineeKey(n), n])
+    );
+
+    for (const n of result.nominees) {
+      confirmed.set(nomineeKey(n), n);
+    }
+
+    const incomplete = batch.some(n => !keys.has(nomineeKey(n)));
+
+    updateJob(job, {
+      pending: job.state.pending.filter(
+        n => !keys.has(nomineeKey(n))
+      ),
+      confirmed: [...confirmed.values()],
+      error: incomplete
+        ? "Certaines candidatures restent à confirmer."
+        : ""
+    });
+
+  } catch (e) {
+    updateJob(job, {
+      error: e instanceof Error
+        ? e.message
+        : "Erreur de connexion."
+    });
+  } finally {
+    updateJob(job, { busy: false });
+
+    if (job.state.pending.length && !job.state.error) {
+      scheduleJob(id);
+    } else if (job.refresh) {
+      void job.refresh().catch(() => {});
+    }
+  }
+}
+
+function useQueue(id: number) {
+  const job = getJob(id);
+
+  return useSyncExternalStore(
+    listener => {
+      job.listeners.add(listener);
+      return () => { job.listeners.delete(listener); };
+    },
+    () => job.state,
+    () => EMPTY_QUEUE
+  );
+}
+
 export default function NomineesStudio({ category, nominees, members, run }: Props) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState("");
-  const [queue, setQueue] = useState<Pending[]>([]);
-  const [batchMode, setBatchMode] = useState(true);
+  const queueState = useQueue(category.id);
+  const queue = queueState.pending;
+  const busy = queueState.busy;
+
+  useEffect(() => {
+    const job = getJob(category.id);
+    const actual = new Set(nominees.map(nomineeKey));
+    const remaining = job.state.confirmed.filter(
+      n => !actual.has(nomineeKey(n))
+    );
+
+    if (remaining.length !== job.state.confirmed.length) {
+      updateJob(job, { confirmed: remaining });
+    }
+  }, [category.id, nominees]);
   const [workKind, setWorkKind] = useState<"ANIME"|"MANGA">(/manga/i.test(category.title) ? "MANGA" : "ANIME");
   const [workQuery, setWorkQuery] = useState("");
   const [works, setWorks] = useState<Work[]>([]);
   const [searching, setSearching] = useState(false);
   const [manualTitle, setManualTitle] = useState("");
   const [manualCover, setManualCover] = useState("");
-  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const saving = useRef(false);
   const candidate = category.config.candidate;
   const collective = candidate === "duo" || candidate === "couple" || candidate === "groupe";
   const mode = candidate === "oeuvre" ? "works" : candidate === "expression" ? "text" : "members";
   const groupMin = candidate === "groupe" ? category.config.groupMin : 2;
   const groupMax = candidate === "groupe" ? Math.min(12, category.config.groupMax) : 2;
-  const existing = useMemo(() => new Set(nominees.map(nomineeKey)), [nominees]);
+  const existing = useMemo(() => new Set([
+      ...nominees.map(nomineeKey),
+      ...queueState.confirmed.map(nomineeKey)
+    ]), [nominees, queueState.confirmed]);
   const memberById = useMemo(() => new Map(members.map(m => [m.id,m])), [members]);
   const visible = members.filter(m => normalized(m.name).includes(normalized(query)));
-  const available = Math.max(0, 40 - nominees.length);
+  const available = Math.max(0, 40 - existing.size);
   const enqueue = (items: Pending[]) => {
-    if (saving.current) return;
-    const used = new Set([...existing, ...queue.map(nomineeKey)]);
+    const job = getJob(category.id);
+
+    job.refresh = () => run(async () => {});
+
+    const saved = new Set([
+      ...nominees.map(nomineeKey),
+      ...job.state.confirmed.map(nomineeKey)
+    ]);
+
+    const used = new Set([
+      ...saved,
+      ...job.state.pending.map(nomineeKey)
+    ]);
+
     const next: Pending[] = [];
+
     for (const item of items) {
       const k = nomineeKey(item);
-      if (item.title && !used.has(k) && queue.length + next.length < available) { used.add(k); next.push(item); }
+
+      if (
+        item.title &&
+        !used.has(k) &&
+        saved.size + job.state.pending.length + next.length < 40
+      ) {
+        used.add(k);
+        next.push(item);
+      }
     }
-    if (!next.length) {
-      setMessage("Déjà nommé, déjà sélectionné, ou limite atteinte.");
-      return;
-    }
-    setQueue(old => [...old, ...next]);
-    if (batchMode) {
-      setMessage(next.length + " candidature(s) à enregistrer.");
-    } else {
-      void save(next);
-    }
+
+    if (!next.length) return;
+
+    updateJob(job, {
+      pending: [...job.state.pending, ...next]
+    });
+
+    setMessage("");
+    scheduleJob(category.id);
   };
   const toggle = (id: number) => {
     if (!collective) {
@@ -79,7 +260,7 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
       const item = empty("member", m.name, [id], m.rank);
       const key = nomineeKey(item);
       if (existing.has(key)) return;
-      if (queue.some(n => nomineeKey(n) === key)) setQueue(old => old.filter(n => nomineeKey(n) !== key));
+      if (queue.some(n => nomineeKey(n) === key)) return;
       else enqueue([item]);
       return;
     }
@@ -109,79 +290,39 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
     enqueue([empty(mode === "text" ? "custom" : workKind === "ANIME" ? "anime" : "manga", manualTitle, [], "", cover || null)]);
     setManualTitle(""); setManualCover("");
   };
-  const save = async (items: Pending[] = queue) => {
-    if (saving.current || !items.length) return;
-
-    saving.current = true;
-    setBusy(true);
-    setMessage("Enregistrement du lot…");
-
-    let error = "";
-    const done = new Set<string>();
-
-    try {
-      const ok = await run(async () => {
-        try {
-          const result = await adminOp<{
-            nominees: Nominee[];
-            added: number;
-            existing: number;
-          }>("nominee.bulk", {
-            categoryId: category.id,
-            items
-          });
-
-          for (const nominee of result.nominees) {
-            done.add(nomineeKey(nominee));
-          }
-
-          setMessage(
-            result.added + " candidature(s) enregistrée(s). " +
-            result.existing + " déjà présente(s)."
-          );
-        } catch (e) {
-          error = e instanceof Error ? e.message : "Erreur serveur.";
-          throw e;
-        }
-      });
-
-      setQueue(old => old.filter(n => !done.has(nomineeKey(n))));
-
-      if (!ok) {
-        setMessage(error || "Enregistrement interrompu. Réessaie.");
-      }
-    } finally {
-      saving.current = false;
-      setBusy(false);
-    }
-  };
   if (category.config.honorary || !["draft","hidden","announced","nominations"].includes(category.status) || ["free","yesno","choices","pair"].includes(category.kind)) return null;
   return (
     <section className="am-fieldset aa-bulk-studio">
-      <h3>Studio des nominations</h3>
-      <p className="am-help">Sélectionne rapidement tous les candidats, puis enregistre-les en une seule fois.</p>
-      <label className="am-field">
-        <span>
-          <input type="checkbox" checked={batchMode}
-            disabled={busy}
-            onChange={e => setBatchMode(e.target.checked)} />
-          {" "}Sélection rapide en masse (recommandée)
-        </span>
-      </label>
+      <div className="aa-fast-header">
+        <h3>Studio des nominations</h3>
+        <span className="aa-auto-badge">Sauvegarde automatique</span>
+      </div>
+
+      <div className="aa-fast-stats" role="status">
+        <div><strong>{existing.size}</strong><span>Enregistrés</span></div>
+        <div><strong>{queue.length}</strong><span>En attente</span></div>
+        <div><strong>40</strong><span>Maximum</span></div>
+      </div>
+
       <p className="am-help">
-        {nominees.filter(n => !n.withdrawn).length} candidature(s) enregistrée(s).
+        {busy
+          ? "Enregistrement en cours. Continue ta sélection."
+          : queue.length
+            ? "Candidatures en attente."
+            : "Clique sur les candidats pour les ajouter automatiquement."}
       </p>
-      <fieldset disabled={busy} className="aa-bulk-fields">
+
+      <fieldset className="aa-bulk-fields">
         {mode === "members" && <>
           <label className="am-field"><span>Rechercher dans l’annuaire</span><input className="am-input" value={query} onChange={e => setQuery(e.target.value)} placeholder="Nom d’un membre" /></label>
-          <p className="am-help">{collective ? selected.length + " membre(s) sur " + groupMax + " · compose une candidature collective à la fois" : (batchMode ? "Sélectionne les portraits, puis enregistre le lot." : "Clique sur un portrait pour enregistrer sa nomination.")}</p>
+          <p className="am-help">{collective ? selected.length + " membre(s) sur " + groupMax + " · compose une candidature collective à la fois" : "Clique librement sur les portraits."}</p>
           <div className="aa-bulk-grid">
             {visible.map(m => {
               const nominated = existing.has(nomineeKey(empty("member",m.name,[m.id])));
               const active = collective ? selected.includes(m.id) : queue.some(n => n.kind === "member" && n.memberIds[0] === m.id);
-              return <button key={m.id} type="button" className="aa-bulk-tile" aria-pressed={active} disabled={!collective && nominated} onClick={() => toggle(m.id)}>
+              return <button key={m.id} type="button" className="aa-bulk-tile" aria-pressed={active} disabled={!collective && (nominated || active)} data-saved={!collective && nominated} onClick={() => toggle(m.id)}>
                 {m.animeChar || m.photo ? <img src={m.animeChar || m.photo} alt="" loading="lazy" /> : <div className="aa-bulk-empty">{m.name.slice(0,1)}</div>}
-                <b>{m.name}</b><small>{!collective && nominated ? "Déjà nommé" : active ? "Sélectionné" : m.rank}</small>
+                <b>{m.name}</b><small>{!collective && nominated ? "✓ Enregistré" : active ? (collective ? "Sélectionné" : "En attente…") : m.rank}</small>
               </button>;
             })}
           </div>
@@ -212,9 +353,33 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
           {mode==="works" && <input className="am-input" aria-label="Adresse de la couverture" value={manualCover} onChange={e=>setManualCover(e.target.value)} placeholder="https://… (image facultative)" />}
           <button type="button" className="am-btn" onClick={addManual} disabled={!manualTitle.trim()}>Ajouter</button>
         </div>}
-        <h4>Sélection à enregistrer ({queue.length}/{available})</h4>
-        {queue.length ? <ul className="aa-bulk-queue">{queue.map(n=><li key={nomineeKey(n)}><span>{n.title}</span><button type="button" className="am-btn" aria-label={"Retirer "+n.title} onClick={()=>setQueue(old=>old.filter(x=>nomineeKey(x)!==nomineeKey(n)))}>Retirer</button></li>)}</ul> : <p className="am-help">Sélection vide.</p>}
-        <button type="button" className="am-btn am-btn--gold" disabled={!queue.length || busy} onClick={()=>void save()}>{busy?"Enregistrement…":"Enregistrer les "+queue.length+" candidatures"}</button>
+        {queueState.error && (
+          <div role="alert" className="aa-save-error">
+            <p>{queueState.error}</p>
+            <button type="button" className="am-btn" onClick={() => {
+              const job = getJob(category.id);
+              updateJob(job, { error: "" });
+              scheduleJob(category.id);
+            }}>Réessayer</button>
+
+            <ul className="aa-bulk-queue">
+              {queue.map(n => (
+                <li key={nomineeKey(n)}>
+                  <span>{n.title}</span>
+                  <button type="button" className="am-btn" onClick={() => {
+                    const job = getJob(category.id);
+                    if (job.state.busy) return;
+                    updateJob(job, {
+                      pending: job.state.pending.filter(
+                        item => nomineeKey(item) !== nomineeKey(n)
+                      )
+                    });
+                  }}>Retirer</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </fieldset>
       {message && <p role="status" className="am-help">{message}</p>}
     </section>

@@ -284,8 +284,22 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
   };
   return (
     <EditorSheet kicker="Catégorie" title={d.title || "Nouvelle catégorie"} dirty={dirty} onClose={() => setD(null)} confirm={confirm}
-      footer={<><button className="am-btn" onClick={() => setD(null)}>Fermer</button><button className="am-btn am-btn--gold" disabled={!d.title.trim()} onClick={() => void save()}><Save size={16} aria-hidden="true" /> Enregistrer</button></>}>
+      footer={<><button className="am-btn" onClick={() => setD(null)}>Fermer</button><button className="am-btn am-btn--gold" disabled={!d.title.trim()} onClick={() => void save()}><Save size={16} aria-hidden="true" /> Enregistrer les réglages</button></>}>
       <div className="aa-sheet">
+        {current &&
+          !current.config.honorary &&
+          d.kind === current.kind &&
+          JSON.stringify(d.config) === JSON.stringify(current.config) &&
+          ["draft", "announced", "nominations"].includes(e.status) &&
+          <NomineesStudio
+            key={current.id}
+            category={current}
+            nominees={nominees}
+            members={members}
+            run={run}
+          />
+        }
+
         {locked && <div className="am-alert am-alert--info">Le scrutin de cette catégorie a commencé : son type et ses règles sont verrouillés. Les textes restent modifiables et un nommé peut être retiré (ses voix sont alors écartées du décompte, sans être effacées).</div>}
         <label className="am-field"><span>Titre <b>*</b></span><input className="am-input" value={d.title} maxLength={80} onChange={(ev) => set({ title: ev.target.value, ...(d.id ? {} : { slug: slugify(ev.target.value) }) })} /></label>
         <label className="am-field"><span>Question posée aux votants</span><input className="am-input" value={d.question} maxLength={200} onChange={(ev) => set({ question: ev.target.value })} placeholder="Ex. : Qui a le plus marqué la Guilde cette année ?" /></label>
@@ -369,7 +383,6 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
         </div>
 
         {d.id ? (current?.config.honorary ? <p className="am-help">Hommage annuel : aucun nommé.</p> : <>
-          {current && !dirty && ["draft", "announced", "nominations"].includes(e.status) && <NomineesStudio key={current.id} category={current} nominees={nominees} members={members} run={run} />}
           <NomineesEditor categoryId={d.id} kind={d.kind} locked={locked} nominees={nominees} members={members} run={run} confirm={confirm} />
         </>) : <p className="am-help">Enregistre la catégorie pour ajouter ses nommés.</p>}
       </div>
