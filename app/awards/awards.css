@@ -874,3 +874,31 @@
   .aw-fam-head > .aw-fam-emb { width: 44px; height: 44px; }
   .aw-fam-emb .aw-emblem { width: 30px; height: 30px; }
 }
+
+/* Partage individuel des catégories */
+.aw-category-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.aw-category-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 1px solid #d4ae56;
+  background: transparent;
+  color: #d4ae56;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.aw-category-share-btn:hover {
+  background: #d4ae5620;
+}

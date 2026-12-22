@@ -364,3 +364,10 @@ li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
     font-size: 20px;
   }
 }
+
+.aw-category-share {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}

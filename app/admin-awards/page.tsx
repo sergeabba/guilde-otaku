@@ -4,6 +4,8 @@
 // votants. Il ne voit JAMAIS de décompte : les résultats sont dans l'onglet du propriétaire,
 // qui exige en plus une phrase secrète distincte (vérifiée par le serveur).
 import { VisualField } from "../admin-ui/VisualField";
+import CategoryShare from "../awards/CategoryShare";
+import { awardCategoryPath } from "../../lib/awards/share";
 import { HallPanel } from "./HallPanel";
 import { ArchivePanel } from "./ArchivePanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -258,7 +260,17 @@ function Categories({ e, state, members, run, confirm }: { e: Edition; state: Ad
                 </label>
                 <button className="am-btn" onClick={() => open(c)}><Pencil size={16} aria-hidden="true" /> Modifier</button>
                 <button className="am-btn" onClick={() => void run(() => adminOp("category.duplicate", { editionId: e.id, id: c.id }), "Catégorie dupliquée (brouillon).")}><Copy size={16} aria-hidden="true" /> Dupliquer</button>
-                <a className="am-btn" href={`/awards#cat-${c.slug}`} target="_blank" rel="noreferrer" aria-label="Aperçu public"><ExternalLink size={16} aria-hidden="true" /></a>
+                <a className="am-btn" href={awardCategoryPath(e.slug, c.slug)} target="_blank" rel="noreferrer" aria-label="Aperçu public"><ExternalLink size={16} aria-hidden="true" /></a>
+                {e.status !== "draft" &&
+                  c.status !== "draft" &&
+                  c.status !== "hidden" && (
+                    <CategoryShare
+                      edition={e.slug}
+                      category={c.slug}
+                      title={c.title}
+                      compact
+                    />
+                  )}
                 <button className="am-btn" aria-label={`Supprimer ${c.title}`} onClick={async () => { if (await confirm({ title: `Supprimer « ${c.title} » ?`, body: "La catégorie et ses nommés sont supprimés. Impossible une fois le vote ouvert.", confirmLabel: "Supprimer", danger: true })) void run(() => adminOp("category.delete", { editionId: e.id, id: c.id }), "Catégorie supprimée."); }}><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </li>

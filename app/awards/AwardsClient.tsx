@@ -1,4 +1,5 @@
 "use client";
+import CategoryShare from "./CategoryShare";
 /* eslint-disable @next/next/no-img-element */
 // Guilde Otaku Awards : page publique dans la DA du site (encre, traits francs, ombres dures),
 // avec l'identité de l'édition (sceau, logotype, couleur). Étapes séparées : catégories annoncées,
@@ -377,16 +378,30 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
     }
 
     // Retirer uniquement le fragment associé aux catégories.
-    if (/^#cat-[a-z0-9-]+$/.test(window.location.hash)) {
+    const url = new URL(window.location.href);
+    let changed = false;
+
+    if (/^#cat-[a-z0-9-]+$/.test(url.hash)) {
+      url.hash = "";
+      changed = true;
+    }
+
+    if (/^\/awards\/[^/]+\/[^/]+\/?$/.test(url.pathname)) {
+      url.pathname = "/awards";
+      if (ed) url.searchParams.set("edition", ed);
+      changed = true;
+    }
+
+    if (changed) {
       window.history.replaceState(
         window.history.state,
         "",
-        window.location.pathname + window.location.search
+        url.pathname + url.search + url.hash
       );
     }
 
     onClose();
-  }, [onClose]);
+  }, [onClose, ed]);
 
   const close = useCallback(() => {
     const d = ref.current;
@@ -434,7 +449,15 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
   useEffect(() => {
     const fromHash = () => {
       const match = /^#cat-([a-z0-9-]+)$/.exec(window.location.hash);
-      if (match) slugHandler.current(match[1]);
+      if (match) {
+        slugHandler.current(match[1]);
+        return;
+      }
+
+      const direct = /^\/awards\/[^/]+\/([a-z0-9-]+)\/?$/
+        .exec(window.location.pathname);
+
+      if (direct) slugHandler.current(direct[1]);
     };
 
     fromHash();
@@ -473,6 +496,13 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
             </div>
             <button type="button" className="aw-icon-btn aw-dialog-x" onClick={close} aria-label="Fermer">×</button>
           </header>
+          {ed && (
+            <CategoryShare
+              edition={ed}
+              category={c.slug}
+              title={c.title}
+            />
+          )}
           {c.description && <p className="aw-dialog-desc">{c.description}</p>}
           {c.question && <p className="aw-q-text">{c.question}</p>}
           {c.mediaUrl && /\.(mp4|webm)(\?|$)/i.test(c.mediaUrl) ? <video className="aw-cat-media" src={c.mediaUrl} controls preload="none" playsInline /> : c.mediaUrl ? <img className="aw-cat-media" src={c.mediaUrl} alt="" loading="lazy" /> : null}
