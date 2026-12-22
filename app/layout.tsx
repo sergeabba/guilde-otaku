@@ -13,6 +13,7 @@ import "./styles/face.css";
 import BirthdayBanner from "./components/BirthdayBanner";
 import Footer from "./components/Footer";
 import BackToTop from "./components/BackToTop";
+import GlobalFaceToggle from "./components/GlobalFaceToggle";
 import MotionDirector from "./components/MotionDirector";
 import RouteTransitions from "./components/RouteTransitions";
 import MotionSettings from "./components/MotionSettings";
@@ -108,6 +109,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </SplashWrapper>
           <CommandPalette />
           <BackToTop />
+          <GlobalFaceToggle />
           <MotionDirector />
           <RouteTransitions />
           <Ambiance />
