@@ -367,26 +367,90 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
   onClose: () => void; onSlug: (slug: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeTimer = useRef<number | null>(null);
+  const slugHandler = useRef(onSlug);
+
+  const finishClose = useCallback(() => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+
+    // Retirer uniquement le fragment associé aux catégories.
+    if (/^#cat-[a-z0-9-]+$/.test(window.location.hash)) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search
+      );
+    }
+
+    onClose();
+  }, [onClose]);
+
   const close = useCallback(() => {
     const d = ref.current;
-    if (!d?.open) { onClose(); return; }
+
+    if (!d?.open) {
+      finishClose();
+      return;
+    }
+
+    // Empêcher plusieurs animations de fermeture simultanées.
+    if (closeTimer.current !== null) return;
+
     d.dataset.closing = "";
-    const done = () => { delete d.dataset.closing; d.close(); };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) done(); else window.setTimeout(done, 180);
-  }, [onClose]);
+
+    const done = () => {
+      closeTimer.current = null;
+      delete d.dataset.closing;
+
+      if (d.open) d.close();
+      else finishClose();
+    };
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      done();
+    } else {
+      closeTimer.current = window.setTimeout(done, 180);
+    }
+  }, [finishClose]);
+
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
+
     if (c && !d.open) d.showModal();
     if (!c && d.open) d.close();
   }, [c]);
-  // Lien direct vers une catégorie (#cat-...), par exemple depuis l'aperçu de l'admin.
+
+  // Conserver le callback actuel sans relancer la lecture du hash.
   useEffect(() => {
-    const fromHash = () => { const m = /^#cat-([a-z0-9-]+)$/.exec(location.hash); if (m) onSlug(m[1]); };
-    fromHash();
-    window.addEventListener("hashchange", fromHash);
-    return () => window.removeEventListener("hashchange", fromHash);
+    slugHandler.current = onSlug;
   }, [onSlug]);
+
+  // Ouvrir un lien direct une fois, puis seulement lors
+  // d'un véritable changement du fragment dans l'URL.
+  useEffect(() => {
+    const fromHash = () => {
+      const match = /^#cat-([a-z0-9-]+)$/.exec(window.location.hash);
+      if (match) slugHandler.current(match[1]);
+    };
+
+    fromHash();
+
+    window.addEventListener("hashchange", fromHash);
+
+    return () => {
+      window.removeEventListener("hashchange", fromHash);
+
+      if (closeTimer.current !== null) {
+        window.clearTimeout(closeTimer.current);
+        closeTimer.current = null;
+      }
+    };
+  }, []);
+
   const st = c ? catState(c) : null;
   const lineage = c ? lineageOf(c.title, hall, year ?? undefined) : [];
   return (
@@ -394,7 +458,7 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
       ref={ref}
       className="aw-dialog"
       aria-labelledby="aw-dialog-t"
-      onClose={onClose}
+      onClose={finishClose}
       onCancel={(ev) => { ev.preventDefault(); close(); }}
       onClick={(ev) => { if (ev.target === ev.currentTarget) close(); }}
     >
