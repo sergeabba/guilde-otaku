@@ -4,7 +4,7 @@ import { requireAdmin } from "../../../../lib/auth";
 import { body, fail, failFrom, json } from "../../../../lib/awards/http";
 import {
   adminAddVoters, adminDeleteCategory, adminDeleteNominee, adminDuplicateCategory, adminRenewVoter, adminReorder,
-  adminRevokeVoter, adminSaveCategory, adminSaveEdition, adminSaveNominee, adminState,
+  adminRevokeVoter, adminSaveCategory, adminSaveEdition, adminSaveNominee, adminSaveNomineesBulk, adminState,
 } from "../../../../lib/awards/server";
 
 // Studio des Awards (admin). Aucune route ici ne renvoie de décompte ni de lauréat non publié.
@@ -23,6 +23,7 @@ const OPS = {
   "category.reorder": adminReorder,
   "category.delete": adminDeleteCategory,
   "nominee.save": adminSaveNominee,
+  "nominee.bulk": adminSaveNomineesBulk,
   "nominee.delete": adminDeleteNominee,
   "voters.add": adminAddVoters,
   "voter.revoke": adminRevokeVoter,

@@ -397,6 +397,146 @@ async function categoryOf(store: AwardsStore, categoryId: number) {
   throw new AwardsError("Catégorie inconnue.", 404);
 }
 
+
+export async function adminSaveNomineesBulk(
+  b: Record<string, unknown>,
+  store: AwardsStore = awardsStore()
+) {
+  const categoryId = intId(b.categoryId, "Catégorie");
+  const { c } = await categoryOf(store, categoryId);
+
+  const edition = (await store.editions()).find(
+    item => item.id === c.editionId
+  );
+
+  if (
+    !edition ||
+    !["draft", "announced", "nominations"].includes(edition.status) ||
+    !["draft", "hidden", "announced", "nominations"].includes(c.status)
+  ) {
+    throw new AwardsError("Cette catégorie est verrouillée.", 409);
+  }
+
+  if (c.config.honorary) {
+    throw new AwardsError("Distinction honorifique : aucun nommé.", 409);
+  }
+
+  if (!Array.isArray(b.items) || !b.items.length || b.items.length > 40) {
+    throw new AwardsError("Sélection de 1 à 40 candidatures attendue.");
+  }
+
+  const [known, current] = await Promise.all([
+    knownMemberIds(store),
+    store.nominees([categoryId])
+  ]);
+
+  const key = (n: Pick<Nominee, "kind" | "memberIds" | "title">) =>
+    n.kind + ":" + (
+      n.memberIds.length
+        ? [...n.memberIds].sort((a, b) => a - b).join(",")
+        : n.title.normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase().trim()
+    );
+
+  const existing = new Map(current.map(n => [key(n), n]));
+  const seen = new Set<string>();
+  const confirmed: Nominee[] = [];
+  const rows: (Partial<Nominee> & { categoryId: number })[] = [];
+
+  let position = current.reduce(
+    (max, n) => Math.max(max, n.position + 1), 0
+  );
+
+  for (const raw of b.items) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new AwardsError("Candidature invalide.");
+    }
+
+    const patch = parseNominee(raw as Record<string, unknown>, known);
+    const candidate = c.config.candidate;
+
+    if (
+      (candidate === "duo" || candidate === "couple") &&
+      patch.kind !== "duo"
+    ) {
+      throw new AwardsError("Cette catégorie attend deux membres.");
+    }
+
+    if (
+      candidate === "groupe" &&
+      (patch.kind === "group" || patch.kind === "team")
+    ) {
+      const size = patch.memberIds?.length ?? 0;
+      if (size < c.config.groupMin || size > c.config.groupMax) {
+        throw new AwardsError("Taille du groupe invalide.");
+      }
+    }
+
+    const item = {
+      categoryId,
+      kind: patch.kind!,
+      memberIds: patch.memberIds ?? [],
+      title: patch.title!,
+      subtitle: patch.subtitle ?? "",
+      description: patch.description ?? "",
+      imageUrl: patch.imageUrl ?? null,
+      linkUrl: patch.linkUrl ?? null,
+      withdrawn: false,
+      position: position++
+    };
+
+    const k = key(item);
+
+    if (seen.has(k)) continue;
+    seen.add(k);
+
+    const previous = existing.get(k);
+
+    if (previous) {
+      if (previous.withdrawn) {
+        throw new AwardsError("Candidature retirée : " + item.title);
+      }
+      confirmed.push(previous);
+      continue;
+    }
+
+    rows.push(item);
+  }
+
+  if (current.length + rows.length > 40) {
+    throw new AwardsError("40 nommés maximum par catégorie.");
+  }
+
+  if (!store.saveNominees) {
+    throw new AwardsError("Enregistrement groupé indisponible.");
+  }
+
+  const saved = await store.saveNominees(rows);
+
+  if (saved.length !== rows.length) {
+    throw new AwardsError("Enregistrement incomplet. Actualise avant de réessayer.");
+  }
+
+  if (saved.length) {
+    await store.audit({
+      actor: "admin",
+      action: "nominee.bulk_create",
+      target: String(categoryId),
+      details: {
+        count: saved.length,
+        nomineeIds: saved.map(n => n.id)
+      }
+    });
+  }
+
+  return {
+    nominees: [...confirmed, ...saved],
+    added: saved.length,
+    existing: confirmed.length
+  };
+}
+
 export async function adminSaveNominee(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
   const categoryId = intId(b.categoryId, "Catégorie");
   const { c } = await categoryOf(store, categoryId);

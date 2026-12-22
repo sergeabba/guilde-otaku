@@ -34,7 +34,7 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
   const [selected, setSelected] = useState<number[]>([]);
   const [groupTitle, setGroupTitle] = useState("");
   const [queue, setQueue] = useState<Pending[]>([]);
-  const [batchMode, setBatchMode] = useState(false);
+  const [batchMode, setBatchMode] = useState(true);
   const [workKind, setWorkKind] = useState<"ANIME"|"MANGA">(/manga/i.test(category.title) ? "MANGA" : "ANIME");
   const [workQuery, setWorkQuery] = useState("");
   const [works, setWorks] = useState<Work[]>([]);
@@ -111,117 +111,45 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
   };
   const save = async (items: Pending[] = queue) => {
     if (saving.current || !items.length) return;
+
     saving.current = true;
     setBusy(true);
-    setMessage("Enregistrement dans Supabase…");
+    setMessage("Enregistrement du lot…");
 
+    let error = "";
     const done = new Set<string>();
-    const errors: string[] = [];
-
-    type AdminState = {
-      demo?: boolean;
-      edition?: { status: string };
-      categories?: Category[];
-      nominees?: Nominee[];
-    };
-
-    const endpoint = "/api/admin/awards?edition=" + category.editionId;
 
     try {
-      const refreshed = await run(async () => {
+      const ok = await run(async () => {
         try {
-          const state = await api<AdminState>(endpoint);
+          const result = await adminOp<{
+            nominees: Nominee[];
+            added: number;
+            existing: number;
+          }>("nominee.bulk", {
+            categoryId: category.id,
+            items
+          });
 
-          if (state.demo) {
-            throw new Error("Mode démonstration : aucune écriture en production.");
+          for (const nominee of result.nominees) {
+            done.add(nomineeKey(nominee));
           }
 
-          const live = state.categories?.find(c => c.id === category.id);
-
-          if (
-            !state.edition ||
-            !["draft","announced","nominations"].includes(state.edition.status) ||
-            !live ||
-            !["draft","hidden","announced","nominations"].includes(live.status) ||
-            live.config.honorary ||
-            live.config.candidate !== candidate
-          ) {
-            throw new Error("Catégorie verrouillée ou modifiée. Actualise la page.");
-          }
-
-          const current = (state.nominees || []).filter(
-            n => n.categoryId === category.id
+          setMessage(
+            result.added + " candidature(s) enregistrée(s). " +
+            result.existing + " déjà présente(s)."
           );
-
-          const keys = new Map(current.map(n => [nomineeKey(n), n]));
-          let count = current.length;
-
-          for (const item of items) {
-            const key = nomineeKey(item);
-            const previous = keys.get(key);
-
-            if (previous) {
-              if (previous.withdrawn) {
-                errors.push(item.title + " : candidature retirée.");
-              } else {
-                done.add(key);
-              }
-              continue;
-            }
-
-            if (count >= 40) {
-              errors.push(item.title + " : limite de 40 nommés.");
-              continue;
-            }
-
-            try {
-              const saved = await adminOp("nominee.save", {
-                categoryId: category.id,
-                ...item,
-                imageUrl: item.imageUrl || "",
-                linkUrl: item.linkUrl || ""
-              });
-              if (!saved) {
-                throw new Error("Aucune confirmation du serveur.");
-              }
-              count++;
-            } catch (e) {
-              errors.push(
-                item.title + " : " +
-                (e instanceof Error ? e.message : "Erreur serveur")
-              );
-            }
-          }
-
-          const check = await api<AdminState>(endpoint);
-          const confirmed = new Set(
-            (check.nominees || [])
-              .filter(n => n.categoryId === category.id && !n.withdrawn)
-              .map(nomineeKey)
-          );
-
-          for (const item of items) {
-            const key = nomineeKey(item);
-            if (confirmed.has(key)) done.add(key);
-            else errors.push(item.title + " : absent de la base après vérification.");
-          }
         } catch (e) {
-          errors.push(e instanceof Error ? e.message : "Erreur serveur.");
+          error = e instanceof Error ? e.message : "Erreur serveur.";
           throw e;
         }
       });
 
       setQueue(old => old.filter(n => !done.has(nomineeKey(n))));
 
-      setMessage([
-        done.size ? done.size + " candidature(s) confirmée(s) en base." : "",
-        errors.join(" / "),
-        !refreshed ? "Actualise avant de réessayer." : "",
-        "Les votes ne sont pas ouverts par cette opération."
-      ].filter(Boolean).join(" "));
-
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Échec de l'enregistrement.");
+      if (!ok) {
+        setMessage(error || "Enregistrement interrompu. Réessaie.");
+      }
     } finally {
       saving.current = false;
       setBusy(false);
@@ -231,13 +159,13 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
   return (
     <section className="am-fieldset aa-bulk-studio">
       <h3>Studio des nominations</h3>
-      <p className="am-help">Les candidatures sont enregistrées immédiatement par défaut.</p>
+      <p className="am-help">Sélectionne rapidement tous les candidats, puis enregistre-les en une seule fois.</p>
       <label className="am-field">
         <span>
           <input type="checkbox" checked={batchMode}
             disabled={busy}
             onChange={e => setBatchMode(e.target.checked)} />
-          {" "}Sélectionner plusieurs candidats avant enregistrement
+          {" "}Sélection rapide en masse (recommandée)
         </span>
       </label>
       <p className="am-help">
@@ -286,7 +214,7 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
         </div>}
         <h4>Sélection à enregistrer ({queue.length}/{available})</h4>
         {queue.length ? <ul className="aa-bulk-queue">{queue.map(n=><li key={nomineeKey(n)}><span>{n.title}</span><button type="button" className="am-btn" aria-label={"Retirer "+n.title} onClick={()=>setQueue(old=>old.filter(x=>nomineeKey(x)!==nomineeKey(n)))}>Retirer</button></li>)}</ul> : <p className="am-help">Sélection vide.</p>}
-        <button type="button" className="am-btn am-btn--gold" disabled={!queue.length || busy} onClick={()=>void save()}>{busy?"Enregistrement…":"Enregistrer "+queue.length+" candidature(s)"}</button>
+        <button type="button" className="am-btn am-btn--gold" disabled={!queue.length || busy} onClick={()=>void save()}>{busy?"Enregistrement…":"Enregistrer les "+queue.length+" candidatures"}</button>
       </fieldset>
       {message && <p role="status" className="am-help">{message}</p>}
     </section>

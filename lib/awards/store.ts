@@ -36,6 +36,7 @@ export interface AwardsStore {
   deleteCategory(id: number): Promise<void>;
   nominees(categoryIds: number[]): Promise<Nominee[]>;
   saveNominee(n: Partial<Nominee> & { id?: number; categoryId: number }): Promise<Nominee>;
+  saveNominees?(items: (Partial<Nominee> & { categoryId: number })[]): Promise<Nominee[]>;
   deleteNominee(id: number): Promise<void>;
   voters(editionId: number): Promise<Voter[]>;
   voterByHash(editionId: number, codeHash: string): Promise<Voter | null>;
@@ -154,6 +155,19 @@ class SupabaseStore implements AwardsStore {
     if (!rows.length) throw new Error("Nommé inconnu.");
     return toNominee(rows[0]);
   }
+  async saveNominees(items: (Partial<Nominee> & { categoryId: number })[]) {
+    if (!items.length) return [];
+    const now = new Date().toISOString();
+    const rows = items.map(item => ({
+      ...fromNominee(item),
+      updated_at: now
+    }));
+    const result = await this.db()
+      .from("awards_nominees")
+      .insert(rows)
+      .select("*");
+    return (this.ok(result) as Row[]).map(toNominee);
+  }
   async deleteNominee(id: number) { this.ok(await this.db().from("awards_nominees").delete().eq("id", id)); }
   async voters(editionId: number) { return (this.ok(await this.db().from("awards_voters").select("*").eq("edition_id", editionId).order("id")) as Row[]).map(toVoter); }
   async voterByHash(editionId: number, codeHash: string) {
@@ -255,6 +269,9 @@ class MemoryStore implements AwardsStore {
     if (x.id) { const y = this.m.nominees.find((z) => z.id === x.id && z.categoryId === x.categoryId); if (!y) throw new Error("Nommé inconnu."); Object.assign(y, strip(x as Row)); return y; }
     const y: Nominee = { id: this.id(), position: 0, kind: "custom", memberIds: [], title: "", subtitle: "", description: "", imageUrl: null, linkUrl: null, withdrawn: false, ...(strip(x as Row) as Partial<Nominee>), categoryId: x.categoryId };
     this.m.nominees.push(y); return y;
+  }
+  async saveNominees(items: (Partial<Nominee> & { categoryId: number })[]) {
+    return Promise.all(items.map(item => this.saveNominee(item)));
   }
   async deleteNominee(id: number) { this.m.nominees = this.m.nominees.filter((x) => x.id !== id); }
   async voters(editionId: number) { return this.m.voters.filter((v) => v.editionId === editionId); }
