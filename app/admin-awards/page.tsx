@@ -395,15 +395,15 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
         </div>
 
         {d.id ? (current?.config.honorary ? <p className="am-help">Hommage annuel : aucun nommé.</p> : <>
-          <NomineesEditor categoryId={d.id} kind={d.kind} locked={locked} nominees={nominees} members={members} run={run} confirm={confirm} />
+          <NomineesEditor nickname={d.slug === "surnom-de-l-annee" || /^surnom /i.test(d.title)} categoryId={d.id} kind={d.kind} locked={locked} nominees={nominees} members={members} run={run} confirm={confirm} />
         </>) : <p className="am-help">Enregistre la catégorie pour ajouter ses nommés.</p>}
       </div>
     </EditorSheet>
   );
 }
 
-function NomineesEditor({ categoryId, kind, locked, nominees, members, run, confirm }: { categoryId: number; kind: BallotKind; locked: boolean; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
-  const blank = { kind: "member" as NomineeKind, memberIds: [] as number[], title: "", subtitle: "", description: "", imageUrl: "", linkUrl: "" };
+function NomineesEditor({ nickname = false, categoryId, kind, locked, nominees, members, run, confirm }: { nickname?: boolean; categoryId: number; kind: BallotKind; locked: boolean; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
+  const blank = { kind: (nickname ? "custom" : "member") as NomineeKind, memberIds: [] as number[], title: "", subtitle: "", description: "", imageUrl: "", linkUrl: "" };
   const [n, setN] = useState<typeof blank & { id?: number }>(blank);
   const [q, setQ] = useState("");
   const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
@@ -438,24 +438,112 @@ function NomineesEditor({ categoryId, kind, locked, nominees, members, run, conf
       </ul>
       {(!locked || n.id) && (
         <div className="aa-nom-form">
-          <h3>{n.id ? "Modifier le nommé" : "Ajouter un nommé"}</h3>
-          {!n.id || !locked ? (
+          <h3>{nickname ? (n.id ? "Modifier le surnom" : "Ajouter un surnom") : (n.id ? "Modifier le nommé" : "Ajouter un nommé")}</h3>
+          {!nickname && (!n.id || !locked) ? (
             <div className="am-row" role="group" aria-label="Type de nommé">{NOMINEE_KINDS.filter((k) => kind !== "pair" || k === "member").map((k) => <Chip key={k} active={n.kind === k} onClick={() => setN({ ...n, kind: k, memberIds: k === "member" ? n.memberIds.slice(0, 1) : n.memberIds })}>{NOMINEE_KIND_LABEL[k]}</Chip>)}</div>
           ) : null}
-          {usesMembers && !locked && (
+          {!nickname && usesMembers && !locked && (
             <div className="am-field"><span>Membres de l&apos;annuaire</span>
               <div className="am-row">{n.memberIds.map((id) => <Chip key={id} active onClick={() => setN({ ...n, memberIds: n.memberIds.filter((x) => x !== id) })}>{byId.get(id)?.name ?? id} ×</Chip>)}</div>
               <input className="am-input" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Chercher un membre" />
               {found.length > 0 && <div className="am-row">{found.map((m) => <button key={m.id} type="button" className="am-btn" onClick={() => addMember(m.id)}>{m.name}</button>)}</div>}
             </div>
           )}
-          <label className="am-field"><span>Nom affiché <b>*</b></span><input className="am-input" value={n.title} maxLength={100} onChange={(ev) => setN({ ...n, title: ev.target.value })} /></label>
+          <label className="am-field"><span>{nickname ? "Surnom affiché" : "Nom affiché"} <b>*</b></span><input className="am-input" value={n.title} maxLength={100} onChange={(ev) => setN({ ...n, title: ev.target.value })} /></label>
+
+          {/* NICKNAME_EDITOR_V3 */}
+          {nickname && !locked && (
+            <div className="aa-nickname-association">
+              <label className="am-field">
+                <span>Membre associé au surnom</span>
+
+                <select
+                  className="am-input"
+                  value={n.memberIds[0] ?? 0}
+                  onChange={(ev) => {
+                    const member = byId.get(
+                      Number(ev.target.value)
+                    );
+
+                    setN({
+                      ...n,
+                      kind: member ? "member" : "custom",
+                      memberIds: member ? [member.id] : [],
+                      subtitle: member?.name ?? "",
+                      imageUrl: member ? "" : n.imageUrl
+                    });
+                  }}
+                >
+                  <option value={0}>
+                    Aucun membre associé
+                  </option>
+
+                  {[...members]
+                    .sort((a, b) =>
+                      a.name.localeCompare(b.name, "fr")
+                    )
+                    .map(member => (
+                      <option
+                        key={member.id}
+                        value={member.id}
+                      >
+                        {member.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+
+              {n.memberIds.length > 0 && (() => {
+                const member = byId.get(n.memberIds[0]);
+
+                if (!member) return null;
+
+                return (
+                  <div className="aa-nickname-preview">
+                    <div className="aa-nickname-preview-header">
+                      <strong>{n.title || "Surnom"}</strong>
+                      <small>{member.name}</small>
+                    </div>
+
+                    <div className="aa-nickname-portraits">
+                      {member.animeChar && (
+                        <figure>
+                          <img
+                            src={member.animeChar}
+                            alt="Portrait anime"
+                          />
+                          <figcaption>Anime</figcaption>
+                        </figure>
+                      )}
+
+                      {member.photo && (
+                        <figure>
+                          <img
+                            src={member.photo}
+                            alt="Photo réelle"
+                          />
+                          <figcaption>Réel</figcaption>
+                        </figure>
+                      )}
+                    </div>
+
+                    <small className="am-help">
+                      Le surnom et le membre forment une seule
+                      candidature. Les portraits proviennent
+                      de sa fiche publique.
+                    </small>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
           <label className="am-field"><span>Sous-titre</span><input className="am-input" value={n.subtitle} maxLength={120} onChange={(ev) => setN({ ...n, subtitle: ev.target.value })} /></label>
           <label className="am-field"><span>Pourquoi cette nomination</span><textarea className="am-input" rows={2} value={n.description} maxLength={800} onChange={(ev) => setN({ ...n, description: ev.target.value })} /></label>
           {!usesMembers && <label className="am-field"><span>Image (https:// ou chemin du site ; droits d&apos;usage à vérifier)</span><input className="am-input" value={n.imageUrl} maxLength={500} onChange={(ev) => setN({ ...n, imageUrl: ev.target.value })} /></label>}
           <label className="am-field"><span>Lien (facultatif)</span><input className="am-input" value={n.linkUrl} maxLength={500} onChange={(ev) => setN({ ...n, linkUrl: ev.target.value })} /></label>
           <div className="am-row">
-            <button type="button" className="am-btn am-btn--gold" disabled={!n.title.trim() || (usesMembers && !n.memberIds.length)} onClick={() => void save()}>{n.id ? "Enregistrer le nommé" : "Ajouter"}</button>
+            <button type="button" className="am-btn am-btn--gold" disabled={!n.title.trim() || (usesMembers && !n.memberIds.length)} onClick={() => void save()}>{nickname ? (n.id ? "Enregistrer le surnom" : "Ajouter le surnom") : (n.id ? "Enregistrer le nommé" : "Ajouter")}</button>
             {n.id && <button type="button" className="am-btn" onClick={() => setN(blank)}>Annuler</button>}
           </div>
         </div>

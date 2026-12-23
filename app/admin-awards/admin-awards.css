@@ -371,3 +371,77 @@ li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
   gap: 5px;
   align-items: center;
 }
+
+
+/* NICKNAME_EDITOR_V3 */
+
+.aa-nickname-association {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.aa-nickname-association select {
+  width: 100%;
+  min-height: 44px;
+}
+
+.aa-nickname-preview {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(199,164,75,.45);
+  border-radius: 10px;
+  background: rgba(199,164,75,.045);
+}
+
+.aa-nickname-preview-header {
+  display: grid;
+  gap: 4px;
+}
+
+.aa-nickname-preview-header strong {
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+
+.aa-nickname-preview-header small {
+  font-size: 14px;
+  opacity: .8;
+}
+
+.aa-nickname-portraits {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  max-width: 360px;
+}
+
+.aa-nickname-portraits figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.aa-nickname-portraits img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.15);
+}
+
+.aa-nickname-portraits figcaption {
+  margin-top: 5px;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media(max-width: 600px) {
+  .aa-nickname-preview {
+    padding: 12px;
+  }
+
+  .aa-nickname-preview-header strong {
+    font-size: 20px;
+  }
+}
