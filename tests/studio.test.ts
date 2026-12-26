@@ -108,7 +108,41 @@ describe("Creative Studio : archive ZIP", () => {
     try { execFileSync("unzip", ["-v"], { stdio: "ignore" }); } catch { hasUnzip = false; }
     if (!hasUnzip) return;
     expect(execFileSync("unzip", ["-t", zip]).toString()).toContain("No errors");
-    execFileSync("unzip", ["-q", zip, "-d", join(dir, "out")]);
-    for (const f of files) expect(readFileSync(join(dir, "out", f.name)).equals(f.data)).toBe(true);
+    // Vérification indépendante des noms UTF-8 inscrits dans le ZIP.
+    const raw = readFileSync(zip);
+    const end = raw.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    expect(end).toBeGreaterThanOrEqual(0);
+
+    const count = raw.readUInt16LE(end + 10);
+    expect(count).toBe(files.length);
+
+    let offset = raw.readUInt32LE(end + 16);
+
+    for (const f of files) {
+      expect(raw.readUInt32LE(offset)).toBe(0x02014b50);
+
+      const flags = raw.readUInt16LE(offset + 8);
+      const size = raw.readUInt32LE(offset + 24);
+      const nameLength = raw.readUInt16LE(offset + 28);
+      const extraLength = raw.readUInt16LE(offset + 30);
+      const commentLength = raw.readUInt16LE(offset + 32);
+
+      const name = raw
+        .subarray(offset + 46, offset + 46 + nameLength)
+        .toString("utf8");
+
+      expect(name).toBe(f.name);
+      expect(size).toBe(f.data.length);
+
+      if (/[^\\x00-\\x7F]/.test(name)) {
+        expect(flags & 0x800).toBe(0x800);
+      }
+
+      offset += 46 + nameLength + extraLength + commentLength;
+    }
+
+    // Vérifie tous les contenus sans dépendre du nom extrait par unzip.
+    const extracted = execFileSync("unzip", ["-p", zip]);
+    expect(extracted.equals(Buffer.concat(files.map(f => f.data)))).toBe(true);
   });
 });

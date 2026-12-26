@@ -4,14 +4,15 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Member } from "../../data/members";
 import type { Category, Nominee, NomineeKind } from "../../lib/awards/types";
 import { api, adminOp } from "./api";
+import VoiceNoteField, { type UploadedVoice } from "./VoiceNoteField";
 
 type Pending = Pick<Nominee, "kind" | "memberIds" | "title" | "subtitle" | "imageUrl" | "linkUrl" | "description">;
 type Work = { key: string; title: string; cover: string | null; subtitle: string };
 type Props = { category: Category; nominees: Nominee[]; members: Member[]; run: (fn: () => Promise<unknown>, ok?: string) => Promise<boolean> };
 
 const normalized = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-const nomineeKey = (n: Pick<Nominee, "kind" | "memberIds" | "title">) =>
-  n.kind + ":" + (n.memberIds.length ? [...n.memberIds].sort((a,b) => a-b).join(",") : normalized(n.title));
+const nomineeKey = (n: Pick<Nominee, "kind" | "memberIds" | "title" | "linkUrl">) =>
+  n.kind + ":" + (n.kind === "music" && n.linkUrl?.startsWith("/api/awards/voice?") ? n.linkUrl : n.memberIds.length ? [...n.memberIds].sort((a,b) => a-b).join(",") : normalized(n.title));
 const empty = (kind: NomineeKind, title: string, memberIds: number[] = [], subtitle = "", imageUrl: string | null = null): Pending =>
   ({ kind, title: title.trim().slice(0,100), memberIds, subtitle: subtitle.slice(0,120), imageUrl, linkUrl: null, description: "" });
 const record = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
@@ -202,9 +203,12 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
   const [manualTitle, setManualTitle] = useState("");
   const [manualCover, setManualCover] = useState("");
   const [message, setMessage] = useState("");
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
+  const [voiceMember, setVoiceMember] = useState("");
+  const isVoice = /(?:notes?[-_\s]*vocales?|\bnv\b)/i.test(category.slug + " " + category.title);
   const candidate = category.config.candidate;
   const collective = candidate === "duo" || candidate === "couple" || candidate === "groupe";
-  const mode = candidate === "oeuvre" ? "works" : candidate === "expression" ? "text" : "members";
+  const mode = isVoice ? "voice" : candidate === "oeuvre" ? "works" : candidate === "expression" ? "text" : "members";
   const groupMin = candidate === "groupe" ? category.config.groupMin : 2;
   const groupMax = candidate === "groupe" ? Math.min(12, category.config.groupMax) : 2;
   const existing = useMemo(() => new Set([
@@ -252,6 +256,29 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
 
     setMessage("");
     scheduleJob(category.id);
+  };
+  const voiceItem = (title: string, linkUrl: string, duration = 0): Pending => {
+    const member = memberById.get(Number(voiceMember));
+    const seconds = Math.max(0, Math.round(duration));
+    const timing = seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "";
+    return {
+      ...empty("music", title || "Note vocale", member ? [member.id] : [],
+        [member?.name, timing].filter(Boolean).join(" · ")),
+      linkUrl,
+    };
+  };
+  const addVoice = () => {
+    if (!voiceUrl || !manualTitle.trim()) return;
+    enqueue([voiceItem(manualTitle, voiceUrl)]);
+    setVoiceUrl(null);
+    setManualTitle("");
+  };
+  const addMultiVoices = async (items: UploadedVoice[]) => {
+    const job = getJob(category.id);
+    if (existing.size + job.state.pending.length + items.length > 40) {
+      throw new Error("La catégorie ne peut pas dépasser 40 nominations.");
+    }
+    enqueue(items.map(it => voiceItem(it.suggestedTitle || "Note vocale", it.linkUrl, it.duration)));
   };
   const toggle = (id: number) => {
     if (!collective) {
@@ -348,7 +375,39 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
             })}
           </div>
         </>}
-        {mode !== "members" && <div className="aa-bulk-actions">
+        {mode === "voice" && (
+          <div className="aa-voice-field">
+            <label className="am-field">
+              <span>Membre associé (facultatif)</span>
+              <select className="am-input" value={voiceMember} onChange={e => setVoiceMember(e.target.value)}>
+                <option value="">Aucun membre associé</option>
+                {members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+            </label>
+            <label className="am-field">
+              <span>Titre de la note vocale</span>
+              <input className="am-input" value={manualTitle} maxLength={100}
+                onChange={e => setManualTitle(e.target.value)} />
+            </label>
+            <VoiceNoteField
+              categoryId={category.id}
+              value={voiceUrl}
+              title={manualTitle}
+              memberName={memberById.get(Number(voiceMember))?.name}
+              onChange={(url, suggested) => {
+                setVoiceUrl(url);
+                if (suggested) setManualTitle(old => old.trim() ? old : suggested);
+              }}
+              onMultiUploaded={addMultiVoices}
+            />
+            <button type="button" className="am-btn am-btn--gold"
+              onClick={addVoice}
+              disabled={!voiceUrl || !manualTitle.trim() || existing.size + queue.length >= 40}>
+              Ajouter la note vocale
+            </button>
+          </div>
+        )}
+        {(mode === "works" || mode === "text") && <div className="aa-bulk-actions">
           <input className="am-input" aria-label="Titre manuel" value={manualTitle} onChange={e=>setManualTitle(e.target.value)} maxLength={100} placeholder={mode==="text"?"Expression exacte":"Titre manuel"} />
           {mode==="works" && <input className="am-input" aria-label="Adresse de la couverture" value={manualCover} onChange={e=>setManualCover(e.target.value)} placeholder="https://… (image facultative)" />}
           <button type="button" className="am-btn" onClick={addManual} disabled={!manualTitle.trim()}>Ajouter</button>

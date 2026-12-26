@@ -2,9 +2,19 @@
 // Fonctions pures, partagées par le serveur (qui fait foi) et l'interface (qui guide).
 import {
   BALLOT_KINDS, CANDIDATE_TYPES, CATEGORY_STATUSES, EDITION_STATUSES, TIE_BREAKS,
-  type Answer, type BallotKind, type Category, type CategoryConfig, type ChoiceOption, type Edition, type Nominee,
+  type Answer, type BallotKind, type Category, type CategoryConfig, type ChoiceOption, type Edition, type Nominee, type WorkVote,
 } from "./types";
 import { FAMILY_IDS } from "./families";
+
+/** Catégories des Awards 2026 autorisant la recherche dynamique Anime/Manga côté votant. */
+export const WORK_SEARCH_SLUGS: Record<string, "ANIME" | "MANGA"> = {
+  "anime-de-l-annee": "ANIME",
+  "manga-le-plus-discute": "MANGA",
+  "anime-sous-estime": "ANIME",
+};
+
+export const workSearchKind = (slug?: string | null): "ANIME" | "MANGA" | null =>
+  slug && Object.hasOwn(WORK_SEARCH_SLUGS, slug) ? WORK_SEARCH_SLUGS[slug] : null;
 
 export const KIND_LABEL: Record<BallotKind, string> = {
   single: "Choix unique",
@@ -84,13 +94,14 @@ export function parseConfig(kind: BallotKind, raw: unknown): CategoryConfig {
 }
 
 /** Problèmes qui empêchent d'ouvrir une catégorie au vote (affichés dans l'admin). */
-export function categoryIssues(c: Pick<Category, "kind" | "config" | "question" | "title">, nominees: Pick<Nominee, "withdrawn" | "memberIds">[]): string[] {
+export function categoryIssues(c: Pick<Category, "kind" | "config" | "question" | "title"> & { slug?: string }, nominees: Pick<Nominee, "withdrawn" | "memberIds">[]): string[] {
   const out: string[] = [];
   const live = nominees.filter((n) => !n.withdrawn);
+  const isWorkSearch = !!workSearchKind(c.slug);
   if (c.config.honorary) { out.push("Distinction honorifique : elle se remet sans nomination ni scrutin."); return out; }
   if (!c.title.trim()) out.push("La catégorie n'a pas de titre.");
   if (!c.question.trim()) out.push("La question de vote est vide.");
-  if (["single", "multi", "ranked"].includes(c.kind) && live.length < 2) out.push("Il faut au moins deux nommés.");
+  if (["single", "multi", "ranked"].includes(c.kind) && !isWorkSearch && live.length < 2) out.push("Il faut au moins deux nommés.");
   if (c.kind === "multi" && c.config.max > live.length) out.push("Le maximum de choix dépasse le nombre de nommés.");
   if (c.kind === "ranked" && c.config.max > live.length) out.push("Le classement demande plus de places qu'il n'y a de nommés.");
   if (c.kind === "pair" && live.filter((n) => n.memberIds.length === 1).length < c.config.max) out.push("Pas assez de membres pour composer le duo ou le groupe.");
@@ -142,12 +153,58 @@ export interface AnswerContext {
 
 const ids = (v: unknown): number[] | null => (Array.isArray(v) && v.every((x) => Number.isInteger(x)) ? (v as number[]) : null);
 
+const WORK_PROVIDERS = new Set(["anilist", "jikan", "tmdb", "mangadex", "manual"]);
+
+function validateWorkVote(raw: unknown, expectedKind: "ANIME" | "MANGA"): { ok: WorkVote } | { error: string } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: "Œuvre illisible." };
+  const w = raw as Record<string, unknown>;
+  if (w.kind !== expectedKind) return { error: expectedKind === "ANIME" ? "Choisis un anime." : "Choisis un manga." };
+  const title = clean(w.title, 150);
+  if (!title) return { error: "Le titre de l'œuvre est obligatoire." };
+  const provider = typeof w.provider === "string" && WORK_PROVIDERS.has(w.provider) ? (w.provider as WorkVote["provider"]) : null;
+  if (!provider) return { error: "Fournisseur d'œuvre inconnu." };
+  const externalId = clean(w.externalId, 120);
+  const canonicalKey = clean(w.canonicalKey, 160);
+  if (!externalId || !canonicalKey) return { error: "Identifiant d'œuvre manquant." };
+  let coverUrl: string | null = null;
+  if (typeof w.coverUrl === "string" && w.coverUrl.trim()) {
+    const s = w.coverUrl.trim().slice(0, 500);
+    if (s.startsWith("/") && !s.startsWith("//")) coverUrl = s;
+    else {
+      try { const u = new URL(s); if (u.protocol === "https:") coverUrl = u.toString(); } catch { /* ignoré */ }
+    }
+  }
+  const year = typeof w.year === "number" && Number.isInteger(w.year) && w.year >= 1900 && w.year <= 2100 ? w.year : null;
+  const crossIds: WorkVote["crossIds"] = {};
+  if (w.crossIds && typeof w.crossIds === "object" && !Array.isArray(w.crossIds)) {
+    const c = w.crossIds as Record<string, unknown>;
+    if (typeof c.anilistId === "number" && Number.isInteger(c.anilistId) && c.anilistId > 0) crossIds.anilistId = c.anilistId;
+    if (typeof c.malId === "number" && Number.isInteger(c.malId) && c.malId > 0) crossIds.malId = c.malId;
+  }
+  const altTitles = Array.isArray(w.altTitles)
+    ? w.altTitles.map((x) => clean(x, 150)).filter(Boolean).slice(0, 6)
+    : [];
+  const out: WorkVote = {
+    canonicalKey,
+    provider,
+    externalId,
+    ...(Object.keys(crossIds).length ? { crossIds } : {}),
+    kind: expectedKind,
+    title,
+    ...(altTitles.length ? { altTitles } : {}),
+    ...(coverUrl ? { coverUrl } : {}),
+    ...(year ? { year } : {}),
+    ...(w.manual === true || provider === "manual" ? { manual: true } : {}),
+  };
+  return { ok: out };
+}
+
 /**
  * Valide une réponse brute pour une catégorie et la renvoie sous forme normalisée.
  * `null` en entrée signifie « pas de réponse » (autorisé seulement si la catégorie n'est
  * pas obligatoire). Toute autre forme inattendue est refusée, jamais corrigée en silence.
  */
-export function validateAnswer(c: Pick<Category, "kind" | "config">, nominees: Nominee[], raw: unknown, ctx: AnswerContext): { ok: Answer | null } | { error: string } {
+export function validateAnswer(c: Pick<Category, "kind" | "config"> & { slug?: string }, nominees: Nominee[], raw: unknown, ctx: AnswerContext): { ok: Answer | null } | { error: string } {
   const cfg = c.config;
   if (raw == null) return cfg.required ? { error: "Cette catégorie est obligatoire." } : { ok: null };
   if (typeof raw !== "object" || Array.isArray(raw)) return { error: "Réponse illisible." };
@@ -155,6 +212,13 @@ export function validateAnswer(c: Pick<Category, "kind" | "config">, nominees: N
   if (o.abstain === true) {
     if (Object.keys(o).length !== 1) return { error: "Réponse illisible." };
     return cfg.allowAbstain ? { ok: { abstain: true } } : { error: "L'abstention n'est pas autorisée dans cette catégorie." };
+  }
+  const only = (k: string) => Object.keys(o).length === 1 && k in o;
+  if (only("work")) {
+    const wk = workSearchKind(c.slug);
+    if (!wk) return { error: "La recherche libre d'œuvre n'est pas activée dans cette catégorie." };
+    const r = validateWorkVote(o.work, wk);
+    return "error" in r ? r : { ok: { work: r.ok } };
   }
   const live = new Map(nominees.filter((n) => !n.withdrawn).map((n) => [n.id, n]));
   const self = (n: Nominee | undefined) => ctx.voterMemberId != null && !!n && n.memberIds.includes(ctx.voterMemberId);
@@ -169,7 +233,6 @@ export function validateAnswer(c: Pick<Category, "kind" | "config">, nominees: N
     }
     return null;
   };
-  const only = (k: string) => Object.keys(o).length === 1 && k in o;
 
   switch (c.kind) {
     case "single": {

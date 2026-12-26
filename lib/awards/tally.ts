@@ -1,11 +1,11 @@
 // Guilde Otaku Awards : dépouillement. Réservé au serveur (routes du propriétaire) : ce module
 // ne doit jamais être importé par un composant client, car il produit les décomptes.
-import type { Answer, Category, Nominee } from "./types";
+import type { Answer, Category, Nominee, WorkVote } from "./types";
 
 if (typeof window !== "undefined") throw new Error("Le dépouillement est réservé au serveur.");
 
 export interface TallyRow {
-  /** Clé stable : n:<id> (nommé), c:<id> (option), p:<id>-<id> (duo composé), yes / no. */
+  /** Clé stable : n:<id> (nommé), w:<canon> (œuvre), c:<id> (option), p:<id>-<id> (duo composé), yes / no. */
   key: string;
   label: string;
   nomineeId: number | null;
@@ -18,6 +18,9 @@ export interface TallyRow {
   /** Pourcentage, une décimale (voir `method`). */
   pct: number;
   rank: number;
+  imageUrl?: string | null;
+  year?: number | null;
+  workKind?: "ANIME" | "MANGA";
 }
 
 export interface Tally {
@@ -60,6 +63,57 @@ export function methodText(c: Pick<Category, "kind" | "config">): string {
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
 
+/** Extrait un identifiant AniList ou MAL vérifiable depuis l'URL d'un nommé. */
+function nomineeCrossIds(n: Nominee): { anilistId?: number; malId?: number } {
+  if (!n.linkUrl || (n.kind !== "anime" && n.kind !== "manga")) return {};
+  const al = /anilist\.co\/(?:anime|manga)\/(\d+)/i.exec(n.linkUrl);
+  const mal = /myanimelist\.net\/(?:anime|manga)\/(\d+)/i.exec(n.linkUrl);
+  return {
+    ...(al ? { anilistId: Number(al[1]) } : {}),
+    ...(mal ? { malId: Number(mal[1]) } : {}),
+  };
+}
+
+/**
+ * Construit la table de correspondance canonique entre fournisseurs (AniList ↔ MAL)
+ * uniquement sur la base d'identifiants vérifiés. Ne fusionne jamais des œuvres
+ * manuelles ambiguës ou des saisons distinctes.
+ */
+function buildWorkResolver(nominees: Nominee[], answers: (Answer | null | undefined)[]) {
+  const malToAl = new Map<number, number>();
+  const register = (al?: number, mal?: number) => {
+    if (al && mal && !malToAl.has(mal)) malToAl.set(mal, al);
+  };
+  for (const n of nominees) {
+    const ids = nomineeCrossIds(n);
+    register(ids.anilistId, ids.malId);
+  }
+  for (const a of answers) {
+    if (a && "work" in a) register(a.work.crossIds?.anilistId, a.work.crossIds?.malId);
+  }
+  const keyForWork = (w: WorkVote): string => {
+    if (w.manual || w.provider === "manual") return `w:manual:${norm(w.title)}`;
+    const al = w.crossIds?.anilistId ?? (w.provider === "anilist" ? Number(w.externalId) : undefined);
+    const mal = w.crossIds?.malId ?? (w.provider === "jikan" ? Number(w.externalId) : undefined);
+    if (al && Number.isInteger(al)) return `w:al:${al}`;
+    if (mal && Number.isInteger(mal)) {
+      const linked = malToAl.get(mal);
+      return linked ? `w:al:${linked}` : `w:mal:${mal}`;
+    }
+    return `w:${w.canonicalKey}`;
+  };
+  const keyForNominee = (n: Nominee): string | null => {
+    const ids = nomineeCrossIds(n);
+    if (ids.anilistId) return `w:al:${ids.anilistId}`;
+    if (ids.malId) {
+      const linked = malToAl.get(ids.malId);
+      return linked ? `w:al:${linked}` : `w:mal:${ids.malId}`;
+    }
+    return null;
+  };
+  return { keyForWork, keyForNominee };
+}
+
 export function tally(c: Pick<Category, "id" | "kind" | "config">, nominees: Nominee[], answers: (Answer | null | undefined)[]): Tally {
   const live = new Map(nominees.filter((n) => !n.withdrawn).map((n) => [n.id, n]));
   const rows = new Map<string, TallyRow>();
@@ -68,7 +122,11 @@ export function tally(c: Pick<Category, "id" | "kind" | "config">, nominees: Nom
     if (!r) { r = { key, ...init, votes: 0, points: 0, places: [], pct: 0, rank: 0 }; rows.set(key, r); }
     return r;
   };
-  const nomineeRow = (n: Nominee) => row(`n:${n.id}`, { label: n.title, nomineeId: n.id, memberIds: n.memberIds });
+  const { keyForWork, keyForNominee } = buildWorkResolver(nominees, answers);
+  const nomineeRow = (n: Nominee) => {
+    const wk = keyForNominee(n);
+    return row(wk ?? `n:${n.id}`, { label: n.title, nomineeId: n.id, memberIds: n.memberIds, imageUrl: n.imageUrl });
+  };
   // Tous les nommés figurent au tableau, même à zéro voix.
   if (["single", "multi", "ranked"].includes(c.kind)) for (const n of live.values()) nomineeRow(n);
   if (c.kind === "yesno") { row("yes", { label: "Oui", nomineeId: null, memberIds: [] }); row("no", { label: "Non", nomineeId: null, memberIds: [] }); }
@@ -80,7 +138,22 @@ export function tally(c: Pick<Category, "id" | "kind" | "config">, nominees: Nom
     if (!a) continue;
     answered++;
     if ("abstain" in a) { abstentions++; continue; }
-    if ("nominee" in a) {
+    if ("work" in a) {
+      expressed++;
+      const w = a.work;
+      const key = keyForWork(w);
+      const r = row(key, {
+        label: w.title,
+        nomineeId: null,
+        memberIds: [],
+        imageUrl: w.coverUrl ?? null,
+        year: w.year ?? null,
+        workKind: w.kind,
+      });
+      if (!r.imageUrl && w.coverUrl) r.imageUrl = w.coverUrl;
+      if (!r.year && w.year) r.year = w.year;
+      r.votes++;
+    } else if ("nominee" in a) {
       const n = live.get(a.nominee);
       if (!n) { voided++; continue; }
       expressed++; nomineeRow(n).votes++;

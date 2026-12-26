@@ -62,7 +62,7 @@ export function posterSubject(i: Pick<PosterInput, "category" | "nomineeId" | "w
     if (!w) return null;
     const ns = (c.nominees ?? []).filter((n) => w.nomineeIds.includes(n.id));
     const ids = [...new Set([...ns.flatMap((n) => n.memberIds), ...w.memberIds])];
-    return { kicker: w.exAequo ? "Lauréats ex aequo" : "Lauréat", name: ns.length ? joinNames(ns.map((n) => n.title)) : (w.label ?? "").trim(), sub: w.title ?? "", memberIds: ids, imageUrl: ns[0]?.imageUrl ?? null, pct: w.pct };
+    return { kicker: w.exAequo ? "Lauréats ex aequo" : "Lauréat", name: ns.length ? joinNames(ns.map((n) => n.title)) : (w.label ?? "").trim(), sub: w.title ?? "", memberIds: ids, imageUrl: ns[0]?.imageUrl ?? w.coverUrl ?? null, pct: w.pct };
   }
   const n = (c.nominees ?? []).find((x) => x.id === i.nomineeId);
   if (!n) return null;

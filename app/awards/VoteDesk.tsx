@@ -6,7 +6,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Face } from "./face";
 import type { PublicCategory } from "../../lib/awards/public";
+import type { WorkVote } from "../../lib/awards/types";
 import { NomineeArt, type FaceData } from "./parts";
+import WorkSearchField from "./WorkSearchField";
+import VoiceNotePlayer from "../components/VoiceNotePlayer";
 
 type Draft = Record<number, unknown>;
 interface Me { label: string; edition: string; voterMemberId: number | null; answers: Draft; voting: boolean }
@@ -30,6 +33,10 @@ function summary(c: PublicCategory, a: unknown): string {
   const name = (id: unknown) => c.nominees?.find((n) => n.id === id)?.title ?? "?";
   if (o.abstain) return "Abstention";
   if ("nominee" in o) return name(o.nominee);
+  if ("work" in o) {
+    const w = o.work as Partial<WorkVote> | undefined;
+    return w?.title ? `${w.title}${w.year ? ` (${w.year})` : ""}` : "?";
+  }
   if ("nominees" in o) return (o.nominees as number[]).map(name).join(", ");
   if ("ranking" in o) return (o.ranking as number[]).map((id, i) => `${i + 1}. ${name(id)}`).join("  ");
   if ("members" in o) return (o.members as number[]).map(name).join(" et ");
@@ -46,7 +53,7 @@ function complete(c: PublicCategory, a: unknown): boolean {
   if (o.abstain) return true;
   const n = (k: string) => (o[k] as unknown[] | undefined)?.length ?? 0;
   switch (c.kind) {
-    case "single": return typeof o.nominee === "number";
+    case "single": return typeof o.nominee === "number" || (!!o.work && typeof (o.work as { title?: string }).title === "string");
     case "multi": return n("nominees") >= c.rules.min && n("nominees") <= c.rules.max;
     case "ranked": return n("ranking") >= c.rules.min && n("ranking") <= c.rules.max;
     case "pair": return n("members") >= c.rules.min && n("members") <= c.rules.max;
@@ -251,6 +258,7 @@ function Answer({ c, value, onChange, faces, face, voterMemberId }: { c: PublicC
 
   const key = c.kind === "single" ? "nominee" : c.kind === "multi" ? "nominees" : c.kind === "ranked" ? "ranking" : "members";
   const list: number[] = c.kind === "single" ? (typeof o.nominee === "number" ? [o.nominee] : []) : ((o[key] as number[] | undefined) ?? []);
+  const selectedWork = (o.work as WorkVote | undefined) ?? null;
   const pool = c.kind === "pair" ? ns.filter((n) => n.memberIds.length === 1) : ns;
   const toggle = (id: number) => {
     if (c.kind === "single") return onChange({ nominee: id });
@@ -267,11 +275,46 @@ function Answer({ c, value, onChange, faces, face, voterMemberId }: { c: PublicC
   const multi = c.kind !== "single";
   return (
     <>
+      {c.workSearch && c.kind === "single" && (
+        <WorkSearchField
+          kind={c.workSearch}
+          selected={selectedWork}
+          onSelect={(w) => onChange({ work: w })}
+          onClear={() => onChange(null)}
+        />
+      )}
+      {pool.length > 0 && c.workSearch && <p className="aw-small" style={{ marginTop: 14 }}>Ou choisis parmi les suggestions de l&apos;organisation :</p>}
       <div className="aw-opts" role={multi ? "group" : "radiogroup"} aria-label={c.question}>
         {pool.map((n) => {
           const on = list.includes(n.id);
           const blocked = self(n.memberIds);
           const full = !on && multi && list.length >= c.rules.max;
+          const isVoice = !!n.linkUrl && n.linkUrl.startsWith("/api/awards/voice");
+          if (isVoice) {
+            const member = n.memberIds[0] ? faces.get(n.memberIds[0]) : undefined;
+            return (
+              <div key={n.id} className="aw-opt-voice-card" data-checked={on || undefined}>
+                <VoiceNotePlayer
+                  id={`vote-${c.id}-${n.id}`}
+                  src={n.linkUrl!}
+                  title={n.title}
+                  memberName={member?.name ?? (n.subtitle || null)}
+                  portrait={member ? { m: member, face } : null}
+                />
+                {n.description && <p className="aw-small">{n.description}</p>}
+                <button
+                  type="button"
+                  role={multi ? "checkbox" : "radio"}
+                  aria-checked={on}
+                  className={`aw-btn ${on ? "aw-btn-acc" : "aw-btn-ghost"}`}
+                  disabled={blocked || full}
+                  onClick={() => toggle(n.id)}
+                >
+                  {blocked ? "Vote pour soi non autorisé" : on ? "Note sélectionnée ✓" : "Choisir cette note"}
+                </button>
+              </div>
+            );
+          }
           return (
             <button key={n.id} role={multi ? "checkbox" : "radio"} aria-checked={on} className="aw-opt" disabled={blocked || full} onClick={() => toggle(n.id)}>
               <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />

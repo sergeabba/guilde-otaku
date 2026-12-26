@@ -87,8 +87,8 @@ export const dateDay = (iso: string | null) => (iso ? fmtDay.format(new Date(iso
  * Partagé par la page publique (résultat publié) et la révélation de la cérémonie.
  */
 export function PodiumList({ podium, nominees, faces, face, className = "" }: {
-  podium: { place: number; nomineeIds: number[]; memberIds: number[]; label: string | null; exAequo: boolean }[];
-  nominees: { id: number; title: string; memberIds: number[] }[];
+  podium: { place: number; nomineeIds: number[]; memberIds: number[]; label: string | null; coverUrl?: string | null; exAequo: boolean }[];
+  nominees: { id: number; title: string; memberIds: number[]; imageUrl?: string | null }[];
   faces: Map<number, FaceData>; face: Face; className?: string;
 }) {
   if (!podium.length) return null;
@@ -98,10 +98,11 @@ export function PodiumList({ podium, nominees, faces, face, className = "" }: {
         const ns = nominees.filter((n) => p.nomineeIds.includes(n.id));
         const ids = [...new Set([...ns.flatMap((n) => n.memberIds), ...p.memberIds])];
         const name = ns.length ? ns.map((n) => n.title).join(" et ") : (p.label ?? "");
+        const cover = ns[0]?.imageUrl ?? p.coverUrl ?? null;
         return (
           <li key={p.place} data-place={p.place} style={{ "--p": p.place } as CSSProperties}>
             <span className="aw-podium-rank" aria-hidden="true">{p.place}</span>
-            <span className="aw-podium-faces">{ids.length ? ids.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />) : <b aria-hidden="true">{name.slice(0, 1) || "?"}</b>}</span>
+            <span className="aw-podium-faces">{ids.length ? ids.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />) : cover ? <img src={cover} alt="" loading="lazy" /> : <b aria-hidden="true">{name.slice(0, 1) || "?"}</b>}</span>
             <span className="aw-podium-txt"><small>{p.place}e place{p.exAequo ? " ex aequo" : ""}</small><b>{name}</b></span>
           </li>
         );

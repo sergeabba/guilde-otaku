@@ -445,3 +445,24 @@ li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
     font-size: 20px;
   }
 }
+
+/* ─── Éditeur de notes vocales ─── */
+.aa-voice-field { display: grid; gap: 10px; }
+.aa-voice-drop {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 16px;
+  border: 2px dashed var(--am-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.aa-voice-drop.is-drag { border-color: var(--am-gold); background: rgba(201, 168, 76, 0.08); }
+.aa-voice-drop b { display: block; font: 800 1rem var(--am-font); }
+.aa-voice-drop small { display: block; color: var(--am-dim); margin-top: 2px; }
+.aa-voice-prog { display: grid; gap: 4px; }
+.aa-voice-bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.aa-voice-bar i { display: block; height: 100%; background: var(--am-gold); transition: width 180ms ease; }
+.aa-voice-preview { display: grid; gap: 6px; }
+.aa-voice-preview > small { color: var(--am-dim); font: 800 .78rem var(--am-font); text-transform: uppercase; }
