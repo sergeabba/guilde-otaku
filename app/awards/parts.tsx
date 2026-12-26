@@ -93,7 +93,8 @@ export function PodiumList({ podium, nominees, faces, face, className = "" }: {
 }) {
   if (!podium.length) return null;
   return (
-    <ol className={`aw-podium ${className}`} aria-label="Podium">
+    <ol className={`aw-podium ${className}`}
+        aria-label={podium.some(p => p.place > 3) ? "Classement complet" : "Podium"}>
       {podium.map((p) => {
         const ns = nominees.filter((n) => p.nomineeIds.includes(n.id));
         const ids = [...new Set([...ns.flatMap((n) => n.memberIds), ...p.memberIds])];
@@ -102,7 +103,7 @@ export function PodiumList({ podium, nominees, faces, face, className = "" }: {
         return (
           <li key={p.place} data-place={p.place} style={{ "--p": p.place } as CSSProperties}>
             <span className="aw-podium-rank" aria-hidden="true">{p.place}</span>
-            <span className="aw-podium-faces">{ids.length ? ids.slice(0, 2).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />) : cover ? <img src={cover} alt="" loading="lazy" /> : <b aria-hidden="true">{name.slice(0, 1) || "?"}</b>}</span>
+            <span className="aw-podium-faces">{ids.length ? ids.slice(0, 4).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />) : cover ? <img src={cover} alt="" loading="lazy" /> : <b aria-hidden="true">{name.slice(0, 1) || "?"}</b>}</span>
             <span className="aw-podium-txt"><small>{p.place}e place{p.exAequo ? " ex aequo" : ""}</small><b>{name}</b></span>
           </li>
         );

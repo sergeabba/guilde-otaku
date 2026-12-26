@@ -13,7 +13,10 @@ import { tally, type Tally } from "./tally";
 import { codeHash, codeHint, ballotKey, digest, newCode, normalizeCode, votingConfigIssue, type VoterSession } from "./secrets";
 import { awardsStore, CastFailure, type AwardsStore, type ResultRow, type Voter } from "./store";
 import { withAward } from "./palmares";
-import { podiumFromRows, podiumPlaces } from "./podium";
+import {
+  publishedRankingKeys,
+  publishedRankingPlaces
+} from "./published-ranking";
 import { correctAwards, correctField, withHistoricalAdditions } from "../historical-corrections";
 import { NOMINEE_KINDS, type Answer, type Category, type Edition, type Nominee, type NomineeKind, type WorkWinnerMeta } from "./types";
 import type { PublicAwards, PublicCategory, PublicMember, PublicNominee, PublicWinner } from "./public";
@@ -92,7 +95,7 @@ export function winnerOf(r: ResultRow, c: Category, nominees: Nominee[]): Public
   const byId = new Map(nominees.map((n) => [n.id, n]));
   const { nomineeIds, memberIds, label, coverUrl } = resolveKeys(r.winnerKeys, c, byId, r.workMeta);
   // Places 2 et 3 : seulement les rangs, jamais de voix ni de pourcentage.
-  const podium = podiumPlaces(r.podiumKeys)
+  const podium = publishedRankingPlaces(r.podiumKeys)
     .map(({ place, keys }) => ({ place, ...resolveKeys(keys, c, byId, r.workMeta), exAequo: keys.length > 1 }))
     .filter((p) => p.nomineeIds.length || p.memberIds.length || p.label);
   return {
@@ -253,6 +256,14 @@ export function parseCategory(b: Record<string, unknown>, current?: Category): P
   if (locked && (("kind" in b && kind !== current!.kind) || "config" in b)) throw new AwardsError("Le scrutin a commencé : son type et ses règles ne changent plus.", 409);
   if ("kind" in b || !current) out.kind = kind;
   if ("config" in b || !current || ("kind" in b && kind !== current.kind)) out.config = parseConfig(kind, b.config ?? current?.config ?? {});
+
+  // Cette préférence peut être modifiée sans toucher aux règles du vote.
+  if ("publishRanking" in b) {
+    out.config = parseConfig(kind, {
+      ...(out.config ?? current?.config ?? {}),
+      publishRanking: b.publishRanking === true
+    });
+  }
   if ("slug" in b || !current) { const s = line(b.slug, 40).toLowerCase(); if (!SLUG.test(s)) throw new AwardsError("Identifiant : 2 à 40 caractères, minuscules, chiffres et tirets."); out.slug = s; }
   if ("title" in b || !current) { out.title = line(b.title, 80); if (!out.title) throw new AwardsError("Le titre est obligatoire."); }
   if ("description" in b) out.description = clean(b.description, 1200);
@@ -526,17 +537,93 @@ export async function adminSaveNomineesBulk(
     throw new AwardsError("40 nommés maximum par catégorie.");
   }
 
-  if (!store.saveNominees) {
-    throw new AwardsError("Enregistrement groupé indisponible.");
+  // Un réessai entièrement confirmé ne doit pas déclencher un insert vide.
+  if (!rows.length) {
+    return {
+      nominees: confirmed,
+      added: 0,
+      existing: confirmed.length
+    };
   }
 
-  const saved = await store.saveNominees(rows);
+  const voiceBatch = rows.some(
+    n => n.kind === "music" && !!voiceStoragePath(n.linkUrl)
+  );
+
+  let saved: Nominee[] = [];
+
+  if (voiceBatch) {
+    // Les fichiers sont déjà importés. Chaque candidature audio est
+    // enregistrée séparément et contrôlée avant une éventuelle reprise.
+    for (const row of rows) {
+      const fresh = await store.nominees([categoryId]);
+
+      const previous = fresh.find(n =>
+        row.kind === "music" && voiceStoragePath(row.linkUrl)
+          ? voiceStoragePath(n.linkUrl) === voiceStoragePath(row.linkUrl)
+          : n.kind === row.kind &&
+            n.title === row.title &&
+            JSON.stringify(n.memberIds) === JSON.stringify(row.memberIds)
+      );
+
+      if (previous) {
+        if (previous.withdrawn) {
+          throw new AwardsError("Une candidature audio a été retirée.", 409);
+        }
+        saved.push(previous);
+        continue;
+      }
+
+      if (fresh.length >= 40) {
+        throw new AwardsError("40 nommés maximum par catégorie.");
+      }
+
+      try {
+        const item = await store.saveNominee({
+          ...row,
+          categoryId,
+          position: fresh.reduce(
+            (max, n) => Math.max(max, n.position + 1), 0
+          )
+        });
+        saved.push(item);
+
+        await store.audit({
+          actor: "admin",
+          action: "nominee.voice_create",
+          target: String(item.id),
+          details: { category: categoryId }
+        });
+
+      } catch (error) {
+        const message = error instanceof Error
+          ? error.message
+          : String(error);
+
+        console.error("[awards/voice] Enregistrement refusé :", message);
+
+        const constraint = /constraint\s+["']?([a-z0-9_]+)/i.exec(message);
+
+        throw new AwardsError(
+          "Impossible d'enregistrer « " + row.title + " ». " +
+          (constraint ? "Contrainte de base : " + constraint[1] + ". " : "") +
+          "Les candidatures déjà sauvegardées sont conservées. Réessaie.",
+          409
+        );
+      }
+    }
+  } else {
+    if (!store.saveNominees) {
+      throw new AwardsError("Enregistrement groupé indisponible.");
+    }
+    saved = await store.saveNominees(rows);
+  }
 
   if (saved.length !== rows.length) {
     throw new AwardsError("Enregistrement incomplet. Actualise avant de réessayer.");
   }
 
-  if (saved.length) {
+  if (saved.length && !voiceBatch) {
     await store.audit({
       actor: "admin",
       action: "nominee.bulk_create",
@@ -746,10 +833,12 @@ export async function ownerValidate(b: Record<string, unknown>, store: AwardsSto
   if (!matches && !note) throw new AwardsError("Ces lauréats diffèrent du résultat du décompte : écris le motif (il sera enregistré).");
   const showPercent = b.showPercent === true;
   // Podium publié par défaut ; le propriétaire peut le décocher (seul le lauréat sort alors).
-  const podiumKeys = b.showPodium === false ? [] : podiumFromRows(t.rows, keys);
+  const podiumKeys = b.showPodium === false
+    ? []
+    : publishedRankingKeys(t.rows, keys, c.config.publishRanking === true);
   const winRow = t.rows.find((r) => r.key === keys[0]);
   const workMeta: Record<string, WorkWinnerMeta> = {};
-  const allKeys = new Set([...keys, ...podiumKeys.map((p) => p.replace(/^[23]:/, ""))]);
+  const allKeys = new Set([...keys, ...podiumKeys.map((p) => p.replace(/^[0-9]+:/, ""))]);
   for (const k of allKeys) {
     if (!k.startsWith("w:")) continue;
     const row = t.rows.find((r) => r.key === k);

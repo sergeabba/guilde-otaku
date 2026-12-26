@@ -296,6 +296,7 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
   const save = async (status?: Category["status"]) => {
     const body: Record<string, unknown> = { editionId: e.id, ...(d.id ? { id: d.id } : {}), slug: d.slug || slugify(d.title), title: d.title, question: d.question, description: d.description, emblem: d.emblem, mediaUrl: d.mediaUrl, opensAt: d.opensAt, closesAt: d.closesAt, status: status ?? d.status };
     if (!locked) { body.kind = d.kind; body.config = d.config; }
+    body.publishRanking = !!d.config.publishRanking;
     const ok = await run(async () => { const c = await adminOp<Category>("category.save", body); setD({ ...d, id: c.id, slug: c.slug, status: c.status, config: c.config }); }, "Catégorie enregistrée.");
     return ok;
   };
@@ -347,6 +348,31 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
           </div>
           {d.config.honorary && <p className="am-hint-text">Remise pendant la cérémonie, à la place choisie dans l&apos;ordre des catégories. Aucun nommé, aucun pourcentage, aucun classement.</p>}
         </fieldset>
+
+        {!d.config.honorary && d.kind !== "free" && (
+          <fieldset className="am-fieldset aa-ranking-settings">
+            <legend>Présentation du résultat</legend>
+            <p className="am-help">
+              Les résultats restent secrets jusqu'à leur publication officielle.
+            </p>
+            <div className="aa-checks">
+              <label>
+                <input type="checkbox"
+                  checked={!!d.config.publishRanking}
+                  onChange={ev =>
+                    cfg({ publishRanking: ev.target.checked })
+                  }
+                />
+                Publier aussi le classement complet après le podium
+              </label>
+            </div>
+            <small>
+              Désactivé : uniquement le podium si le propriétaire
+              autorise sa publication. Activé : les autres places
+              seront ajoutées lors de la validation du résultat.
+            </small>
+          </fieldset>
+        )}
 
         <fieldset className="am-fieldset" disabled={locked || d.config.honorary}>
           <legend>Scrutin</legend>

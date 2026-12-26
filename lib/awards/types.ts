@@ -52,6 +52,8 @@ export interface CategoryConfig {
   groupMax: number;
   /** Plusieurs gagnants indépendants possibles (co-lauréats). */
   coLaureates: boolean;
+  /** Préférence de publication, sans effet sur le scrutin. */
+  publishRanking?: boolean;
 }
 
 export const CANDIDATE_TYPES = ["membre", "duo", "couple", "groupe", "oeuvre", "expression", "libre"] as const;

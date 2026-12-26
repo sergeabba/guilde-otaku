@@ -961,3 +961,94 @@
   box-shadow: 5px 5px 0 var(--aw-acc);
 }
 .aw-nom-voice { display: grid; gap: 6px; width: 100%; }
+
+/* Podium officiel : or, argent et bronze */
+.aw-win {
+  border-top: 5px solid #d6ad50;
+}
+
+.aw-win .aw-win-art {
+  position: relative;
+  border: 2px solid #d6ad50;
+  box-shadow: 4px 4px 0 #9e752e;
+}
+
+.aw-podium {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aw-podium li[data-place="2"],
+.aw-podium li[data-place="3"] {
+  padding: 15px;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
+  justify-items: center;
+  text-align: center;
+  position: relative;
+}
+
+.aw-podium li[data-place="2"] {
+  border-color: #c4ccd7;
+  background: linear-gradient(145deg, #343940, #15171c);
+}
+
+.aw-podium li[data-place="3"] {
+  border-color: #bd875c;
+  background: linear-gradient(145deg, #443024, #191513);
+}
+
+.aw-podium li[data-place="2"] .aw-podium-rank {
+  background: #d6dce5;
+  box-shadow: 3px 3px 0 #6b7584;
+}
+
+.aw-podium li[data-place="3"] .aw-podium-rank {
+  background: #bd875c;
+  box-shadow: 3px 3px 0 #71452d;
+}
+
+.aw-podium li[data-place="2"] .aw-podium-faces,
+.aw-podium li[data-place="3"] .aw-podium-faces {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.aw-podium li[data-place="2"] .aw-podium-faces .aw-face,
+.aw-podium li[data-place="3"] .aw-podium-faces .aw-face,
+.aw-podium li[data-place="2"] .aw-podium-faces > img,
+.aw-podium li[data-place="3"] .aw-podium-faces > img {
+  width: clamp(44px, 7vw, 85px);
+  height: clamp(44px, 7vw, 85px);
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.aw-podium li[data-place="2"] .aw-podium-txt b,
+.aw-podium li[data-place="3"] .aw-podium-txt b {
+  font-size: clamp(16px, 2vw, 23px);
+}
+
+.aw-podium li:not([data-place="2"]):not([data-place="3"]) {
+  grid-column: 1 / -1;
+  background: var(--aw-ink-2);
+}
+
+.aw-podium li:not([data-place="2"]):not([data-place="3"])
+.aw-podium-rank {
+  background: var(--aw-ivory);
+  box-shadow: none;
+}
+
+.aw-podium-faces > img {
+  width: 44px;
+  height: 56px;
+  object-fit: cover;
+}
+
+@media (max-width: 380px) {
+  .aw-podium {
+    grid-template-columns: 1fr;
+  }
+}

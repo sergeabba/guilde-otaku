@@ -424,7 +424,32 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
             <ul className="aa-bulk-queue">
               {queue.map(n => (
                 <li key={nomineeKey(n)}>
-                  <span>{n.title}</span>
+                  {n.kind === "music" && n.linkUrl?.startsWith("/api/awards/voice") ? (
+                    <div className="aa-voice-pending">
+                      <label className="am-field">
+                        <span>Titre de la nomination</span>
+                        <input
+                          className="am-input"
+                          value={n.title}
+                          maxLength={100}
+                          disabled={busy}
+                          onChange={ev => {
+                            const job = getJob(category.id);
+                            const title = ev.target.value;
+                            updateJob(job, {
+                              pending: job.state.pending.map(item =>
+                                nomineeKey(item) === nomineeKey(n)
+                                  ? { ...item, title }
+                                  : item
+                              )
+                            });
+                          }}
+                        />
+                      </label>
+                      <audio controls preload="none" src={n.linkUrl} />
+                      <small>Fichier importé — nomination à confirmer</small>
+                    </div>
+                  ) : <span>{n.title}</span>}
                   <button type="button" className="am-btn" onClick={() => {
                     const job = getJob(category.id);
                     if (job.state.busy) return;

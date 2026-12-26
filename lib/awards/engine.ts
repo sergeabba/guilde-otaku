@@ -90,6 +90,7 @@ export function parseConfig(kind: BallotKind, raw: unknown): CategoryConfig {
     groupMin: Math.min(gMin, gMax),
     groupMax: gMax,
     coLaureates: bool(o.coLaureates, false),
+    ...(o.publishRanking === true ? { publishRanking: true } : {}),
   };
 }
 

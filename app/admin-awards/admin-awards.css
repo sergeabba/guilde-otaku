@@ -506,3 +506,21 @@ li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
   min-width: 0;
   min-height: 0;
 }
+
+.aa-voice-pending {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  padding: 8px 0;
+}
+.aa-voice-pending audio {
+  width: 100%;
+  max-width: 100%;
+}
+.aa-ranking-settings {
+  border-left: 4px solid #c9a84c;
+}
+.aa-ranking-settings small {
+  color: #b8b2a5;
+}

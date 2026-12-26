@@ -25,7 +25,7 @@ import { hallOfFame, hallYears } from "../lib/awards/hall";
 import { emptyMem, memoryStore, type AwardsStore } from "../lib/awards/store";
 import {
   AwardsError, adminAddVoters, adminDeleteNominee, adminRenewVoter, adminRevokeVoter, adminSaveCategory, adminSaveEdition, adminSaveNominee,
-  adminState, ownerPublish, ownerResults, ownerSyncPalmares, ownerValidate, publicAwards, voterCast, voterLogin, voterMe,
+  adminState, adminSaveNomineesBulk, ownerPublish, ownerResults, ownerSyncPalmares, ownerValidate, publicAwards, voterCast, voterLogin, voterMe,
 } from "../lib/awards/server";
 
 const day = 86_400_000;
@@ -261,6 +261,65 @@ describe("serveur des Awards", () => {
     await ownerValidate({ categoryId: c.id, winnerKeys: [`n:${n1.id}`], showPodium: false }, store);
     await ownerPublish({ categoryId: c.id }, store);
     expect((await publicAwards(null, store)).categories[0].winner!.podium).toEqual([]);
+  });
+
+  it("enregistre et reprend deux notes vocales sans doublon", async () => {
+    const { e } = await setup(store);
+    const c = await adminSaveCategory({
+      editionId: e.id,
+      slug: "note-vocale-de-l-annee",
+      title: "Note vocale de l'année",
+      question: "Quelle note ?",
+      kind: "single",
+      status: "announced"
+    }, store);
+
+    const items = ["audio-test-a", "audio-test-b"].map(title => ({
+      title,
+      kind: "music",
+      memberIds: [1],
+      linkUrl: "/api/awards/voice?path=awards-voices%2F" +
+        title + ".mp3&cat=" + c.id
+    }));
+
+    const first = await adminSaveNomineesBulk({
+      categoryId: c.id, items
+    }, store);
+
+    expect(first.nominees).toHaveLength(2);
+
+    const retry = await adminSaveNomineesBulk({
+      categoryId: c.id, items
+    }, store);
+
+    expect(retry.added).toBe(0);
+    expect((await store.nominees([c.id]))).toHaveLength(2);
+    expect((await store.categories(e.id)).find(
+      x => x.id === c.id
+    )?.status).toBe("announced");
+  });
+
+  it("permet de choisir la publication du classement sans changer le statut du scrutin", async () => {
+    const { e, c } = await setup(store);
+    const saved = await adminSaveCategory({
+      editionId: e.id,
+      id: c.id,
+      publishRanking: true
+    }, store);
+
+    expect(saved.config.publishRanking).toBe(true);
+    expect(saved.status).toBe(c.status);
+
+    const cleared = await adminSaveCategory({
+      editionId: e.id,
+      id: c.id,
+      publishRanking: false
+    }, store);
+
+    expect(!!cleared.config.publishRanking).toBe(false);
+    expect(cleared.status).toBe(c.status);
+    expect((await publicAwards(null, store)).categories
+      .every(x => x.winner === null)).toBe(true);
   });
 
   it("affiches confidentielles : seulement les catégories validées, sans rien publier", async () => {
