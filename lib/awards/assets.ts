@@ -11,7 +11,7 @@ export class ExportAssetError extends Error {
 }
 
 const PUBLIC = join(process.cwd(), "public");
-const REMOTE_HOSTS = [/\.supabase\.(co|in)$/, /^image\.tmdb\.org$/, /^s4\.anilist\.co$/, /^uploads\.mangadex\.org$/, /^i\.scdn\.co$/, /^is\d-ssl\.mzstatic\.com$/, /^i\.ytimg\.com$/];
+const REMOTE_HOSTS = [/\.supabase\.(co|in)$/, /^image\.tmdb\.org$/, /^s4\.anilist\.co$/, /^cdn\.myanimelist\.net$/, /^uploads\.mangadex\.org$/, /^i\.scdn\.co$/, /^is\d-ssl\.mzstatic\.com$/, /^i\.ytimg\.com$/];
 
 async function fetchImage(url: string): Promise<Buffer> {
   let last = "réponse vide";

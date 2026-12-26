@@ -19,6 +19,7 @@ import HallLibrary from "./HallLibrary";
 import Palmares from "./Palmares";
 import type { EditionShowcase } from "../../lib/awards/showcase";
 import VoteDesk from "./VoteDesk";
+import VoiceNotePlayer from "../components/VoiceNotePlayer";
 import { joinNames } from "../../lib/awards/engine";
 import { nextMilestone, phaseNotice } from "../../lib/awards/timeline";
 import { groupByFamily } from "../../lib/awards/families";
@@ -437,8 +438,22 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
                   <ul className={`aw-noms${c.nominees.length > 6 ? " is-many" : ""}`}>
                     {c.nominees.map((n, k) => {
                       const won = c.winner?.nomineeIds.includes(n.id);
-                      const link = n.memberIds.length === 1 ? `/membres/${n.memberIds[0]}` : n.linkUrl;
-                      const body = (
+                      const isVoice = !!n.linkUrl && n.linkUrl.startsWith("/api/awards/voice");
+                      const voiceMember = isVoice && n.memberIds[0] ? faces.get(n.memberIds[0]) : undefined;
+                      const link = isVoice ? null : n.memberIds.length === 1 ? `/membres/${n.memberIds[0]}` : n.linkUrl;
+                      const body = isVoice ? (
+                        <div className="aw-nom-voice">
+                          <VoiceNotePlayer
+                            id={`dialog-${c.id}-${n.id}`}
+                            src={n.linkUrl!}
+                            title={n.title}
+                            memberName={voiceMember?.name ?? (n.subtitle || null)}
+                            portrait={voiceMember ? { m: voiceMember, face } : null}
+                            compact
+                          />
+                          {n.description && <span className="aw-nom-desc">{n.description}</span>}
+                        </div>
+                      ) : (
                         <>
                           <NomineeArt kind={n.kind} memberIds={n.memberIds} title={n.title} imageUrl={n.imageUrl} faces={faces} face={face} />
                           <span className="aw-nom-plate">
@@ -504,16 +519,28 @@ function Winner({ c, faces, face, ed }: { c: PublicCategory; faces: Map<number, 
   const ns = (c.nominees ?? []).filter((n) => w.nomineeIds.includes(n.id));
   const ids = [...new Set([...ns.flatMap((n) => n.memberIds), ...w.memberIds])];
   const name = ns.length ? joinNames(ns.map((n) => n.title)) : w.label ?? "";
+  const voiceNom = ns.find((n) => n.linkUrl?.startsWith("/api/awards/voice"));
+  const voiceMember = voiceNom?.memberIds[0] ? faces.get(voiceNom.memberIds[0]) : undefined;
   return (
     <article className="aw-win">
       <div className="aw-win-art">
         {ids.length ? (
           <span className={`aw-art aw-art-multi n${Math.min(4, ids.length)}`}>{ids.slice(0, 4).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}</span>
-        ) : ns[0] ? <NomineeArt kind={ns[0].kind} memberIds={[]} title={ns[0].title} imageUrl={ns[0].imageUrl} faces={faces} face={face} /> : <span className="aw-art aw-art-type" aria-hidden="true"><i>{c.title}</i><b>{(name || "?").slice(0, 1)}</b></span>}
+        ) : ns[0] ? <NomineeArt kind={ns[0].kind} memberIds={[]} title={ns[0].title} imageUrl={ns[0].imageUrl} faces={faces} face={face} /> : w.coverUrl ? <NomineeArt kind={c.workSearch === "MANGA" ? "manga" : "anime"} memberIds={[]} title={name} imageUrl={w.coverUrl} faces={faces} face={face} /> : <span className="aw-art aw-art-type" aria-hidden="true"><i>{c.title}</i><b>{(name || "?").slice(0, 1)}</b></span>}
       </div>
       <p className="aw-kicker">{c.title} · {w.exAequo ? "1re place ex aequo" : "1re place"}</p>
       <h3>{name}</h3>
       {w.title && <p className="aw-win-title">{w.title}</p>}
+      {voiceNom?.linkUrl && (
+        <VoiceNotePlayer
+          id={`winner-${c.id}-${voiceNom.id}`}
+          src={voiceNom.linkUrl}
+          title={voiceNom.title}
+          memberName={voiceMember?.name ?? (voiceNom.subtitle || null)}
+          portrait={voiceMember ? { m: voiceMember, face } : null}
+          compact
+        />
+      )}
       {w.mention && <p className="aw-small">{w.mention}</p>}
       {w.message && <blockquote>{w.message}</blockquote>}
       {w.pct != null && <p className="aw-small">{w.pct.toLocaleString("fr-FR")} % (publié par l&apos;organisation)</p>}

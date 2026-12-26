@@ -5,16 +5,17 @@
 //   - admin : préparation de l'édition, catégories, nommés, votants (participation sans les choix) ;
 //   - propriétaire : dépouillement, validation, publication, synchronisation du palmarès.
 import { getServiceClient } from "../supabase-admin";
+import { UPLOAD_BUCKET } from "../admin-upload";
 import { awardsMembers as studioMembers, type AwardsMember as StudioMember } from "./members";
 import { revalidateMembers } from "../revalidate-members";
-import { categoryIssues, joinNames, categoryOpen, editionVoting, isBallotKind, isCategoryStatus, isEditionStatus, parseConfig, publicPhase, validateAnswer } from "./engine";
+import { categoryIssues, joinNames, categoryOpen, editionVoting, isBallotKind, isCategoryStatus, isEditionStatus, parseConfig, publicPhase, validateAnswer, workSearchKind } from "./engine";
 import { tally, type Tally } from "./tally";
 import { codeHash, codeHint, ballotKey, digest, newCode, normalizeCode, votingConfigIssue, type VoterSession } from "./secrets";
 import { awardsStore, CastFailure, type AwardsStore, type ResultRow, type Voter } from "./store";
 import { withAward } from "./palmares";
 import { podiumFromRows, podiumPlaces } from "./podium";
 import { correctAwards, correctField, withHistoricalAdditions } from "../historical-corrections";
-import { NOMINEE_KINDS, type Answer, type Category, type Edition, type Nominee, type NomineeKind } from "./types";
+import { NOMINEE_KINDS, type Answer, type Category, type Edition, type Nominee, type NomineeKind, type WorkWinnerMeta } from "./types";
 import { normAwardKey, slugifyAward } from "./presets";
 import type { PublicAwards, PublicCategory, PublicMember, PublicNominee, PublicWinner } from "./public";
 
@@ -66,12 +67,18 @@ export const PRIVATE_CAT = new Set<Category["status"]>(["draft", "hidden"]);
 export const nomineesVisible = (e: Pick<Edition, "status">, c: Pick<Category, "status">) =>
   c.status === "nominations" || c.status === "open" || c.status === "closed" || (c.status === "announced" && NOMINATIONS_VISIBLE.has(e.status));
 
-/** Nommés, membres et intitulés désignés par des clés de résultat (n:, p:, c:, yes, no). */
-function resolveKeys(keys: readonly string[], c: Category, byId: Map<number, Nominee>) {
+/** Nommés, membres et intitulés désignés par des clés de résultat (n:, p:, c:, w:, yes, no). */
+function resolveKeys(keys: readonly string[], c: Category, byId: Map<number, Nominee>, workMeta?: Record<string, WorkWinnerMeta>) {
   const nomineeIds: number[] = [], memberIds: number[] = [];
   const labels: string[] = [];
+  let coverUrl: string | null = null;
   for (const k of keys) {
     if (k.startsWith("n:")) { const id = Number(k.slice(2)); if (byId.has(id)) nomineeIds.push(id); }
+    else if (k.startsWith("w:")) {
+      const meta = workMeta?.[k];
+      if (meta?.title) labels.push(meta.title);
+      if (!coverUrl && meta?.coverUrl) coverUrl = meta.coverUrl;
+    }
     else if (k.startsWith("p:")) {
       const parts = k.slice(2).split("-").map(Number).map((id) => byId.get(id)).filter((n): n is Nominee => !!n);
       memberIds.push(...parts.flatMap((n) => n.memberIds));
@@ -79,18 +86,20 @@ function resolveKeys(keys: readonly string[], c: Category, byId: Map<number, Nom
     } else if (k.startsWith("c:")) { const o = c.config.choices.find((x) => x.id === k.slice(2)); if (o) labels.push(o.label); }
     else if (k === "yes" || k === "no") labels.push(k === "yes" ? "Oui" : "Non");
   }
-  return { nomineeIds, memberIds: [...new Set(memberIds)], label: labels.length ? joinNames(labels) : null };
+  return { nomineeIds, memberIds: [...new Set(memberIds)], label: labels.length ? joinNames(labels) : null, ...(coverUrl ? { coverUrl } : {}) };
 }
 
 export function winnerOf(r: ResultRow, c: Category, nominees: Nominee[]): PublicWinner {
   const byId = new Map(nominees.map((n) => [n.id, n]));
-  const { nomineeIds, memberIds, label } = resolveKeys(r.winnerKeys, c, byId);
+  const { nomineeIds, memberIds, label, coverUrl } = resolveKeys(r.winnerKeys, c, byId, r.workMeta);
   // Places 2 et 3 : seulement les rangs, jamais de voix ni de pourcentage.
   const podium = podiumPlaces(r.podiumKeys)
-    .map(({ place, keys }) => ({ place, ...resolveKeys(keys, c, byId), exAequo: keys.length > 1 }))
+    .map(({ place, keys }) => ({ place, ...resolveKeys(keys, c, byId, r.workMeta), exAequo: keys.length > 1 }))
     .filter((p) => p.nomineeIds.length || p.memberIds.length || p.label);
   return {
-    nomineeIds, memberIds, label, title: r.palmaresTitle, mention: r.mention, message: r.message,
+    nomineeIds, memberIds, label: label ?? (r.winnerKeys.some((k) => k.startsWith("w:")) ? r.palmaresTitle : null),
+    title: r.palmaresTitle, mention: r.mention, message: r.message,
+    ...(coverUrl ? { coverUrl } : {}),
     pct: r.showPercent ? r.publishedPct : null, exAequo: r.winnerKeys.length > 1, podium,
   };
 }
@@ -119,6 +128,7 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
       mediaUrl: c.mediaUrl, kind: c.kind, rules: { min, max, points, allowAbstain, required, allowSelfVote, allowChange, tieBreak, choices, maxLength },
       status: c.status, opensAt: c.opensAt, closesAt: c.closesAt, open: !c.config.honorary && categoryOpen(e, c, now),
       config: { family: c.config.family || undefined, honorary: c.config.honorary || undefined },
+      ...(workSearchKind(c.slug) ? { workSearch: workSearchKind(c.slug)! } : {}),
       nominees: nomineesVisible(e, c) ? ns.map((n): PublicNominee => ({ id: n.id, kind: n.kind, memberIds: n.memberIds, title: n.title, subtitle: n.subtitle, description: n.description, imageUrl: n.imageUrl, linkUrl: n.linkUrl })) : null,
       winner: r ? winnerOf(r, c, ns) : null,
     };
@@ -638,9 +648,35 @@ async function categoryOf(store: AwardsStore, categoryId: number) {
   throw new AwardsError("Catégorie inconnue.", 404);
 }
 
+/** Extrait le chemin Supabase Storage d'une URL de note vocale (/api/awards/voice?path=...). */
+function voiceStoragePath(linkUrl: string | null | undefined): string | null {
+  if (!linkUrl) return null;
+  try {
+    const u = new URL(linkUrl, "https://local");
+    if (u.pathname !== "/api/awards/voice") return null;
+    const p = u.searchParams.get("path") ?? "";
+    return /^awards-voices\/[a-z0-9_.-]+\.(mp3|m4a|aac|ogg|opus|wav|webm)$/i.test(p) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Supprime un fichier audio remplacé ou retiré s'il n'est plus référencé ni archivé. */
+async function cleanupUnusedVoiceFile(store: AwardsStore, e: Edition, categoryId: number, oldPath: string | null) {
+  if (!oldPath || store.demo) return;
+  if (e.status === "results" || e.status === "archived") return;
+  const allCats = await store.categories(e.id);
+  const allNoms = await store.nominees(allCats.map((x) => x.id));
+  if (allNoms.some((n) => n.linkUrl?.includes(oldPath))) return;
+  const results = await store.results([categoryId]);
+  if (results.some((r) => r.publishedAt)) return;
+  const client = getServiceClient();
+  if (client) await client.storage.from(UPLOAD_BUCKET).remove([oldPath]).catch(() => undefined);
+}
+
 export async function adminSaveNominee(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
   const categoryId = intId(b.categoryId, "Catégorie");
-  const { c } = await categoryOf(store, categoryId);
+  const { e, c } = await categoryOf(store, categoryId);
   const id = b.id == null ? null : intId(b.id);
   const list = await store.nominees([categoryId]);
   const current = id ? list.find((n) => n.id === id) : undefined;
@@ -661,18 +697,23 @@ export async function adminSaveNominee(b: Record<string, unknown>, store: Awards
   }
   if (!current && list.length >= 40) throw new AwardsError("40 nommés au maximum par catégorie.");
   if (!current && patch.position === undefined) patch.position = list.reduce((m, n) => Math.max(m, n.position + 1), 0);
+  const oldVoice = current ? voiceStoragePath(current.linkUrl) : null;
   const saved = await store.saveNominee({ ...patch, ...(id ? { id } : {}), categoryId });
+  const newVoice = voiceStoragePath(saved.linkUrl);
+  if (oldVoice && oldVoice !== newVoice) await cleanupUnusedVoiceFile(store, e, categoryId, oldVoice);
   await store.audit({ actor: "admin", action: id ? (patch.withdrawn && !current?.withdrawn ? "nominee.withdraw" : "nominee.update") : "nominee.create", target: String(saved.id), details: { category: categoryId } });
   return saved;
 }
 
 export async function adminDeleteNominee(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
   const categoryId = intId(b.categoryId, "Catégorie");
-  const { c } = await categoryOf(store, categoryId);
+  const { e, c } = await categoryOf(store, categoryId);
   const n = (await store.nominees([categoryId])).find((x) => x.id === intId(b.id));
   if (!n) throw new AwardsError("Nommé inconnu.", 404);
   if (LOCKED_CAT.has(c.status)) throw new AwardsError("Le scrutin a commencé : retire le nommé au lieu de le supprimer (ses voix sont alors écartées du décompte, sans être effacées).", 409);
+  const oldVoice = voiceStoragePath(n.linkUrl);
   await store.deleteNominee(n.id);
+  if (oldVoice) await cleanupUnusedVoiceFile(store, e, categoryId, oldVoice);
   await store.audit({ actor: "admin", action: "nominee.delete", target: String(n.id), details: { category: categoryId } });
 }
 
@@ -869,11 +910,19 @@ export async function ownerValidate(b: Record<string, unknown>, store: AwardsSto
   // Podium publié par défaut ; le propriétaire peut le décocher (seul le lauréat sort alors).
   const podiumKeys = b.showPodium === false ? [] : podiumFromRows(t.rows, keys);
   const winRow = t.rows.find((r) => r.key === keys[0]);
+  const workMeta: Record<string, WorkWinnerMeta> = {};
+  const allKeys = new Set([...keys, ...podiumKeys.map((p) => p.replace(/^[23]:/, ""))]);
+  for (const k of allKeys) {
+    if (!k.startsWith("w:")) continue;
+    const row = t.rows.find((r) => r.key === k);
+    if (row) workMeta[k] = { title: row.label, ...(row.imageUrl ? { coverUrl: row.imageUrl } : {}), ...(row.year ? { year: row.year } : {}), ...(row.workKind ? { kind: row.workKind } : {}) };
+  }
   const year = e.year;
   const saved = await store.saveResult({
     categoryId: c.id, winnerKeys: keys, validatedAt: new Date().toISOString(), tallyDigest: d, tieNote: note,
     palmaresTitle: line(b.palmaresTitle, 80) || `${c.title} ${year}`, mention: line(b.mention, 120) || null, message: clean(b.message, 600) || null,
     showPercent, publishedPct: showPercent && winRow ? winRow.pct : null, publishedAt: null, podiumKeys,
+    ...(Object.keys(workMeta).length ? { workMeta } : {}),
   });
   await store.audit({ actor: "owner", action: "result.validate", target: String(c.id), details: { winners: keys.length, podium: podiumKeys.length, followsTally: matches, digest: d.slice(0, 12) } });
   return saved;

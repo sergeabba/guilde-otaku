@@ -17,6 +17,7 @@ import { joinNames } from "../../../lib/awards/engine";
 import { editionInk } from "../../../lib/awards/seal";
 import { familyOfCategory } from "../../../lib/awards/families";
 import { api, ApiError } from "../api";
+import VoiceNotePlayer from "../../components/VoiceNotePlayer";
 import { CeremonySound, DEFAULT_SOUND, hasTracks, loadSound, PHASE_HINT, PHASE_LABEL, PHASES, safeMusicUrl, saveSound, type Phase, type SoundSettings } from "./sound";
 import "../../awards/awards.css";
 import "./ceremonie.css";
@@ -383,6 +384,8 @@ function Suspenseful({ c, faces, face, onTick }: { c: CerCategory; faces: Map<nu
 function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; w: CerWinner; faces: Map<number, FaceData>; face: Face; accent: string; year: number; edition: string }) {
   const { ns, ids, name } = winnerIds(c, w);
   const first = ns[0];
+  const voiceNom = ns.find((n) => n.linkUrl?.startsWith("/api/awards/voice"));
+  const voiceMember = voiceNom?.memberIds[0] ? faces.get(voiceNom.memberIds[0]) : undefined;
   const gold = /ballon/i.test(c.title);
   const fam = familyOfCategory(c.slug, c.config?.family);
   // Hommage (Jaïze d'Or) : pas de confettis ni de secousse, un laurier qui se dessine.
@@ -399,8 +402,8 @@ function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; 
           : <AwardsSeal accent={gold ? "#c9a84c" : accent} metal={gold ? "gold" : "ivory"} ring={false} className="cer-burst" />}
         <span className="cer-fam-stamp" aria-hidden="true" style={{ "--fam": fam.color, "--fam-ink": fam.ink } as CSSProperties}><Emblem name={fam.emblem} /></span>
         <div className="cer-portrait">
-          {ids.length || first
-            ? <NomineeArt kind={first?.kind ?? (ids.length > 1 ? "group" : "member")} memberIds={ids} title={name} imageUrl={first?.imageUrl ?? null} faces={faces} face={face} />
+          {ids.length || first || w.coverUrl
+            ? <NomineeArt kind={first?.kind ?? (ids.length > 1 ? "group" : w.coverUrl ? "anime" : "member")} memberIds={ids} title={name} imageUrl={first?.imageUrl ?? w.coverUrl ?? null} faces={faces} face={face} />
             : <span className="aw-art aw-art-type" aria-hidden="true"><i>{c.title}</i><b>{(name || "?").slice(0, 1)}</b></span>}
         </div>
       </div>
@@ -413,6 +416,18 @@ function Reveal({ c, w, faces, face, accent, year, edition }: { c: CerCategory; 
           )))}
         </h2>
         <p className="cer-award"><span>{c.title}</span><b>{w.title || `${c.title} ${year}`}</b></p>
+        {voiceNom?.linkUrl && (
+          <div style={{ marginTop: 14, maxWidth: 460 }}>
+            <VoiceNotePlayer
+              id={`ceremony-${c.id}-${voiceNom.id}`}
+              src={voiceNom.linkUrl}
+              title={voiceNom.title}
+              memberName={voiceMember?.name ?? (voiceNom.subtitle || null)}
+              portrait={voiceMember ? { m: voiceMember, face } : null}
+              compact
+            />
+          </div>
+        )}
         {w.mention && <p className="cer-mention">{w.mention}</p>}
         {w.message && <blockquote className="cer-message">{w.message}</blockquote>}
         {w.pct != null && <p className="cer-pct">{w.pct.toLocaleString("fr-FR")} % des voix</p>}

@@ -109,6 +109,27 @@ export interface Nominee {
   withdrawn: boolean;
 }
 
+/** Identité canonique d'une œuvre proposée par un votant (recherche dynamique ou saisie manuelle). */
+export interface WorkVote {
+  canonicalKey: string;
+  provider: "anilist" | "jikan" | "tmdb" | "mangadex" | "manual";
+  externalId: string;
+  crossIds?: { anilistId?: number; malId?: number };
+  kind: "ANIME" | "MANGA";
+  title: string;
+  altTitles?: string[];
+  coverUrl?: string | null;
+  year?: number | null;
+  manual?: boolean;
+}
+
+export interface WorkWinnerMeta {
+  title: string;
+  coverUrl?: string | null;
+  year?: number | null;
+  kind?: "ANIME" | "MANGA";
+}
+
 /** Réponse d'un votant pour une catégorie, déjà validée par le serveur. */
 export type Answer =
   | { abstain: true }
@@ -118,6 +139,7 @@ export type Answer =
   | { members: number[] }
   | { value: "yes" | "no" }
   | { choices: string[] }
-  | { text: string };
+  | { text: string }
+  | { work: WorkVote };
 
 export type AnswerMap = Record<number, Answer>;

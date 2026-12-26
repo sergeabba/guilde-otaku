@@ -30,7 +30,7 @@ export async function uploadPortrait(
   file: File,
   opts: { kind: UploadKind; memberId: number; memberName: string },
   onStep?: (step: "compression" | "autorisation" | "envoi") => void,
-): Promise<{ publicUrl: string; field: string }> {
+): Promise<{ publicUrl: string; path: string; field: string }> {
   onStep?.("compression");
   const body = opts.kind === "photo" || opts.kind === "anime" || opts.kind === "visuel" ? await shrinkImage(file) : file;
   const contentType = body.type || file.type;
@@ -60,7 +60,7 @@ export async function uploadPortrait(
     const detail = await put.json().catch(() => null);
     throw new UploadError(`Le stockage a refusé le fichier${detail?.message ? ` (${detail.message})` : ""}`);
   }
-  return { publicUrl: plan.publicUrl, field: plan.field };
+  return { publicUrl: plan.publicUrl, path: plan.path as string, field: plan.field };
 }
 
 /** Affiche ou visuel (Awards, événements) : même circuit, sans membre rattaché. */
@@ -73,4 +73,10 @@ export async function uploadVisual(file: File, label: string, onStep?: (step: "c
 export async function uploadAudio(file: File, label: string, onStep?: (step: "compression" | "autorisation" | "envoi") => void): Promise<string> {
   const { publicUrl } = await uploadPortrait(file, { kind: "audio", memberId: 0, memberName: label }, onStep);
   return publicUrl;
+}
+
+/** Note vocale des Awards : stockée dans awards-voices/ et servie via contrôle de permission. */
+export async function uploadVoiceNote(file: File, label: string, onStep?: (step: "compression" | "autorisation" | "envoi") => void): Promise<{ path: string; publicUrl: string }> {
+  const { publicUrl, path } = await uploadPortrait(file, { kind: "voice", memberId: 0, memberName: label }, onStep);
+  return { path, publicUrl };
 }

@@ -18,11 +18,13 @@ import { NOMINEE_KINDS, type BallotKind, type CandidateType, type CategoryConfig
 import { parseNomineesInput } from "../../lib/awards/presets";
 import { Emblem, NOMINEE_KIND_LABEL, NomineeArt, type FaceData } from "../awards/parts";
 import { adminOp, api } from "./api";
+import VoiceNoteField, { type UploadedVoice } from "./VoiceNoteField";
 
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<boolean>;
 type Confirm = (o: ConfirmOptions) => Promise<boolean>;
 
 function defaultNomineeKind(candidate: CandidateType, ballot: BallotKind, slug: string): NomineeKind {
+  if (/note[-_]?vocale/i.test(slug)) return "music";
   if (ballot === "pair") return "member";
   if (candidate === "duo" || candidate === "couple") return "duo";
   if (candidate === "groupe") return "group";
@@ -126,22 +128,25 @@ export default function NomineesStudio({ categoryId, slug, kind, config, locked,
     return <p className="am-help">Ce type de question n&apos;a pas de nommés.</p>;
   }
 
+  const isVoiceCategory = /note[-_]?vocale/i.test(slug);
   const allowedKinds = NOMINEE_KINDS.filter((k) => {
+    if (isVoiceCategory) return k === "music";
     if (kind === "pair") return k === "member";
     if (config.candidate === "duo" || config.candidate === "couple") return k === "duo";
     return true;
   });
-  const usesMembers = ["member", "duo", "group", "team"].includes(n.kind);
-  const isWork = n.kind === "anime" || n.kind === "manga";
+  const usesMembers = isVoiceCategory || ["member", "duo", "group", "team"].includes(n.kind);
+  const isWork = !isVoiceCategory && (n.kind === "anime" || n.kind === "manga");
   const autoTitle = (ids: number[]) => ids.map((id) => byId.get(id)?.name ?? "").filter(Boolean).join(ids.length > 2 ? ", " : " et ");
 
   const addMember = (id: number) => {
-    const ids = n.kind === "member" ? [id] : n.kind === "duo" ? (n.memberIds.includes(id) ? n.memberIds : [...n.memberIds, id].slice(0, 2)) : n.memberIds.includes(id) ? n.memberIds : [...n.memberIds, id];
+    const singleMember = n.kind === "member" || isVoiceCategory;
+    const ids = singleMember ? [id] : n.kind === "duo" ? (n.memberIds.includes(id) ? n.memberIds : [...n.memberIds, id].slice(0, 2)) : n.memberIds.includes(id) ? n.memberIds : [...n.memberIds, id];
     const wasAuto = !n.title || n.title === autoTitle(n.memberIds);
     setN({
       ...n, memberIds: ids,
-      ...(wasAuto ? { title: autoTitle(ids) } : {}),
-      ...(n.kind === "member" && byId.get(id) ? { subtitle: n.subtitle || byId.get(id)!.rank } : {}),
+      ...(wasAuto && !isVoiceCategory ? { title: autoTitle(ids) } : {}),
+      ...(singleMember && byId.get(id) ? { subtitle: n.subtitle || (isVoiceCategory ? byId.get(id)!.name : byId.get(id)!.rank) } : {}),
     });
     setMemberQ("");
   };
@@ -226,8 +231,21 @@ export default function NomineesStudio({ categoryId, slug, kind, config, locked,
     if (ok) setMode("single");
   };
 
+  const saveMultiVoices = async (items: UploadedVoice[]) => {
+    await run(async () => {
+      const bulk = items.map((it) => ({
+        kind: "music" as NomineeKind,
+        memberIds: [] as number[],
+        title: it.suggestedTitle || "Note vocale",
+        subtitle: it.duration > 0 ? `${Math.floor(it.duration / 60)}:${String(Math.round(it.duration % 60)).padStart(2, "0")}` : "",
+        linkUrl: it.linkUrl,
+      }));
+      await adminOp("nominees.bulkSave", { categoryId, items: bulk });
+    }, `${items.length} note(s) vocale(s) ajoutée(s).`);
+  };
+
   const needsTwoMembers = n.kind === "duo" && n.memberIds.length !== 2;
-  const memberMissing = usesMembers && !n.memberIds.length;
+  const memberMissing = !isVoiceCategory && usesMembers && !n.memberIds.length;
   const canSave = !!n.title.trim() && !memberMissing && !needsTwoMembers;
 
   return (
@@ -350,7 +368,7 @@ export default function NomineesStudio({ categoryId, slug, kind, config, locked,
 
               {usesMembers && !locked && (
                 <div className="am-field">
-                  <span>Membres de l&apos;annuaire{n.kind === "duo" ? " (2 requis)" : ""}</span>
+                  <span>{isVoiceCategory ? "Membre associé (facultatif)" : `Membres de l'annuaire${n.kind === "duo" ? " (2 requis)" : ""}`}</span>
                   {n.memberIds.length > 0 && (
                     <div className="am-row">
                       {n.memberIds.map((id) => <Chip key={id} active onClick={() => setN({ ...n, memberIds: n.memberIds.filter((x) => x !== id) })}>{byId.get(id)?.name ?? id} ×</Chip>)}
@@ -365,9 +383,24 @@ export default function NomineesStudio({ categoryId, slug, kind, config, locked,
                 </div>
               )}
 
-              <label className="am-field"><span>Nom affiché <b>*</b></span><input className="am-input" value={n.title} maxLength={100} onChange={(ev) => setN({ ...n, title: ev.target.value })} /></label>
+              <label className="am-field"><span>{isVoiceCategory ? "Titre de la note vocale" : "Nom affiché"} <b>*</b></span><input className="am-input" value={n.title} maxLength={100} onChange={(ev) => setN({ ...n, title: ev.target.value })} /></label>
               <label className="am-field"><span>Sous-titre</span><input className="am-input" value={n.subtitle} maxLength={120} onChange={(ev) => setN({ ...n, subtitle: ev.target.value })} placeholder="Ex. : rang, année, auteur, date de l'événement…" /></label>
-              <label className="am-field"><span>Pourquoi cette nomination / description</span><textarea className="am-input" rows={2} value={n.description} maxLength={800} onChange={(ev) => setN({ ...n, description: ev.target.value })} /></label>
+              <label className="am-field"><span>{isVoiceCategory ? "Description (facultative)" : "Pourquoi cette nomination / description"}</span><textarea className="am-input" rows={2} value={n.description} maxLength={800} onChange={(ev) => setN({ ...n, description: ev.target.value })} /></label>
+
+              {isVoiceCategory && !locked && (
+                <VoiceNoteField
+                  categoryId={categoryId}
+                  value={n.linkUrl || null}
+                  title={n.title}
+                  memberName={n.memberIds[0] ? byId.get(n.memberIds[0])?.name : undefined}
+                  onChange={(url, suggested) => setN((prev) => ({
+                    ...prev,
+                    linkUrl: url ?? "",
+                    ...(suggested && !prev.title.trim() ? { title: suggested } : {}),
+                  }))}
+                  onMultiUploaded={!n.id ? saveMultiVoices : undefined}
+                />
+              )}
 
               {!usesMembers && (
                 <VisualField
@@ -379,7 +412,9 @@ export default function NomineesStudio({ categoryId, slug, kind, config, locked,
                   hint="Envoi direct vers le stockage du site ou lien https://."
                 />
               )}
-              <label className="am-field"><span>Lien ou média (facultatif : audio, vidéo, fiche)</span><input className="am-input" value={n.linkUrl} maxLength={500} onChange={(ev) => setN({ ...n, linkUrl: ev.target.value })} placeholder="https://… ou /…" /></label>
+              {!isVoiceCategory && (
+                <label className="am-field"><span>Lien ou média (facultatif : audio, vidéo, fiche)</span><input className="am-input" value={n.linkUrl} maxLength={500} onChange={(ev) => setN({ ...n, linkUrl: ev.target.value })} placeholder="https://… ou /…" /></label>
+              )}
 
               {(n.title.trim() || n.memberIds.length > 0 || n.imageUrl) && (
                 <div className="aa-nom-card-preview">

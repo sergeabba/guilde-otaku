@@ -31,6 +31,8 @@ export interface PublicWinner {
   title: string | null;
   mention: string | null;
   message: string | null;
+  /** Couverture d'une œuvre lauréate issue d'un vote dynamique. */
+  coverUrl?: string | null;
   /** Seulement si le propriétaire l'a explicitement publié. */
   pct: number | null;
   exAequo: boolean;
@@ -38,13 +40,15 @@ export interface PublicWinner {
   podium: PublicPodiumPlace[];
 }
 
-export interface PublicPodiumPlace { place: number; nomineeIds: number[]; memberIds: number[]; label: string | null; exAequo: boolean }
+export interface PublicPodiumPlace { place: number; nomineeIds: number[]; memberIds: number[]; label: string | null; coverUrl?: string | null; exAequo: boolean }
 
 export interface PublicCategory {
   id: number; position: number; slug: string; title: string; description: string; question: string; emblem: string;
   mediaUrl: string | null; kind: BallotKind; rules: PublicRules; status: CategoryStatus; opensAt: string | null; closesAt: string | null;
   /** Famille d'affichage choisie par l'admin, distinction honorifique (sans scrutin). */
   config?: { family?: string; honorary?: boolean };
+  /** Recherche dynamique Anime/Manga activée côté votant pour cette catégorie. */
+  workSearch?: "ANIME" | "MANGA";
   /** Ouverte au vote à l'instant du rendu. */
   open: boolean;
   /** null tant que les nominations ne sont pas annoncées. */

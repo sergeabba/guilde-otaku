@@ -6,7 +6,7 @@
 //     apparaître sur le site public ni sur un aperçu Vercel (qui tourne en production).
 import { getServiceClient } from "../supabase-admin";
 import { parseConfig } from "./engine";
-import type { Answer, BallotKind, Category, CategoryStatus, Edition, EditionStatus, Nominee, NomineeKind } from "./types";
+import type { Answer, BallotKind, Category, CategoryStatus, Edition, EditionStatus, Nominee, NomineeKind, WorkWinnerMeta } from "./types";
 
 if (typeof window !== "undefined") throw new Error("Le stockage des Awards est réservé au serveur.");
 
@@ -20,6 +20,8 @@ export interface ResultRow {
   publishedPct: number | null; publishedAt: string | null; palmaresSynced: number[];
   /** Places 2 et 3 figées à la validation ("place:clé"), vide si le podium n'est pas publié. */
   podiumKeys: string[];
+  /** Métadonnées des œuvres lauréates ou sur le podium issues d'un vote dynamique. */
+  workMeta?: Record<string, WorkWinnerMeta>;
 }
 export interface AuditRow { id: number; at: string; actor: "admin" | "owner" | "voter" | "system"; action: string; target: string | null; details: Record<string, unknown> }
 
@@ -100,11 +102,12 @@ const toResult = (r: Row): ResultRow => ({
   tieNote: sn(r.tie_note), palmaresTitle: sn(r.palmares_title), mention: sn(r.mention), message: sn(r.message), showPercent: r.show_percent === true,
   publishedPct: r.published_pct == null ? null : n(r.published_pct), publishedAt: sn(r.published_at), palmaresSynced: ((r.palmares_synced as unknown[]) ?? []).map(Number),
   podiumKeys: Array.isArray(r.podium_keys) ? (r.podium_keys as unknown[]).map(String) : [],
+  workMeta: r.work_meta && typeof r.work_meta === "object" && !Array.isArray(r.work_meta) ? (r.work_meta as Record<string, WorkWinnerMeta>) : undefined,
 });
 const fromResult = (x: Partial<ResultRow>): Row => strip({
   category_id: x.categoryId, winner_keys: x.winnerKeys, validated_at: x.validatedAt, tally_digest: x.tallyDigest, tie_note: x.tieNote,
   palmares_title: x.palmaresTitle, mention: x.mention, message: x.message, show_percent: x.showPercent, published_pct: x.publishedPct,
-  published_at: x.publishedAt, palmares_synced: x.palmaresSynced, podium_keys: x.podiumKeys,
+  published_at: x.publishedAt, palmares_synced: x.palmaresSynced, podium_keys: x.podiumKeys, work_meta: x.workMeta,
 });
 function strip(o: Row): Row { return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)); }
 
@@ -203,11 +206,12 @@ class SupabaseStore implements AwardsStore {
   async saveResult(x: Partial<ResultRow> & { categoryId: number }) {
     const up = (row: Row) => this.db().from("awards_results").upsert(row, { onConflict: "category_id" }).select("*");
     let res = await up(fromResult(x));
-    // Colonne podium_keys absente (migration du podium pas encore lancée) : on enregistre le
-    // résultat sans podium plutôt que d'échouer ; l'admin signale que le podium n'est pas gardé.
-    if (res.error && /podium_keys/.test(res.error.message ?? "")) {
-      const { podium_keys: _drop, ...rest } = fromResult(x); void _drop;
-      res = await up(rest);
+    // Colonne podium_keys ou work_meta absente : on enregistre sans bloquer.
+    if (res.error && /podium_keys|work_meta/.test(res.error.message ?? "")) {
+      const row = fromResult(x);
+      if (/podium_keys/.test(res.error.message ?? "")) delete row.podium_keys;
+      if (/work_meta/.test(res.error.message ?? "")) delete row.work_meta;
+      res = await up(row);
     }
     return toResult((this.ok(res) as Row[])[0]);
   }
