@@ -28,7 +28,9 @@ export default function WorkSearchField({
   selected,
   onSelect,
   onClear,
+  simulation = false,
 }: {
+  simulation?: boolean;
   kind: "ANIME" | "MANGA";
   selected: WorkVote | null;
   onSelect: (w: WorkVote) => void;
@@ -53,7 +55,7 @@ export default function WorkSearchField({
       return;
     }
 
-    const cacheKey = `${kind}:${q.toLowerCase()}`;
+    const cacheKey = `${simulation}:${kind}:${q.toLowerCase()}`;
     const cached = clientCache.get(cacheKey);
     if (cached) {
       setResults(cached);
@@ -69,7 +71,7 @@ export default function WorkSearchField({
       const ctrl = new AbortController();
       abortRef.current = ctrl;
 
-      fetch(`/api/awards/works?q=${encodeURIComponent(q)}&kind=${kind}`, {
+      fetch(`${simulation ? "/api/admin/awards/works" : "/api/awards/works"}?q=${encodeURIComponent(q)}&kind=${kind}`, {
         signal: ctrl.signal,
         cache: "no-store",
       })
@@ -96,7 +98,7 @@ export default function WorkSearchField({
       window.clearTimeout(timer);
       abortRef.current?.abort();
     };
-  }, [query, kind]);
+  }, [query, kind, simulation]);
 
   const pick = (w: VoterWorkResult) => {
     onSelect(toWorkVote(w));

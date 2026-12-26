@@ -466,3 +466,43 @@ li[data-level="warn"] .aa-wiz-tag { color: #fbbf24; }
 .aa-voice-bar i { display: block; height: 100%; background: var(--am-gold); transition: width 180ms ease; }
 .aa-voice-preview { display: grid; gap: 6px; }
 .aa-voice-preview > small { color: var(--am-dim); font: 800 .78rem var(--am-font); text-transform: uppercase; }
+
+/* Simulation privee du bulletin */
+.aa-simulator {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.aa-sim-header {
+  padding: 22px;
+  background: #1e1b16;
+  border: 1px solid #c9a84c;
+  border-left: 5px solid #c9a84c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.aa-sim-header h2 { margin: 8px 0; }
+.aa-sim-header p { margin: 0; color: #ded5bd; }
+.aa-sim-label {
+  color: #e8c76b;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+.aa-sim-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 15px;
+  align-items: end;
+}
+.aa-simulator .aw-desk {
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.aa-simulator .aw-page {
+  min-width: 0;
+  min-height: 0;
+}

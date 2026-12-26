@@ -24,6 +24,7 @@ import Voters from "./Voters";
 import OwnerPanel from "./OwnerPanel";
 import Assistant from "./Assistant";
 import NomineesStudio from "./NomineesStudio";
+import VoteSimulation from "./VoteSimulation";
 import "./admin-awards.css";
 
 const CANDIDATE_LABEL: Record<CandidateType, string> = {
@@ -31,9 +32,9 @@ const CANDIDATE_LABEL: Record<CandidateType, string> = {
   oeuvre: "Œuvre (anime, manga...)", expression: "Mot ou moment", libre: "Libre",
 };
 
-type Tab = "assistant" | "edition" | "categories" | "votants" | "hall" | "resultats";
+type Tab = "assistant" | "edition" | "categories" | "votants" | "hall" | "resultats" | "simulation";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "assistant", label: "Assistant" }, { key: "edition", label: "Édition" }, { key: "categories", label: "Catégories et nommés" }, { key: "votants", label: "Votants" }, { key: "hall", label: "Hall of Fame" }, { key: "resultats", label: "Résultats (propriétaire)" },
+  { key: "assistant", label: "Assistant" }, { key: "simulation", label: "Simuler le vote" }, { key: "edition", label: "Édition" }, { key: "categories", label: "Catégories et nommés" }, { key: "votants", label: "Votants" }, { key: "hall", label: "Hall of Fame" }, { key: "resultats", label: "Résultats (propriétaire)" },
 ];
 const EDITION_STATUS: { key: EditionStatus; label: string; help: string }[] = [
   { key: "draft", label: "Brouillon", help: "Invisible du public." },
@@ -100,7 +101,10 @@ export default function AdminAwardsPage() {
   return (
     <AdminShell section="awards" title="Guilde Otaku Awards"
       intro="Prépare l'édition, ses catégories, ses nommés et ses votants. Les résultats ne s'affichent jamais ici : seul le propriétaire, avec sa phrase secrète, y a accès."
-      actions={e ? <a className="am-btn" href="/awards" target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" /> Voir la page publique</a> : undefined}>
+      actions={e ? <>
+        <button type="button" className="am-btn" onClick={() => setTab("simulation")}>Simuler le vote</button>
+        <a className="am-btn" href="/awards" target="_blank" rel="noreferrer"><ExternalLink size={16} aria-hidden="true" /> Voir la page publique</a>
+      </> : undefined}>
       {state?.demo && <div className="am-alert am-alert--info">Démonstration locale : données fictives en mémoire, jamais écrites en base.</div>}
       {state && !state.available && (
         <div className="am-alert am-alert--info" role="alert">
@@ -130,6 +134,7 @@ export default function AdminAwardsPage() {
                 {tab === "categories" && <Categories e={e} state={state} members={members} run={run} confirm={confirm} />}
                 {tab === "votants" && <Voters e={e} state={state} members={members} run={run} confirm={confirm} notify={notify} />}
                 {tab === "hall" && <><HallPanel members={members} /><ArchivePanel members={members} confirm={confirm} notify={notify} /></>}
+                {tab === "simulation" && <VoteSimulation key={e.id} e={e} state={state} members={members} />}
                 {tab === "resultats" && <OwnerPanel e={e} members={members} notify={notify} confirm={confirm} />}
               </div>
             </>

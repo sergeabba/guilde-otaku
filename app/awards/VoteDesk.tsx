@@ -9,6 +9,7 @@ import type { PublicCategory } from "../../lib/awards/public";
 import type { WorkVote } from "../../lib/awards/types";
 import { NomineeArt, type FaceData } from "./parts";
 import WorkSearchField from "./WorkSearchField";
+import { simulationCast, type SimulationData } from "../../lib/awards/simulation";
 import VoiceNotePlayer from "../components/VoiceNotePlayer";
 
 type Draft = Record<number, unknown>;
@@ -63,10 +64,22 @@ function complete(c: PublicCategory, a: unknown): boolean {
   }
 }
 
-export default function VoteDesk({ edition, categories, faces, face }: { edition: string; categories: PublicCategory[]; faces: Map<number, FaceData>; face: Face }) {
+export default function VoteDesk({ edition, categories, faces, face, simulation }: {
+  edition: string;
+  categories: PublicCategory[];
+  faces: Map<number, FaceData>;
+  face: Face;
+  simulation?: SimulationData;
+}) {
   const open = useMemo(() => categories.filter((c) => c.open && c.nominees), [categories]);
-  const [me, setMe] = useState<Me | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [me, setMe] = useState<Me | null>(() => simulation ? {
+    label: "Simulation admin",
+    edition,
+    voterMemberId: simulation.voterMemberId,
+    answers: {},
+    voting: true
+  } : null);
+  const [loading, setLoading] = useState(!simulation);
   const [code, setCode] = useState("");
   const [draft, setDraft] = useState<Draft>({});
   const [step, setStep] = useState(0); // 0..open.length-1 : catégories ; open.length : relecture
@@ -76,22 +89,25 @@ export default function VoteDesk({ edition, categories, faces, face }: { edition
   const [done, setDone] = useState(false);
 
   const load = useCallback(async () => {
+    if (simulation) return;
     const r = await fetch("/api/awards/vote", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
     const v: Me | null = r?.voter && r.voter.edition === edition ? r.voter : null;
     setMe(v);
     if (v) setDraft({ ...v.answers });
     setLoading(false);
-  }, [edition]);
+  }, [edition, simulation]);
 
   useEffect(() => {
+    if (simulation) return;
     const m = /(?:^|[#&])code=([A-Za-z0-9-]{12,20})/.exec(location.hash);
     if (m) { const c = m[1].toUpperCase(); history.replaceState(null, "", location.pathname + location.search + "#voter"); queueMicrotask(() => setCode(c)); }
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
-  }, [load]);
+  }, [load, simulation]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
+    if (simulation) return;
     setBusy(true); setError(null);
     const r = await fetch("/api/awards/vote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, edition }) });
     const j = await r.json().catch(() => ({}));
@@ -102,6 +118,15 @@ export default function VoteDesk({ edition, categories, faces, face }: { edition
   }
 
   async function logout() {
+    if (simulation) {
+      setMe(m => m ? { ...m, answers: {} } : m);
+      setDraft({});
+      setStep(0);
+      setDone(false);
+      setError(null);
+      setFieldErr({});
+      return;
+    }
     await fetch("/api/awards/vote", { method: "DELETE" });
     setMe(null); setDraft({}); setStep(0); setDone(false);
   }
@@ -115,6 +140,19 @@ export default function VoteDesk({ edition, categories, faces, face }: { edition
   async function submit() {
     setBusy(true); setError(null); setFieldErr({});
     const answers = Object.fromEntries(changed.map((c) => [c.id, draft[c.id] ?? null]));
+    if (simulation) {
+      const result = simulationCast(simulation, answers, saved);
+      setBusy(false);
+      if (Object.keys(result.fields).length) {
+        setFieldErr(result.fields);
+        setError("Certaines réponses de test sont invalides.");
+        return;
+      }
+      setMe(m => m ? { ...m, answers: result.answers } : m);
+      setDraft({ ...result.answers });
+      setDone(true);
+      return;
+    }
     const r = await fetch("/api/awards/vote", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
@@ -163,7 +201,7 @@ export default function VoteDesk({ edition, categories, faces, face }: { edition
           <p className="aw-kicker">Bulletin de {me.label}</p>
           <p className="aw-small">{answeredCount} / {open.length} catégories remplies</p>
         </div>
-        <button className="aw-link" onClick={logout}>Se déconnecter</button>
+        <button className="aw-link" onClick={logout}>{simulation ? "Réinitialiser le test" : "Se déconnecter"}</button>
       </header>
       <ol className="aw-steps" aria-label="Catégories">
         {open.map((x, i) => (
@@ -183,7 +221,7 @@ export default function VoteDesk({ edition, categories, faces, face }: { edition
           {locked(c) ? (
             <p className="aw-locked">Réponse enregistrée : {summary(c, saved[c.id])}. Elle ne peut plus être modifiée.</p>
           ) : (
-            <Answer c={c} value={draft[c.id]} onChange={(v) => setDraft((d) => ({ ...d, [c.id]: v }))} faces={faces} face={face} voterMemberId={me.voterMemberId} />
+            <Answer c={c} value={draft[c.id]} onChange={(v) => setDraft((d) => ({ ...d, [c.id]: v }))} faces={faces} face={face} voterMemberId={me.voterMemberId} simulation={!!simulation} />
           )}
           {fieldErr[c.id] && <p className="aw-error" role="alert">{fieldErr[c.id]}</p>}
           <div className="aw-q-nav">
@@ -209,7 +247,7 @@ export default function VoteDesk({ edition, categories, faces, face }: { edition
           {missingRequired.length > 0 && <p className="aw-error">Catégories obligatoires sans réponse : {missingRequired.map((x) => x.title).join(", ")}.</p>}
           {error && <p className="aw-error" role="alert">{error}</p>}
           {done && !changed.length ? (
-            <p className="aw-ok" role="status">Bulletin enregistré. Merci ! Tu peux revenir le modifier tant que le scrutin et les règles de chaque catégorie le permettent.</p>
+            <p className="aw-ok" role="status">{simulation ? "Simulation réussie : aucun vote réel enregistré." : "Bulletin enregistré. Merci ! Tu peux revenir le modifier tant que le scrutin et les règles de chaque catégorie le permettent."}</p>
           ) : (
             <button className="aw-btn aw-btn-gold" onClick={submit} disabled={busy || !changed.length || missingRequired.length > 0}>
               {busy ? "Envoi…" : changed.length ? `Confirmer ${changed.length} réponse${changed.length > 1 ? "s" : ""}` : "Rien de nouveau à envoyer"}
@@ -221,7 +259,7 @@ export default function VoteDesk({ edition, categories, faces, face }: { edition
   );
 }
 
-function Answer({ c, value, onChange, faces, face, voterMemberId }: { c: PublicCategory; value: unknown; onChange: (v: unknown) => void; faces: Map<number, FaceData>; face: Face; voterMemberId: number | null }) {
+function Answer({ c, value, onChange, faces, face, voterMemberId, simulation }: { c: PublicCategory; value: unknown; onChange: (v: unknown) => void; faces: Map<number, FaceData>; face: Face; voterMemberId: number | null; simulation?: boolean }) {
   const o = (value ?? {}) as Record<string, unknown>;
   const ns = c.nominees ?? [];
   const self = (memberIds: number[]) => !c.rules.allowSelfVote && voterMemberId != null && memberIds.includes(voterMemberId);
@@ -278,6 +316,7 @@ function Answer({ c, value, onChange, faces, face, voterMemberId }: { c: PublicC
       {c.workSearch && c.kind === "single" && (
         <WorkSearchField
           kind={c.workSearch}
+          simulation={simulation}
           selected={selectedWork}
           onSelect={(w) => onChange({ work: w })}
           onClear={() => onChange(null)}
