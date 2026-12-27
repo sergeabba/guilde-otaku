@@ -14,7 +14,7 @@ const cookieOpts = (maxAge: number) => ({ httpOnly: true, secure: secureCookie()
 /** Mon bulletin (mes propres réponses seulement). */
 export async function GET(req: NextRequest) {
   const s = session(req);
-  if (!s) return json({ voter: null, publicVotingRelease: "c6952aa939284f3b90c953b2e3582bb4" });
+  if (!s) return json({ voter: null, publicVotingRelease: "4d39e9fe674e4e6aae8a9c1d3de0d07b" });
   try { return json({ voter: await voterMe(s) }); } catch (e) { return failFrom(e); }
 }
 

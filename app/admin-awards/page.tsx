@@ -25,6 +25,10 @@ import OwnerPanel from "./OwnerPanel";
 import LiveOwnerResults from "./LiveOwnerResults";
 import Assistant from "./Assistant";
 import NomineesStudio from "./NomineesStudio";
+import {
+  resolveCategoryEditorStatus,
+  type CategoryStatusIntent
+} from "../../lib/awards/category-editor";
 import VoteSimulation from "./VoteSimulation";
 import "./admin-awards.css";
 
@@ -317,17 +321,87 @@ function Categories({ e, state, members, run, confirm }: { e: Edition; state: Ad
   );
 }
 
-function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }: { e: Edition; d: CatDraft; setD: (d: CatDraft | null) => void; current?: Category; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
+function CategorySheet({ e, d: draft, setD, current, nominees, members, run, confirm }: { e: Edition; d: CatDraft; setD: (d: CatDraft | null) => void; current?: Category; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
   const locked = !!current && (current.status === "open" || current.status === "closed");
-  const set = (p: Partial<CatDraft>) => setD({ ...d, ...p });
+
+  const [statusIntent, setStatusIntent] =
+    useState<CategoryStatusIntent | null>(null);
+
+  const resolution = resolveCategoryEditorStatus(
+    draft,
+    current,
+    statusIntent
+  );
+
+  const statusChangedExternally =
+    !!current && draft.status !== current.status;
+
+  const d: CatDraft = {
+    ...draft,
+    status: resolution.status,
+    ...(locked && current
+      ? {
+          kind: current.kind,
+          config: current.config
+        }
+      : {}),
+    ...(locked && current && statusChangedExternally
+      ? {
+          opensAt: current.opensAt,
+          closesAt: current.closesAt
+        }
+      : {})
+  };
+
+  const set = (p: Partial<CatDraft>) => setD({
+    ...d,
+    status: current?.status ?? d.status,
+    ...p
+  });
   const cfg = (p: Partial<CategoryConfig>) => set({ config: parseConfig(d.kind, { ...d.config, ...p }) });
   const dirty = !current || JSON.stringify({ ...d, mediaUrl: d.mediaUrl || null }) !== JSON.stringify({ id: current.id, slug: current.slug, title: current.title, question: current.question, description: current.description, emblem: current.emblem, mediaUrl: current.mediaUrl, kind: current.kind, config: current.config, status: current.status, opensAt: current.opensAt, closesAt: current.closesAt });
   const issues = categoryIssues({ ...d }, nominees);
   const save = async (status?: Category["status"]) => {
-    const body: Record<string, unknown> = { editionId: e.id, ...(d.id ? { id: d.id } : {}), slug: d.slug || slugify(d.title), title: d.title, question: d.question, description: d.description, emblem: d.emblem, mediaUrl: d.mediaUrl, opensAt: d.opensAt, closesAt: d.closesAt, status: status ?? d.status };
-    if (!locked) { body.kind = d.kind; body.config = d.config; }
+    const body: Record<string, unknown> = { editionId: e.id, ...(d.id ? { id: d.id } : {}), slug: d.slug || slugify(d.title), title: d.title, question: d.question, description: d.description, emblem: d.emblem, mediaUrl: d.mediaUrl };
+    const requestedStatus = status ?? resolution.requested;
+
+    // Le simple enregistrement des textes ne change plus le statut.
+    if (!current || (
+      requestedStatus &&
+      (!locked ||
+        requestedStatus === "open" ||
+        requestedStatus === "closed")
+    )) {
+      body.status = requestedStatus ?? d.status;
+    }
+
+    if (!current || d.opensAt !== current.opensAt)
+      body.opensAt = d.opensAt;
+
+    if (!current || d.closesAt !== current.closesAt)
+      body.closesAt = d.closesAt;
+
+    if (!current || (!locked && d.kind !== current.kind))
+      body.kind = d.kind;
+
+    if (!current || (
+      !locked &&
+      JSON.stringify(d.config) !== JSON.stringify(current.config)
+    )) {
+      body.config = d.config;
+    }
     body.publishRanking = !!d.config.publishRanking;
-    const ok = await run(async () => { const c = await adminOp<Category>("category.save", body); setD({ ...d, id: c.id, slug: c.slug, status: c.status, config: c.config }); }, "Catégorie enregistrée.");
+    const ok = await run(async () => { const c = await adminOp<Category>("category.save", body); setStatusIntent(null);
+      setD({
+        ...d,
+        id: c.id,
+        slug: c.slug,
+        status: c.status,
+        kind: c.kind,
+        config: c.config,
+        opensAt: c.opensAt,
+        closesAt: c.closesAt
+      }); }, "Catégorie enregistrée.");
     return ok;
   };
   return (
@@ -454,7 +528,17 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
           <label className="am-field"><span>Clôture propre (facultatif)</span><input className="am-input" type="datetime-local" value={toLocalInput(d.closesAt)} onChange={(ev) => set({ closesAt: fromLocalInput(ev.target.value) })} /></label>
         </div>
         <div className="am-field"><span>Statut</span>
-          <div className="am-row">{(Object.keys(CAT_STATUS) as Category["status"][]).map((s) => <Chip key={s} active={d.status === s} onClick={() => set({ status: s })}>{CAT_STATUS[s]}</Chip>)}</div>
+          <div className="am-row">{(Object.keys(CAT_STATUS) as Category["status"][])
+  .filter(s => !locked || s === "open" || s === "closed")
+  .map((s) => <Chip
+    key={s}
+    active={d.status === s}
+    onClick={() => setStatusIntent({
+      id: d.id,
+      baseline: current?.status,
+      next: s
+    })}
+  >{CAT_STATUS[s]}</Chip>)}</div>
           <small className="aa-help">{CAT_HELP[d.status]}</small>
           {d.status === "open" && issues.length > 0 && <small className="aa-issue">Ouverture impossible : {issues.join(" ")}</small>}
         </div>
