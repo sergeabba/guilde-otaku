@@ -22,6 +22,7 @@ import { CANDIDATE_TYPES, type CandidateType } from "../../lib/awards/types";
 import { ApiError, adminOp, api, fromLocalInput, toLocalInput, type AdminState } from "./api";
 import Voters from "./Voters";
 import OwnerPanel from "./OwnerPanel";
+import LiveOwnerResults from "./LiveOwnerResults";
 import Assistant from "./Assistant";
 import NomineesStudio from "./NomineesStudio";
 import VoteSimulation from "./VoteSimulation";
@@ -40,7 +41,7 @@ const EDITION_STATUS: { key: EditionStatus; label: string; help: string }[] = [
   { key: "draft", label: "Brouillon", help: "Invisible du public." },
   { key: "announced", label: "Annoncée", help: "Identité, dates et catégories annoncées, sans nommés." },
   { key: "nominations", label: "Nominations", help: "Les nommés sont publiés ; le vote n'est pas ouvert." },
-  { key: "voting", label: "Vote ouvert", help: "Les codes permettent de voter, entre l'ouverture et la clôture." },
+  { key: "voting", label: "Vote ouvert", help: "Le public peut voter entre l'ouverture et la clôture." },
   { key: "paused", label: "Vote suspendu", help: "Plus aucun bulletin accepté jusqu'à la reprise." },
   { key: "closed", label: "Vote clos", help: "Plus aucun bulletin. Le propriétaire dépouille et valide." },
   { key: "results", label: "Palmarès", help: "Les lauréats publiés par le propriétaire apparaissent." },
@@ -135,7 +136,7 @@ export default function AdminAwardsPage() {
                 {tab === "votants" && <Voters e={e} state={state} members={members} run={run} confirm={confirm} notify={notify} />}
                 {tab === "hall" && <><HallPanel members={members} /><ArchivePanel members={members} confirm={confirm} notify={notify} /></>}
                 {tab === "simulation" && <VoteSimulation key={e.id} e={e} state={state} members={members} />}
-                {tab === "resultats" && <OwnerPanel e={e} members={members} notify={notify} confirm={confirm} />}
+                {tab === "resultats" && <><LiveOwnerResults key={e.id} editionId={e.id} /><OwnerPanel e={e} members={members} notify={notify} confirm={confirm} /></>}
               </div>
             </>
           )}
@@ -204,6 +205,35 @@ function EditionForm({ e, state, run, confirm }: { e: Edition; state: AdminState
         <p className="am-help">La clôture est appliquée par la base elle-même : après l&apos;heure, aucun bulletin n&apos;est accepté, même si le statut reste « Vote ouvert ».</p>
         <button className="am-btn am-btn--gold" disabled={!dirty} onClick={save}><Save size={16} aria-hidden="true" /> Enregistrer</button>
         <h2 style={{ marginTop: 18 }}>Statut</h2>
+        {e.year === 2026 &&
+          (["voting", "paused"].includes(e.status) ||
+           (e.status === "closed" &&
+            (state.categories ?? []).some(c => c.status === "open"))) && (
+          <button
+            className="am-btn"
+            style={{ borderColor: "#c84040", color: "#ff7777" }}
+            onClick={async () => {
+              if (!(await confirm({
+                title: "Clôturer tous les votes ?",
+                body: "Tous les bulletins existants seront conservés. Aucun résultat ne sera publié.",
+                confirmLabel: "Clôturer",
+                danger: true
+              }))) return;
+
+              await run(
+                () => adminOp("edition.save", {
+                  id: e.id,
+                  status: "closed",
+                  closePublicAll: true
+                }),
+                "Tous les votes sont clôturés."
+              );
+            }}
+          >
+            Clôturer tous les votes
+          </button>
+        )}
+
         <div className="aa-status">
           {EDITION_STATUS.map((s) => (
             <button key={s.key} className="aa-status-btn" aria-pressed={e.status === s.key} onClick={() => e.status !== s.key && void status(s.key)}>
@@ -308,7 +338,11 @@ function CategorySheet({ e, d, setD, current, nominees, members, run, confirm }:
           !current.config.honorary &&
           d.kind === current.kind &&
           JSON.stringify(d.config) === JSON.stringify(current.config) &&
-          ["draft", "announced", "nominations"].includes(e.status) &&
+          (
+          ["draft", "announced", "nominations"].includes(e.status) ||
+          (e.year === 2026 && e.status === "voting" &&
+           current.status !== "closed")
+        ) &&
           <NomineesStudio
             key={current.id}
             category={current}

@@ -175,6 +175,52 @@ export async function voterLogin(rawCode: unknown, slug: unknown, store: AwardsS
   return { session: { editionId: e.id, voterId: v.id, codeHash: v.codeHash, ballotKey: ballotKey(e.id, code) }, label: v.label };
 }
 
+
+export async function voterGuest(
+  slug: unknown,
+  previous: VoterSession | null = null,
+  store: AwardsStore = awardsStore()
+): Promise<{ session: VoterSession; label: string }> {
+  if (votingConfigIssue())
+    throw new AwardsError("Configuration du vote manquante.", 503);
+
+  const e = (await store.editions()).find(
+    x => x.year === 2026 && x.slug === slug
+  );
+
+  if (!e || !editionVoting(e))
+    throw new AwardsError("Le scrutin n'est pas ouvert.", 409);
+
+  if (previous?.editionId === e.id) {
+    const { v } = await sessionVoter(previous, store);
+    return { session: previous, label: v.label };
+  }
+
+  if (!(await store.categories(e.id)).some(
+    c => !c.config.honorary && categoryOpen(e, c)
+  )) throw new AwardsError("Aucune catégorie ouverte.", 409);
+
+  const code = newCode();
+
+  const v = await store.addVoter({
+    editionId: e.id,
+    memberId: null,
+    label: "Anonyme",
+    codeHash: codeHash(e.id, code),
+    codeHint: codeHint(code)
+  });
+
+  return {
+    label: v.label,
+    session: {
+      editionId: e.id,
+      voterId: v.id,
+      codeHash: v.codeHash,
+      ballotKey: ballotKey(e.id, code)
+    }
+  };
+}
+
 async function sessionVoter(s: VoterSession | null, store: AwardsStore): Promise<{ v: Voter; e: Edition }> {
   if (!s) throw new AwardsError("Session de vote absente ou expirée : saisis ton code.", 401);
   const v = await store.voterById(s.voterId);
@@ -339,14 +385,121 @@ export async function adminState(editionId: number | null, store: AwardsStore = 
   return { available: true as const, demo: store.demo, editions, edition: e, categories, nominees, voters, issues, results, config: { voting: votingConfigIssue() } };
 }
 
+
+async function openReadyPublicCategories(
+  store: AwardsStore,
+  e: Edition,
+  includeOpen = false,
+  onlyId?: number
+) {
+  if (e.year !== 2026 || !editionVoting(e)) return;
+
+  const cats = await store.categories(e.id);
+  const ns = await store.nominees(cats.map(c => c.id));
+  const results = await store.results(cats.map(c => c.id));
+  const finished = new Set(results.map(r => r.categoryId));
+
+  const allowed = includeOpen
+    ? ["draft", "announced", "nominations", "open"]
+    : ["draft", "announced", "nominations"];
+
+  for (const c of cats) {
+    if (onlyId !== undefined && c.id !== onlyId) continue;
+    if (c.config.honorary || finished.has(c.id)) continue;
+    if (!allowed.includes(c.status)) continue;
+
+    if (categoryIssues(
+      c, ns.filter(n => n.categoryId === c.id)
+    ).length) continue;
+
+    await store.saveCategory({
+      id: c.id,
+      editionId: e.id,
+      status: "open",
+      opensAt: null,
+      closesAt: null,
+      config: { ...c.config, allowChange: true }
+    });
+  }
+}
+
+async function maybeOpenPublicCategory(
+  store: AwardsStore,
+  e: Edition,
+  categoryId: number
+) {
+  try {
+    const current = (await store.editions()).find(x => x.id === e.id);
+    if (current)
+      await openReadyPublicCategories(store, current, false, categoryId);
+  } catch (error) {
+    console.error("[awards/public]", error);
+  }
+}
+
 export async function adminSaveEdition(b: Record<string, unknown>, store: AwardsStore = awardsStore()) {
   const id = b.id == null ? null : intId(b.id);
   const current = id ? (await store.editions()).find((x) => x.id === id) : undefined;
   if (id && !current) throw new AwardsError("Édition inconnue.", 404);
   const patch = parseEdition(b, current);
+
+  if (b.closePublicAll === true) {
+    if (b.openPublicAll === true ||
+        !current || current.year !== 2026 ||
+        !["voting", "paused", "closed"].includes(current.status))
+      throw new AwardsError("Clôture impossible.", 409);
+
+    patch.status = "closed";
+  }
+
+
+  if (b.openPublicAll === true) {
+    if (!current || current.year !== 2026 ||
+        ["closed", "results", "archived"].includes(current.status))
+      throw new AwardsError("Édition non ouvrable.", 409);
+
+    const next = {
+      ...current,
+      ...patch,
+      status: "voting" as const
+    };
+
+    if (votingConfigIssue())
+      throw new AwardsError("Configuration du vote manquante.", 503);
+
+    if (!next.voteClosesAt || !editionVoting(next))
+      throw new AwardsError("Dates du scrutin incompatibles.");
+
+    await openReadyPublicCategories(store, next, true);
+    await checkEditionStatus(store, next, "voting");
+
+    patch.status = "voting";
+  }
+
   if (current && patch.status && patch.status !== current.status) await checkEditionStatus(store, { ...current, ...patch }, patch.status);
   const saved = await store.saveEdition(id ? { ...patch, id } : patch);
   await store.audit({ actor: "admin", action: id ? "edition.update" : "edition.create", target: String(saved.id), details: { fields: Object.keys(patch), ...(patch.status ? { status: patch.status } : {}) } });
+  if (b.closePublicAll === true) {
+    const cats = await store.categories(saved.id);
+
+    for (const c of cats) {
+      if (c.status !== "open" || c.config.honorary) continue;
+
+      await store.saveCategory({
+        id: c.id,
+        editionId: saved.id,
+        status: "closed"
+      });
+    }
+
+    await store.audit({
+      actor: "admin",
+      action: "edition.close_all",
+      target: String(saved.id),
+      details: {}
+    });
+  }
+
   return saved;
 }
 
@@ -432,8 +585,10 @@ export async function adminSaveNomineesBulk(
 
   if (
     !edition ||
-    !["draft", "announced", "nominations"].includes(edition.status) ||
-    !["draft", "hidden", "announced", "nominations"].includes(c.status)
+    (!["draft", "announced", "nominations"].includes(edition.status)
+               && !(edition.year === 2026 && editionVoting(edition))) ||
+    (!["draft", "hidden", "announced", "nominations"].includes(c.status)
+               && !(edition.year === 2026 && categoryOpen(edition, c)))
   ) {
     throw new AwardsError("Cette catégorie est verrouillée.", 409);
   }
@@ -635,6 +790,7 @@ export async function adminSaveNomineesBulk(
     });
   }
 
+  await maybeOpenPublicCategory(store, edition, categoryId);
   return {
     nominees: [...confirmed, ...saved],
     added: saved.length,
@@ -678,9 +834,10 @@ export async function adminSaveNominee(b: Record<string, unknown>, store: Awards
   const patch = parseNominee(b, await knownMemberIds(store), current);
   if (LOCKED_CAT.has(c.status)) {
     // Pendant et après le scrutin : seuls les textes et le retrait changent, jamais la composition.
-    if (!current) throw new AwardsError("Le scrutin a commencé : on n'ajoute plus de nommé.", 409);
-    if (patch.kind !== current.kind || JSON.stringify(patch.memberIds) !== JSON.stringify(current.memberIds)) throw new AwardsError("Le scrutin a commencé : la composition d'un nommé ne change plus.", 409);
-    if (current.withdrawn && patch.withdrawn === false) throw new AwardsError("Un nommé retiré pendant le scrutin ne revient pas.", 409);
+    if (!current && !(e.year === 2026 && categoryOpen(e, c)))
+      throw new AwardsError("Cette catégorie n'accepte plus de nommés.", 409);
+    if (current && (patch.kind !== current.kind || JSON.stringify(patch.memberIds) !== JSON.stringify(current.memberIds))) throw new AwardsError("Le scrutin a commencé : la composition d'un nommé ne change plus.", 409);
+    if (current?.withdrawn && patch.withdrawn === false) throw new AwardsError("Un nommé retiré pendant le scrutin ne revient pas.", 409);
   }
   if (c.config.honorary) throw new AwardsError("Distinction honorifique : elle n'a pas de nommés.", 409);
   const cand = c.config.candidate;
@@ -698,6 +855,7 @@ export async function adminSaveNominee(b: Record<string, unknown>, store: Awards
   await store.audit({ actor: "admin", action: id ? (patch.withdrawn && !current?.withdrawn ? "nominee.withdraw" : "nominee.update") : "nominee.create", target: String(saved.id), details: { category: categoryId } });
 
 
+  if (!current) await maybeOpenPublicCategory(store, e, categoryId);
   return saved;
 }
 

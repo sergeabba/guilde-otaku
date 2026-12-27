@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { body, fail, failFrom, json, sameOrigin, secureCookie } from "../../../../lib/awards/http";
 import { clientIp, limited } from "../../../../lib/awards/rate";
 import { createVoterSession, readVoterSession, VOTER_COOKIE, VOTER_MAX_AGE } from "../../../../lib/awards/secrets";
-import { voterCast, voterLogin, voterMe } from "../../../../lib/awards/server";
+import { voterCast, voterGuest, voterLogin, voterMe } from "../../../../lib/awards/server";
 
 // Vote des Awards. Le code personnel n'arrive que dans le corps d'une requête POST (jamais
 // dans une adresse, donc jamais dans les journaux d'accès) ; il n'est ni stocké ni journalisé.
@@ -14,7 +14,7 @@ const cookieOpts = (maxAge: number) => ({ httpOnly: true, secure: secureCookie()
 /** Mon bulletin (mes propres réponses seulement). */
 export async function GET(req: NextRequest) {
   const s = session(req);
-  if (!s) return json({ voter: null });
+  if (!s) return json({ voter: null, publicVotingRelease: "c6952aa939284f3b90c953b2e3582bb4" });
   try { return json({ voter: await voterMe(s) }); } catch (e) { return failFrom(e); }
 }
 
@@ -26,7 +26,9 @@ export async function POST(req: NextRequest) {
   if (limited(`aw-login:${ip}`, 8, 600_000) || limited("aw-login:all", 200, 600_000)) return fail("Trop d'essais. Réessaie dans quelques minutes.", 429);
   try {
     const b = await body(req);
-    const { session: s, label } = await voterLogin(b.code, b.edition);
+    const { session: s, label } = b.guest === true
+          ? await voterGuest(b.edition, session(req))
+          : await voterLogin(b.code, b.edition);
     const res = json({ ok: true, label });
     res.cookies.set(VOTER_COOKIE, createVoterSession(s), cookieOpts(VOTER_MAX_AGE));
     return res;

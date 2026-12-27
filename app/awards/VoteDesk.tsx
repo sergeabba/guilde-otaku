@@ -109,7 +109,7 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
     e.preventDefault();
     if (simulation) return;
     setBusy(true); setError(null);
-    const r = await fetch("/api/awards/vote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, edition }) });
+    const r = await fetch("/api/awards/vote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, edition, guest: !code.trim() }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) { setError(j.error ?? "Connexion impossible."); return; }
@@ -118,6 +118,11 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
   }
 
   async function logout() {
+    if (me?.label === "Anonyme") {
+      window.alert("Ton bulletin est conservé dans ce navigateur.");
+      return;
+    }
+
     if (simulation) {
       setMe(m => m ? { ...m, answers: {} } : m);
       setDraft({});
@@ -168,14 +173,14 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
     return (
       <form className="aw-desk aw-login" onSubmit={login}>
         <p className="aw-kicker">Bureau de vote</p>
-        <h3>Ton code personnel</h3>
-        <p className="aw-small">Chaque membre autorisé reçoit un code unique de l&apos;organisation. Il ouvre un seul bulletin.</p>
+        <h3>À toi de voter !</h3>
+        <p className="aw-small">Aucun compte ni code nécessaire. Ton bulletin reste associé à ce navigateur.</p>
         <label className="aw-field">
-          <span>Code</span>
-          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="GO-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" maxLength={24} required />
+          <span>Ancien code facultatif</span>
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="GO-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" maxLength={24} />
         </label>
         {error && <p className="aw-error" role="alert">{error}</p>}
-        <button className="aw-btn" disabled={busy || code.replace(/[^A-Z0-9]/gi, "").length < 12}>{busy ? "Vérification…" : "Ouvrir mon bulletin"}</button>
+        <button className="aw-btn" disabled={busy}>{busy ? "Vérification…" : "Commencer à voter"}</button>
       </form>
     );
   }

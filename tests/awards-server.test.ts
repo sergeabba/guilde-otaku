@@ -383,3 +383,66 @@ describe("serveur des Awards", () => {
     expect(r.report.map((x) => x.memberId)).toEqual([3, 4]);
   });
 });
+
+
+it("vote public évolutif et clôture globale", async () => {
+  const store = memoryStore(emptyMem());
+  const { e, c, n1 } = await setup(store);
+  const { voterGuest } = await import("../lib/awards/server");
+
+  await adminSaveEdition({
+    id: e.id,
+    status: "voting",
+    openPublicAll: true
+  }, store);
+
+  const guest = await voterGuest(e.slug, null, store);
+
+  await voterCast(
+    guest.session,
+    { [c.id]: { nominee: n1.id } },
+    store
+  );
+
+  const next = await adminSaveNominee({
+    categoryId: c.id,
+    kind: "custom",
+    title: "Nouvelle candidature"
+  }, store);
+
+  const again = await voterGuest(e.slug, guest.session, store);
+
+  expect(again.session.ballotKey).toBe(guest.session.ballotKey);
+
+  await voterCast(
+    again.session,
+    { [c.id]: { nominee: next.id } },
+    store
+  );
+
+  expect(await store.ballotCount(e.id)).toBe(1);
+
+  const results = await ownerResults(e.id, store);
+  expect(results.categories.length).toBeGreaterThan(0);
+
+  const publicData = await publicAwards(e.slug, store);
+  expect(publicData.categories.find(
+    x => x.id === c.id
+  )?.winner).toBeNull();
+
+  await adminSaveEdition({
+    id: e.id,
+    status: "closed",
+    closePublicAll: true
+  }, store);
+
+  expect((await store.categories(e.id)).find(
+    x => x.id === c.id
+  )?.status).toBe("closed");
+
+  await expect(voterCast(
+    guest.session,
+    { [c.id]: { nominee: n1.id } },
+    store
+  )).rejects.toThrow();
+});
