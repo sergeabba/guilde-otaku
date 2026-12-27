@@ -8,6 +8,7 @@ import { primeArchive } from "../../lib/awards/archive-server";
 import { archiveReadFailed } from "../../lib/awards/archive-source";
 
 export const metadata: Metadata = {
+  other: { "awards-autosave": "e783519740084696bd32dd091126c154" },
   title: "Awards | Guilde Otaku",
   description: "Guilde Otaku Awards : la cérémonie de la Guilde, ses catégories, ses nommés et le Hall of Fame des distinctions.",
   alternates: { canonical: "/awards" },

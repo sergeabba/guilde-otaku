@@ -1,9 +1,11 @@
 "use client";
+import { reconcileVoteDraft } from "../../lib/awards/autosave";
+
 // Parcours de vote : code personnel, puis catégorie par catégorie (choisir), relecture,
 // confirmation. Le serveur revalide tout ; cette interface ne fait que guider.
 // Le code peut arriver par le lien d'invitation (#code=...) : un fragment d'adresse n'est
 // jamais envoyé au serveur, il ne finit donc dans aucun journal. On l'efface aussitôt lu.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRef, useCallback, useEffect, useMemo, useState } from "react";
 import type { Face } from "./face";
 import type { PublicCategory } from "../../lib/awards/public";
 import type { WorkVote } from "../../lib/awards/types";
@@ -118,6 +120,10 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
   }
 
   async function logout() {
+    if (savingRef.current || changed.length || busy) {
+      setError("Enregistre tes changements avant de fermer ton bulletin.");
+      return;
+    }
     if (me?.label === "Anonyme") {
       window.alert("Ton bulletin est conservé dans ce navigateur.");
       return;
@@ -142,12 +148,40 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
   const answeredCount = open.filter((c) => complete(c, draft[c.id])).length;
   const missingRequired = open.filter((c) => c.rules.required && !complete(c, draft[c.id]));
 
-  async function submit() {
+
+  const [autoFailed, setAutoFailed] = useState(false);
+  const savingRef = useRef(false);
+  const lastSaveStarted = useRef(0);
+
+  const autoEligible = changed.filter(
+    c => c.rules.allowChange && complete(c, draft[c.id])
+  );
+
+  const autoKey = JSON.stringify(
+    autoEligible.map(c => [c.id, draft[c.id]])
+  );
+
+  async function submit(automatic = false) {
+    if (!me?.voting || busy || savingRef.current) return;
+
+    const selected = automatic ? autoEligible : changed;
+    if (!selected.length) return;
+
+    if (automatic && Date.now() - lastSaveStarted.current < 4000) {
+      return;
+    }
+
+    savingRef.current = true;
+    lastSaveStarted.current = Date.now();
+    setAutoFailed(false);
+
+    try {
+
     setBusy(true); setError(null); setFieldErr({});
-    const answers = Object.fromEntries(changed.map((c) => [c.id, draft[c.id] ?? null]));
+    const answers = Object.fromEntries(selected.map((c) => [c.id, draft[c.id] ?? null]));
     if (simulation) {
       const result = simulationCast(simulation, answers, saved);
-      setBusy(false);
+
       if (Object.keys(result.fields).length) {
         setFieldErr(result.fields);
         setError("Certaines réponses de test sont invalides.");
@@ -158,14 +192,82 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
       setDone(true);
       return;
     }
-    const r = await fetch("/api/awards/vote", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }) });
+    const r = await fetch("/api/awards/vote", { method: "PUT", keepalive: automatic, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }) });
     const j = await r.json().catch(() => ({}));
-    setBusy(false);
-    if (!r.ok) { setError(j.error ?? "Envoi impossible."); setFieldErr(j.fields ?? {}); return; }
+
+    if (!r.ok) { setAutoFailed(true); setError(j.error ?? "Envoi impossible."); setFieldErr(j.fields ?? {}); return; }
+    if (!j.answers || typeof j.answers !== "object" || Array.isArray(j.answers)) {
+      throw new Error("Confirmation du bulletin invalide.");
+    }
     setMe((m) => (m ? { ...m, answers: j.answers } : m));
-    setDraft({ ...j.answers });
+    setDraft(current =>
+      reconcileVoteDraft(current, draft, saved, answers, j.answers)
+    );
     setDone(true);
+
+    } catch (e) {
+      setAutoFailed(true);
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Sauvegarde indisponible. Tes réponses restent en attente."
+      );
+    } finally {
+      savingRef.current = false;
+      setBusy(false);
+    }
   }
+
+  const submitRef = useRef(submit);
+
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+
+  useEffect(() => {
+    if (!me?.voting || busy || autoFailed || autoKey === "[]") return;
+
+    const delay = Math.max(
+      1500,
+      4000 - (Date.now() - lastSaveStarted.current),
+    );
+
+    const flush = () => {
+      if (!savingRef.current) {
+        void submitRef.current(true);
+      }
+    };
+
+    const timer = window.setTimeout(flush, delay);
+
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("pagehide", flush);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [autoKey, busy, autoFailed, me?.voting]);
+
+  useEffect(() => {
+    if (!changed.length && !busy) return;
+
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", warn);
+
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [changed.length, busy]);
 
   if (loading) return <div className="aw-desk aw-desk-wait" aria-busy="true">Chargement du bureau de vote…</div>;
 
@@ -201,6 +303,39 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
 
   return (
     <div className="aw-desk aw-ballot">
+      <div className="aw-autosave-status" aria-live="polite">
+        <span>
+          {busy
+            ? "Enregistrement en cours…"
+            : autoFailed
+              ? "Sauvegarde échouée — réponses conservées en attente"
+              : changed.length
+                ? "Réponses en attente de sauvegarde…"
+                : Object.keys(saved).length
+                  ? "✓ Votes enregistrés"
+                  : "Sauvegarde automatique active"}
+        </span>
+
+        {autoFailed && autoEligible.length > 0 && !busy && (
+          <button
+            type="button"
+            className="aw-btn aw-btn-ghost"
+            onClick={() => void submit(true)}
+          >
+            Réessayer
+          </button>
+        )}
+
+        {error && (
+          <p className="aw-error" role="alert">{error}</p>
+        )}
+
+        <small>
+          Tes choix modifiables sont enregistrés automatiquement.
+          Tu peux voter pour une seule catégorie.
+          Attends la confirmation avant de quitter.
+        </small>
+      </div>
       <header className="aw-ballot-head">
         <div>
           <p className="aw-kicker">Bulletin de {me.label}</p>
@@ -254,7 +389,7 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
           {done && !changed.length ? (
             <p className="aw-ok" role="status">{simulation ? "Simulation réussie : aucun vote réel enregistré." : "Bulletin enregistré. Merci ! Tu peux revenir le modifier tant que le scrutin et les règles de chaque catégorie le permettent."}</p>
           ) : (
-            <button className="aw-btn aw-btn-gold" onClick={submit} disabled={busy || !changed.length || missingRequired.length > 0}>
+            <button className="aw-btn aw-btn-gold" onClick={() => void submit()} disabled={busy || !changed.length || missingRequired.length > 0}>
               {busy ? "Envoi…" : changed.length ? `Confirmer ${changed.length} réponse${changed.length > 1 ? "s" : ""}` : "Rien de nouveau à envoyer"}
             </button>
           )}

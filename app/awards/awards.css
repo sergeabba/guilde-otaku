@@ -1052,3 +1052,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Etat de sauvegarde du bulletin. */
+.aw-autosave-status {
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(201,168,76,.5);
+  border-radius: 8px;
+}
+.aw-autosave-status > span {
+  font-weight: 800;
+  color: #c9a84c;
+}
+.aw-autosave-status > small {
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.aw-autosave-status .aw-btn {
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .aw-autosave-status .aw-btn {
+    width: 100%;
+  }
+}
