@@ -1,4 +1,5 @@
 "use client";
+import ProvisionalPosters from "./ProvisionalPosters";
 // Résultats confidentiels : réservés au propriétaire. Le serveur exige la session admin ET une
 // session propriétaire ouverte avec la phrase secrète AWARDS_OWNER_SECRET (2 h). Rien de ce
 // panneau n'est chargé tant que le serveur n'a pas reconnu le propriétaire.
@@ -90,7 +91,10 @@ export default function OwnerPanel({ e, members, notify, confirm }: { e: Edition
         <p className="am-help">Participation = votants non révoqués ayant répondu à au moins une catégorie / votants autorisés. Un bulletin est complet quand il couvre toutes les catégories ouvertes ou closes ({p.categories}).</p>
       </section>
 
-      <OwnerPosters editionId={e.id} notify={notify} />
+      <>
+    <ProvisionalPosters snapshot={data} members={members} />
+    <OwnerPosters editionId={e.id} notify={notify} />
+  </>
 
       {data.categories.map((c) => <CategoryResult key={c.category.id} c={c} edition={data.edition} nominees={data.nominees.filter((n) => n.categoryId === c.category.id)} names={byId} act={act} confirm={confirm} />)}
 

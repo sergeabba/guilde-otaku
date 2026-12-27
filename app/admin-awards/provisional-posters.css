@@ -1,0 +1,151 @@
+.ap-studio {
+  margin: 24px 0;
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid #49402e;
+  border-radius: 16px;
+  background: #121119;
+  color: #f5f0e5;
+}
+
+.ap-studio h2 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+}
+
+.ap-studio p {
+  color: #aaa8af;
+  line-height: 1.5;
+}
+
+.ap-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.ap-toolbar label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.ap-studio button,
+.ap-studio select {
+  min-height: 44px;
+  padding: 10px 13px;
+  border-radius: 8px;
+  border: 1px solid #45434e;
+  color: #f6f3ed;
+  background: #23222d;
+  font: inherit;
+}
+
+.ap-studio button {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ap-studio button:hover:not(:disabled) {
+  border-color: #e8bc54;
+}
+
+.ap-studio .ap-primary {
+  color: #15110a;
+  background: #dcb652;
+  border-color: #dcb652;
+}
+
+.ap-studio button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ap-toolbar .ap-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.ap-card {
+  min-width: 0;
+  border: 1px solid #36343c;
+  border-radius: 10px;
+  padding: 10px;
+  background: #17161f;
+}
+
+.ap-card h3 {
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.ap-card button {
+  width: 100%;
+}
+
+.ap-preview {
+  position: relative;
+  overflow: hidden;
+  background: #09090d;
+  border-radius: 6px;
+}
+
+.ap-preview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ap-preview span,
+.ap-empty {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: #aaa8af;
+  text-align: center;
+  font-size: 13px;
+}
+
+.ap-preview span {
+  position: absolute;
+  inset: 0;
+}
+
+.ap-empty {
+  min-height: 190px;
+  border: 1px dashed #45434e;
+}
+
+.ap-notice {
+  padding: 10px 12px;
+  border-left: 3px solid #e8bc54;
+  background: #252017;
+}
+
+@media (max-width: 600px) {
+  .ap-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .ap-toolbar > button {
+    width: 100%;
+  }
+
+  .ap-card {
+    padding: 7px;
+  }
+
+  .ap-card button {
+    font-size: 11px;
+  }
+}
