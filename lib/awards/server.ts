@@ -817,7 +817,7 @@ async function cleanupUnusedVoiceFile(store: AwardsStore, e: Edition, categoryId
   if (e.status === "results" || e.status === "archived") return;
   const allCats = (await Promise.all((await store.editions()).map(edition => store.categories(edition.id)))).flat();
   const allNoms = await store.nominees(allCats.map((x) => x.id));
-  if (allNoms.some((n) => n.linkUrl?.includes(oldPath))) return;
+  if (allNoms.some((n) => voiceStoragePath(n.linkUrl) === oldPath)) return;
   const results = await store.results([categoryId]);
   if (results.some((r) => r.publishedAt)) return;
   const client = getServiceClient();

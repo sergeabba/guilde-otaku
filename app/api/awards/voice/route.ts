@@ -1,3 +1,4 @@
+import { voiceLinkMatches } from "../../../../lib/awards/voice-link";
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin, requireAdmin } from "../../../../lib/auth";
 import { UPLOAD_BUCKET } from "../../../../lib/admin-upload";
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
       if (!cat) continue;
       if (!PRIVATE_CAT.has(cat.status) && nomineesVisible(e, cat)) {
         const noms = await store.nominees([cat.id]);
-        allowed = noms.some((n) => !n.withdrawn && n.linkUrl?.includes(path));
+        allowed = noms.some((n) => !n.withdrawn && voiceLinkMatches(n.linkUrl, path));
       }
       break;
     }
