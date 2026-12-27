@@ -75,7 +75,8 @@ async function readPublicAwards(slug: string | null) {
 }
 
 export const metadata: Metadata = {
-  other: { "awards-performance": "774f3d6c59174d1982a85063b8491849", "awards-autosave": "e783519740084696bd32dd091126c154" },
+  other: {
+    "awards-rapid-ui": "3d44b2d3875745baa699c1c6ee505d83", "awards-performance": "774f3d6c59174d1982a85063b8491849", "awards-autosave": "e783519740084696bd32dd091126c154" },
   title: "Awards | Guilde Otaku",
   description: "Guilde Otaku Awards : la cérémonie de la Guilde, ses catégories, ses nommés et le Hall of Fame des distinctions.",
   alternates: { canonical: "/awards" },

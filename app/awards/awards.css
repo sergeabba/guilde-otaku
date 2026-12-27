@@ -1078,3 +1078,62 @@
     width: 100%;
   }
 }
+
+
+/* AWARDS RAPID UI */
+
+html:has(.aw-page) {
+  scroll-behavior: auto !important;
+}
+
+.aw-page a,
+.aw-page button {
+  touch-action: manipulation;
+}
+
+.aw-rapid-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 20px;
+}
+
+.aw-rapid-nav .aw-btn {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition-duration: 100ms;
+}
+
+.aw-page .aw-card-btn,
+.aw-page .aw-strip-btn,
+.aw-page .aw-btn {
+  transition-duration: 120ms;
+}
+
+@media (max-width: 768px) {
+  .aw-rapid-nav .aw-btn {
+    width: 100%;
+  }
+
+  .aw-page .aw-ticker-track {
+    animation: none !important;
+  }
+
+  .aw-page .aw-hero-seal {
+    animation: none !important;
+  }
+
+  .aw-page .aw-card,
+  .aw-page .aw-nom,
+  .aw-page .aw-shelf li {
+    animation-duration: 100ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  .aw-page .aw-strip-btn::before {
+    transition-duration: 100ms;
+  }
+}

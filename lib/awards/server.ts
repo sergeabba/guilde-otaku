@@ -247,7 +247,12 @@ export async function voterCast(s: VoterSession | null, raw: unknown, store: Awa
   const entries = Object.entries(raw as Record<string, unknown>);
   if (!entries.length || entries.length > 60) throw new AwardsError("Bulletin vide ou trop long.");
   const cats = await store.categories(e.id);
-  const nominees = await store.nominees(cats.map((c) => c.id));
+  const submittedCategories = cats.filter(
+    (c) => entries.some(([key]) => key === String(c.id))
+  );
+  const nominees = submittedCategories.length
+    ? await store.nominees(submittedCategories.map((c) => c.id))
+    : [];
   const out: Record<number, Answer | null> = {};
   const errors: Record<number, string> = {};
   for (const [k, a] of entries) {

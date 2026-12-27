@@ -147,7 +147,7 @@ export default function AwardsClient({ data, hall, faces: hallFaces, showcase = 
                 <h2 id="aw-champ-title" className="aw-champ-name">{joinNames(holder.memberIds.map((id) => faces.get(id)?.name ?? "Membre"))}</h2>
                 <p className="aw-champ-title"><span>Ballon d&apos;Or</span><b>{holder.year}</b></p>
                 <p className="aw-champ-text">Lauréat de la plus haute distinction de la Guilde. Le Ballon d&apos;Or {year ?? ""} sera remis lors de la prochaine cérémonie.</p>
-                {holder.memberIds.length === 1 && <Link className="aw-btn" href={`/membres/${holder.memberIds[0]}`}>Voir sa fiche</Link>}
+                {holder.memberIds.length === 1 && <Link prefetch={false} className="aw-btn" href={`/membres/${holder.memberIds[0]}`}>Voir sa fiche</Link>}
               </div>
             </div>
           </section>
@@ -193,6 +193,8 @@ export default function AwardsClient({ data, hall, faces: hallFaces, showcase = 
               <div>
                 <p className="aw-kicker">{year ? `Édition ${year}` : "Programme"}</p>
                 <h2 id="aw-cats" className="aw-h2">Les catégories</h2>
+{anyOpen && (
+<div className="aw-rapid-nav"><a className="aw-btn aw-btn-acc" href="#voter">Voter / Reprendre mon bulletin</a></div>)}
                 {cats.length > 0 && <p className="aw-small">{cats.length} distinction{cats.length > 1 ? "s" : ""}. Touche une catégorie pour lire ce qu&apos;elle récompense, voir ses précédents lauréats et, le moment venu, ses nommés.</p>}
               </div>
               {cats.some((c) => c.nominees?.some((n) => n.memberIds.length)) && <FaceSwitch />}
@@ -234,6 +236,7 @@ export default function AwardsClient({ data, hall, faces: hallFaces, showcase = 
             <div className="aw-wrap">
               <p className="aw-kicker">Bulletin</p>
               <h2 id="aw-vote" className="aw-h2">Voter</h2>
+<div className="aw-rapid-nav"><a className="aw-btn aw-btn-acc" href="#categories">Voir les catégories</a></div>
               <VoteDesk edition={e.slug} categories={cats} faces={faces} face={face} />
             </div>
           </section>
@@ -257,7 +260,7 @@ export default function AwardsClient({ data, hall, faces: hallFaces, showcase = 
           <nav className="aw-band aw-archives" aria-label="Autres éditions">
             <div className="aw-wrap">
               <h2 className="aw-h2">Éditions</h2>
-              <ul>{data.archives.map((a) => <li key={a.slug}><Link href={`/awards?edition=${a.slug}`}>{a.title} {a.year}</Link></li>)}</ul>
+              <ul>{data.archives.map((a) => <li key={a.slug}><Link prefetch={false} href={`/awards?edition=${a.slug}`}>{a.title} {a.year}</Link></li>)}</ul>
             </div>
           </nav>
         )}
@@ -550,7 +553,7 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
                   return (
                     <li key={n.id} className="aw-nom" data-won={won || undefined} style={{ "--k": k } as CSSProperties}>
                       {won && <span className="aw-nom-crown">Lauréat</span>}
-                      {link ? (link.startsWith("/") ? <Link href={link}>{body}</Link> : <a href={link} target="_blank" rel="noopener noreferrer">{body}</a>) : <div>{body}</div>}
+                      {link ? (link.startsWith("/") ? <Link prefetch={false} href={link}>{body}</Link> : <a href={link} target="_blank" rel="noopener noreferrer">{body}</a>) : <div>{body}</div>}
                       <Posters q={`category=${c.id}&nominee=${n.id}`} ed={ed} face={face} label={`Affiche de ${n.title}`} />
                     </li>
                   );
@@ -569,7 +572,7 @@ function CategoryDialog({ c, index, hall, year, faces, face, ed, anyOpen, onClos
                   <span className={`aw-art aw-art-multi n${Math.min(4, h.memberIds.length)}`}>{h.memberIds.slice(0, 4).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />)}</span>
                   <span>
                     <i>{h.year ?? "Hors-série"}</i>
-                    <b>{h.memberIds.map((id, j) => <span key={id}>{j > 0 && (j === h.memberIds.length - 1 ? " et " : ", ")}<Link href={`/membres/${id}`} onClick={close}>{faces.get(id)?.name ?? "Membre"}</Link></span>)}</b>
+                    <b>{h.memberIds.map((id, j) => <span key={id}>{j > 0 && (j === h.memberIds.length - 1 ? " et " : ", ")}<Link prefetch={false} href={`/membres/${id}`} onClick={close}>{faces.get(id)?.name ?? "Membre"}</Link></span>)}</b>
                     <small>{h.title}</small>
                   </span>
                 </li>
@@ -626,7 +629,7 @@ function Winner({ c, faces, face, ed }: { c: PublicCategory; faces: Map<number, 
       {w.message && <blockquote>{w.message}</blockquote>}
       {w.pct != null && <p className="aw-small">{w.pct.toLocaleString("fr-FR")} % (publié par l&apos;organisation)</p>}
       <PodiumList podium={w.podium} nominees={c.nominees ?? []} faces={faces} face={face} />
-      {ids.length === 1 && <Link className="aw-link" href={`/membres/${ids[0]}`}>Voir la fiche</Link>}
+      {ids.length === 1 && <Link prefetch={false} className="aw-link" href={`/membres/${ids[0]}`}>Voir la fiche</Link>}
       <Posters q={`category=${c.id}&winner=1`} ed={ed} face={face} label={`Affiche du lauréat ${c.title}`} />
     </article>
   );
