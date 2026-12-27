@@ -1,3 +1,4 @@
+import { createPerformanceCache } from "../../../../lib/awards/performance-cache";
 import { NextRequest, NextResponse } from "next/server";
 import { clientIp, limited } from "../../../../lib/awards/rate";
 import { readVoterSession, VOTER_COOKIE } from "../../../../lib/awards/secrets";
@@ -6,6 +7,12 @@ import { searchVoterWorks, VoterWorkSearchError } from "../../../../lib/awards/w
 // Recherche dynamique Anime/Manga réservée aux votants connectés (n'expose aucune route admin).
 export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "private, no-store" };
+
+const cachedWorks =
+  createPerformanceCache<Awaited<ReturnType<typeof searchVoterWorks>>>(
+    120000,
+    150,
+  );
 
 export async function GET(req: NextRequest) {
   const s = readVoterSession(req.cookies.get(VOTER_COOKIE)?.value);
@@ -23,7 +30,12 @@ export async function GET(req: NextRequest) {
   if (!kind) return NextResponse.json({ error: "Type d'œuvre manquant (ANIME ou MANGA)." }, { status: 400, headers: NO_STORE });
 
   try {
-    const out = await searchVoterWorks(q, kind);
+    const out = q.trim().length >= 2 && q.length <= 120
+      ? await cachedWorks(
+          JSON.stringify([kind, q.trim().toLowerCase()]),
+          () => searchVoterWorks(q, kind),
+        )
+      : await searchVoterWorks(q, kind);
     return NextResponse.json(out, { headers: NO_STORE });
   } catch (err) {
     const e = err instanceof VoterWorkSearchError ? err : new VoterWorkSearchError("Service de recherche indisponible : utilise la saisie manuelle.", 503);

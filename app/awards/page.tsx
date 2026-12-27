@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { createPerformanceCache } from "../../lib/awards/performance-cache";
 import type { Metadata } from "next";
 import AwardsClient, { type HallFace } from "./AwardsClient";
 import { awardsMembers as studioMembers } from "../../lib/awards/members";
@@ -7,21 +9,86 @@ import { editionShowcase, showcaseYear } from "../../lib/awards/showcase";
 import { primeArchive } from "../../lib/awards/archive-server";
 import { archiveReadFailed } from "../../lib/awards/archive-source";
 
+
+type PublicProjection = Awaited<ReturnType<typeof publicAwards>>;
+
+class PublicProjectionNotCacheable extends Error {
+  constructor(public readonly projection: PublicProjection) {
+    super("Projection publique non disponible.");
+  }
+}
+
+const sharedPublicProjection = unstable_cache(
+  async (slug: string | null) => {
+    const data = await publicAwards(slug);
+
+    if (!data.available || data.demo) {
+      throw new PublicProjectionNotCacheable(data);
+    }
+
+    return { data, loadedAt: Date.now() };
+  },
+  ["awards-public-performance-774f3d6c59174d1982a85063b8491849"],
+  {
+    revalidate: 12,
+    tags: ["awards-public-performance"],
+  },
+);
+
+const warmPublicProjection =
+  createPerformanceCache<PublicProjection>(
+    3000,
+    2,
+    data => data.available && !data.demo,
+  );
+
+const warmPublicMembers =
+  createPerformanceCache<Awaited<ReturnType<typeof studioMembers>>>(
+    10000,
+    1,
+    members => members.length > 0,
+  );
+
+async function readPublicAwards(slug: string | null) {
+  // Les autres editions restent accessibles sans multiplier
+  // les entrees du cache partage.
+  if (slug && slug !== "awards-2026") {
+    return publicAwards(slug);
+  }
+
+  return warmPublicProjection(slug ?? "current", async () => {
+    try {
+      const cached = await sharedPublicProjection(slug);
+
+      if (Date.now() - cached.loadedAt <= 20000) {
+        return cached.data;
+      }
+    } catch (error) {
+      if (error instanceof PublicProjectionNotCacheable) {
+        return error.projection;
+      }
+    }
+
+    // Repli sur la lecture existante en cas de cache indisponible.
+    return publicAwards(slug);
+  });
+}
+
 export const metadata: Metadata = {
-  other: { "awards-autosave": "e783519740084696bd32dd091126c154" },
+  other: { "awards-performance": "774f3d6c59174d1982a85063b8491849", "awards-autosave": "e783519740084696bd32dd091126c154" },
   title: "Awards | Guilde Otaku",
   description: "Guilde Otaku Awards : la cérémonie de la Guilde, ses catégories, ses nommés et le Hall of Fame des distinctions.",
   alternates: { canonical: "/awards" },
 };
 // Rendu à la demande : la phase (compte à rebours, ouverture du vote) dépend de l'heure, et
 // la projection publique ne contient jamais de décompte (voir lib/awards/server.ts).
-export const dynamic = "force-dynamic";
+export const dynamic = "auto";
 
 export default async function AwardsPage({ searchParams }: { searchParams: Promise<{ edition?: string }> }) {
   const { edition } = await searchParams;
   const [data, members] = await Promise.all([
-    publicAwards(typeof edition === "string" ? edition.slice(0, 40) : null),
-    studioMembers().catch(() => []),
+    readPublicAwards(typeof edition === "string" ? edition.slice(0, 40) : null),
+    warmPublicMembers("members", () => studioMembers()).catch(() => []),
     primeArchive(),
   ]);
   // Hall of Fame : distinctions réellement enregistrées dans les fiches publiques.

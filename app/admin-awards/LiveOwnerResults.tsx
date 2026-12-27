@@ -74,9 +74,9 @@ export default function LiveOwnerResults(
 
     void refresh();
 
-    const timer = window.setInterval(() => {
+    const timer = window.setInterval(() => { if (document.visibilityState !== "hidden") { void (() => {
       void refresh();
-    }, 15000);
+    })(); } }, 45_000);
 
     return () => {
       stopped = true;

@@ -119,8 +119,12 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
   const phase = publicPhase(e, now);
   const cats = (await store.categories(e.id)).filter((c) => !PRIVATE_CAT.has(c.status));
   const shown = cats.filter((c) => nomineesVisible(e, c)).map((c) => c.id);
-  const nominees = shown.length ? (await store.nominees(shown)).filter((n) => !n.withdrawn) : [];
-  const results = (await store.results(cats.map((c) => c.id))).filter((r) => r.publishedAt);
+  const [nomineeRows, resultRows] = await Promise.all([
+    shown.length ? store.nominees(shown) : Promise.resolve([]),
+    store.results(cats.map((c) => c.id)),
+  ]);
+  const nominees = nomineeRows.filter((n) => !n.withdrawn);
+  const results = resultRows.filter((r) => r.publishedAt);
   const categories: PublicCategory[] = cats.map((c) => {
     const ns = nominees.filter((n) => n.categoryId === c.id);
     const r = results.find((x) => x.categoryId === c.id);

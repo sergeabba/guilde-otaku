@@ -141,22 +141,7 @@ export default function VoiceNotePlayer({
 
   // Précharge la forme d'onde dès que le lecteur est visible à l'écran.
   const rootRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const node = rootRef.current;
-    if (!node || waveformCache.has(src)) return;
-    if (typeof IntersectionObserver === "undefined") return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          obs.disconnect();
-          void loadWaveform();
-        }
-      },
-      { rootMargin: "120px" },
-    );
-    obs.observe(node);
-    return () => obs.disconnect();
-  }, [src, loadWaveform]);
+
 
   const toggle = async () => {
     const el = audioRef.current;
@@ -211,7 +196,7 @@ export default function VoiceNotePlayer({
       <audio
         ref={audioRef}
         src={src}
-        preload="metadata"
+        preload="none"
         playsInline
         onLoadedMetadata={(e) => {
           const d = e.currentTarget.duration;
