@@ -35,7 +35,7 @@ function Names({ ids, faces, link = true }: { ids: number[]; faces: Map<number, 
     <>
       {ids.map((id, i) => {
         const m = faces.get(id);
-        return <span key={id}>{i > 0 && (i === ids.length - 1 ? " et " : ", ")}{m ? (link ? <Link href={`/membres/${id}`}>{m.name}</Link> : m.name) : "Membre"}</span>;
+        return <span key={id}>{i > 0 && (i === ids.length - 1 ? " et " : ", ")}{m ? (link ? <Link prefetch={false} href={`/membres/${id}`}>{m.name}</Link> : m.name) : "Membre"}</span>;
       })}
     </>
   );
@@ -280,7 +280,7 @@ function BookPage({ p, idx, v, pages, all, faces, face, byMember, goto }: PagePr
         <div className="aw-champ-plate"><Portraits ids={[p.id]} faces={faces} face={face} /></div>
         <h4 className="aw-pg-h">{m?.name ?? "Membre"}</h4>
         <ul className="aw-champ-list">{list.map((e) => <li key={e.key} className={isBallon(e) ? "is-gold" : undefined}>{e.title}</li>)}</ul>
-        <Link className="aw-link" href={`/membres/${p.id}`}>Ouvrir la fiche</Link>
+        <Link prefetch={false} className="aw-link" href={`/membres/${p.id}`}>Ouvrir la fiche</Link>
         {folio}
       </div>
     );
@@ -332,7 +332,7 @@ function BookPage({ p, idx, v, pages, all, faces, face, byMember, goto }: PagePr
           {comp.map((r) => (
             <li key={r.id ?? r.name}>
               <b>{r.comp.length}</b>
-              <span>{r.id != null && faces.get(r.id) ? <Link href={`/membres/${r.id}`}>{r.name}</Link> : r.name}</span>
+              <span>{r.id != null && faces.get(r.id) ? <Link prefetch={false} href={`/membres/${r.id}`}>{r.name}</Link> : r.name}</span>
             </li>
           ))}
         </ol>
@@ -421,7 +421,7 @@ function BookPage({ p, idx, v, pages, all, faces, face, byMember, goto }: PagePr
             <ul>{others.slice(0, 3).map((o) => <li key={o.key}><i>{o.year ?? "HS"}</i>{o.title}</li>)}</ul>
           </div>
         )}
-        {h.memberIds.length === 1 && <Link className="aw-link" href={`/membres/${h.memberIds[0]}`}>Ouvrir la fiche</Link>}
+        {h.memberIds.length === 1 && <Link prefetch={false} className="aw-link" href={`/membres/${h.memberIds[0]}`}>Ouvrir la fiche</Link>}
       </div>
       {!hommage && <span className="aw-pg-no" aria-hidden="true">{String(p.n).padStart(2, "0")}</span>}
       {folio}
@@ -681,7 +681,7 @@ export default function HallLibrary({ entries, faces, face }: { entries: HallEnt
           <ul className="aw-collections">
             {people.map(({ id, m, list }) => (
               <li key={id} className="aw-collection">
-                <Link href={`/membres/${id}`} className="aw-collection-id">
+                <Link prefetch={false} href={`/membres/${id}`} className="aw-collection-id">
                   <span className="aw-art"><FaceImg m={m} face={face} /></span>
                   <span><b>{m.name}</b><small>{list.length} distinction{list.length > 1 ? "s" : ""}</small></span>
                 </Link>

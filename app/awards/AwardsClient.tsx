@@ -1,4 +1,8 @@
 "use client";
+
+import { lazy as lazyAwardsSection } from "react";
+import DeferredAwardsSection from "./DeferredAwardsSection";
+
 import CategoryShare from "./CategoryShare";
 /* eslint-disable @next/next/no-img-element */
 // Guilde Otaku Awards : page publique dans la DA du site (encre, traits francs, ombres dures),
@@ -16,8 +20,8 @@ import { editionInk } from "../../lib/awards/seal";
 import type { PublicAwards, PublicCategory } from "../../lib/awards/public";
 import { Emblem, FaceImg, NomineeArt, NOMINEE_KIND_LABEL, PodiumList, dateDay, dateTime, type FaceData } from "./parts";
 import { AwardsLogo, AwardsSeal } from "./identity";
-import HallLibrary from "./HallLibrary";
-import Palmares from "./Palmares";
+const HallLibrary = lazyAwardsSection(() => import("./HallLibrary"));
+const Palmares = lazyAwardsSection(() => import("./Palmares"));
 import type { EditionShowcase } from "../../lib/awards/showcase";
 import VoteDesk from "./VoteDesk";
 import VoiceNotePlayer from "../components/VoiceNotePlayer";
@@ -242,7 +246,9 @@ export default function AwardsClient({ data, hall, faces: hallFaces, showcase = 
           </section>
         )}
 
-        {showcase && <Palmares s={showcase} faces={faces} face={face} />}
+        {showcase && <DeferredAwardsSection id={`palmares-${showcase.year}`} label="Palmarès historique">
+              <Palmares s={showcase} faces={faces} face={face} />
+            </DeferredAwardsSection>}
 
         {e?.rules && (
           <section className="aw-band" aria-labelledby="aw-rules">
@@ -254,7 +260,9 @@ export default function AwardsClient({ data, hall, faces: hallFaces, showcase = 
           </section>
         )}
 
-        <HallLibrary entries={hall} faces={faces} face={face} />
+        <DeferredAwardsSection id={"hall"} label="Hall of Fame">
+              <HallLibrary entries={hall} faces={faces} face={face} />
+            </DeferredAwardsSection>
 
         {data.archives.length > 0 && (
           <nav className="aw-band aw-archives" aria-label="Autres éditions">

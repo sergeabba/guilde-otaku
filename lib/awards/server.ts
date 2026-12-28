@@ -117,6 +117,8 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
   const e = (slug && all.find((x) => x.slug === slug)) || all.find((x) => x.status !== "archived") || all[0];
   if (!e) return { ...empty, available: true };
   const phase = publicPhase(e, now);
+  const publicMembersPending = memberMap();
+  void publicMembersPending.catch(() => {});
   const cats = (await store.categories(e.id)).filter((c) => !PRIVATE_CAT.has(c.status));
   const shown = cats.filter((c) => nomineesVisible(e, c)).map((c) => c.id);
   const [nomineeRows, resultRows] = await Promise.all([
@@ -140,7 +142,7 @@ export async function publicAwards(slug?: string | null, store: AwardsStore = aw
     };
   });
   const ids = new Set(categories.flatMap((c) => [...(c.nominees ?? []).flatMap((n) => n.memberIds), ...(c.winner?.memberIds ?? []), ...(c.winner?.podium.flatMap((p) => p.memberIds) ?? [])]));
-  const members = [...(await memberMap()).values()].filter((m) => ids.has(m.id)).map(toPublicMember);
+  const members = [...((await publicMembersPending)).values()].filter((m) => ids.has(m.id)).map(toPublicMember);
   return {
     available: true, demo: store.demo,
     edition: {

@@ -83,7 +83,7 @@ export default function Palmares({ s, faces, face }: { s: EditionShowcase; faces
                       </li>
                     ))}
                   </ol>
-                  <Link className="aw-btn" href={`/membres/${star.laureate.id}`}>Voir sa fiche</Link>
+                  <Link prefetch={false} className="aw-btn" href={`/membres/${star.laureate.id}`}>Voir sa fiche</Link>
                 </div>
               </article>
             )}
