@@ -21,7 +21,7 @@ type LiveData = {
   }[];
 };
 
-export default function LiveOwnerResults(
+function LiveOwnerResultsOptimisedContent(
   { editionId }: { editionId: number }
 ) {
   const [data, setData] = useState<LiveData | null>(null);
@@ -76,7 +76,7 @@ export default function LiveOwnerResults(
 
     const timer = window.setInterval(() => { if (document.visibilityState !== "hidden") { void (() => {
       void refresh();
-    })(); } }, 45_000);
+    })(); } }, 60000);
 
     return () => {
       stopped = true;
@@ -92,7 +92,7 @@ export default function LiveOwnerResults(
 
       <p className="am-help">
         Décompte provisoire. Mise à jour : {updated}.
-        Actualisation automatique toutes les 15 secondes.
+        Actualisation automatique toutes les 60 secondes.
       </p>
 
       <p>
@@ -146,5 +146,46 @@ export default function LiveOwnerResults(
         </details>
       ))}
     </section>
+  );
+}
+
+
+export default function LiveOwnerResults(
+  props: Parameters<typeof LiveOwnerResultsOptimisedContent>[0]
+) {
+  const [active, setActive] = useState(false);
+
+  if (!active) {
+    return (
+      <section className="am-panel" style={{ marginBottom: 16 }}>
+        <h2>Résultats privés en direct</h2>
+        <p className="am-help">
+          Actualisation à la demande pour économiser les ressources.
+          Les votes continuent normalement.
+        </p>
+        <button
+          type="button"
+          className="am-btn am-btn--gold"
+          onClick={() => setActive(true)}
+        >
+          Activer le suivi en direct
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <div style={{ marginBottom: 12 }}>
+        <button
+          type="button"
+          className="am-btn"
+          onClick={() => setActive(false)}
+        >
+          Mettre en pause le suivi
+        </button>
+      </div>
+      <LiveOwnerResultsOptimisedContent {...props} />
+    </>
   );
 }

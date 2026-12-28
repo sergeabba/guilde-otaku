@@ -21,7 +21,7 @@ type OutType = (typeof TYPES)[number][0];
 // Aperçu à l'écran : le grand format est montré dans sa composition 1080 × 1350 (même mise en page).
 const PREVIEW: Record<Format, Format> = { post: "post", square: "square", story: "story", wall: "wall", xl: "post", a4: "a4" };
 
-export default function OwnerPosters({ editionId, notify }: { editionId: number; notify: (m: string, k?: "ok" | "error" | "info") => void }) {
+function OwnerPostersOptimisedContent({ editionId, notify }: { editionId: number; notify: (m: string, k?: "ok" | "error" | "info") => void }) {
   const [list, setList] = useState<List | null>(null);
   const [shown, setShown] = useState(false);
   const [format, setFormat] = useState<Format>("post");
@@ -102,4 +102,32 @@ export default function OwnerPosters({ editionId, notify }: { editionId: number;
       </ol>
     </section>
   );
+}
+
+
+export default function OwnerPosters(
+  props: Parameters<typeof OwnerPostersOptimisedContent>[0]
+) {
+  const [opened, setOpened] = useState(false);
+
+  if (!opened) {
+    return (
+      <section className="am-panel">
+        <h2>Affiches des lauréats</h2>
+        <p className="am-help">
+          Catalogue officiel confidentiel.
+          Chargement uniquement lorsque nécessaire.
+        </p>
+        <button
+          type="button"
+          className="am-btn am-btn--gold"
+          onClick={() => setOpened(true)}
+        >
+          Ouvrir le catalogue des affiches
+        </button>
+      </section>
+    );
+  }
+
+  return <OwnerPostersOptimisedContent {...props} />;
 }
