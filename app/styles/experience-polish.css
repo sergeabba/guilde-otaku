@@ -1,0 +1,109 @@
+/* Guilde Otaku — finitions légères, sans moteur d'animation. */
+
+:root {
+  --gk-interaction-speed: 160ms;
+  --gk-interaction-ease: cubic-bezier(.2,.75,.25,1);
+}
+
+.gk-btn,
+.mt-card-play,
+.pf-neighbor {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--gk-interaction-speed),
+    border-color var(--gk-interaction-speed),
+    color var(--gk-interaction-speed),
+    transform var(--gk-interaction-speed)
+      var(--gk-interaction-ease);
+}
+
+.gk-btn:focus-visible,
+.mt-card-play:focus-visible,
+.pf-neighbor:focus-visible,
+.mdock button:focus-visible,
+.snd-invite button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.gk-btn:active:not(:disabled),
+.mt-card-play:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+.mt-card {
+  position: relative;
+  isolation: isolate;
+}
+
+.mt-card-cover {
+  object-fit: cover;
+}
+
+.mt-card-txt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pf-neighbor {
+  min-width: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pf-neighbor:hover {
+    transform: translateY(-2px);
+  }
+
+  .mt-card-play:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 760px) {
+  .mdock,
+  .snd-invite {
+    max-width: calc(100vw - 24px);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .snd-invite button,
+  .mt-card-play {
+    min-height: 44px;
+  }
+
+  .pf-music-sec {
+    min-width: 0;
+  }
+
+  .mt-card-txt strong {
+    overflow-wrap: anywhere;
+  }
+
+  .pf-neighbor,
+  .mt-card {
+    max-width: 100%;
+  }
+}
+
+html[data-perf="lite"] .mdock,
+html[data-perf="lite"] .snd-invite {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-btn,
+  .pf-neighbor,
+  .mt-card-play,
+  .snd-invite,
+  .mdock {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+
+  .pf-neighbor:hover,
+  .mt-card-play:hover {
+    transform: none;
+  }
+}

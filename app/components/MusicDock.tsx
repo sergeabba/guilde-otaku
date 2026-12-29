@@ -319,7 +319,26 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
     if (list[start].provider === "file") { const el = getEls()[1 - active.current]; if (!el.getAttribute("src")) { el.src = SILENT; void el.play().catch(() => {}); } }
   }, [getEls]);
 
+
+  const gkPendingProfileTheme = useRef<{
+    track: DockTrack;
+    path: string;
+  } | null>(null);
+
+  const gkActiveProfilePath = useRef<string | null>(null);
+
+  const gkPreviousPlaylist = useRef<{
+    tracks: DockTrack[];
+    index: number;
+  } | null>(null);
+
   const offerTheme = useCallback((t: DockTrack): ThemeOffer => {
+    gkPendingProfileTheme.current =
+      t.provider === "file" &&
+      t.autoplay !== false
+        ? { track: t, path: window.location.pathname }
+        : null;
+
     // La fiche a un thème qui peut démarrer seul : l'invitation sonore a désormais un sens.
     if (t.autoplay !== false && isPlayable(t)) window.dispatchEvent(new CustomEvent("gk:theme-available", { detail: { file: t.provider === "file" } }));
     const cur = queueRef.current[indexRef.current];
@@ -329,6 +348,19 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
     if (t.provider !== "file") return "needs-tap";
     startPath.current = window.location.pathname; setBubble(false);
     setError(null); setMinimized(false); setQueue([t]); setIndex(0);
+
+    if (!gkActiveProfilePath.current) {
+      const previous = queueRef.current[indexRef.current];
+
+      gkPreviousPlaylist.current =
+        previous &&
+        previous.kind !== "theme" &&
+        playingRef.current
+          ? { tracks: [...queueRef.current], index: indexRef.current }
+          : null;
+    }
+
+    gkActiveProfilePath.current = window.location.pathname;
     return "started";
   }, []);
 
@@ -456,10 +488,66 @@ export function MusicDockProvider({ children }: { children: React.ReactNode }) {
 
   const label = current ? [current.title, current.artist].filter(Boolean).join(" · ") || "Morceau sans titre" : "";
 
+
+  useEffect(() => {
+    const active = gkActiveProfilePath.current;
+
+    if (!active || active === pathname) return;
+
+    const pending = gkPendingProfileTheme.current;
+    if (pending && pending.path !== pathname) {
+      gkPendingProfileTheme.current = null;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!gkActiveProfilePath.current ||
+          gkActiveProfilePath.current === pathname) return;
+
+      const previous = gkPreviousPlaylist.current;
+      const current = queueRef.current[indexRef.current];
+
+      gkActiveProfilePath.current = null;
+      gkPreviousPlaylist.current = null;
+
+      if (!current || current.kind !== "theme") return;
+      if (prefsRef.current.behavior === "garder") return;
+
+      if (
+        previous &&
+        previous.tracks.length &&
+        prefsRef.current.consent === "on" &&
+        prefsRef.current.behavior === "suivre" &&
+        playingRef.current &&
+        !audioClaimed()
+      ) {
+        play(previous.tracks, previous.index);
+      } else {
+        minimize();
+        setQueue([]);
+      }
+    }, /^\/membres\/[^/]+/.test(pathname) ? 1100 : 0);
+
+    return () => window.clearTimeout(timer);
+  }, [pathname, play, minimize]);
+
   return (
     <Ctx.Provider value={api}>
       {children}
-      <SoundInvite suppress={playing} onEnable={() => getEls().forEach((el) => { if (!el.getAttribute("src")) { el.src = SILENT; void el.play().catch(() => {}); } })} />
+      <SoundInvite suppress={playing} onEnable={() => {
+    getEls().forEach((el) => { if (!el.getAttribute("src")) { el.src = SILENT; void el.play().catch(() => {}); } });
+
+    const pending = gkPendingProfileTheme.current;
+
+    if (
+      pending &&
+      pending.path === window.location.pathname &&
+      !audioClaimed()
+    ) {
+      if (offerTheme(pending.track) === "started") {
+        startFile(pending.track);
+      }
+    }
+  }} />
       {current && (
         <aside
           ref={dockRef}

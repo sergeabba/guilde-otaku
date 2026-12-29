@@ -110,7 +110,7 @@ export default function MemberPlanche({ member, pouvoirs, next }: { member: Memb
       )}
 
       <footer className="pl-p pl-end">
-        {next ? <Link href={`/membres/${next.id}`}>Fin du chapitre · Suite : {next.name} →</Link> : <span>Fin du chapitre</span>}
+        {next ? <Link prefetch={false} href={`/membres/${next.id}`}>Fin du chapitre · Suite : {next.name} →</Link> : <span>Fin du chapitre</span>}
         <span className="pl-hanko">Guilde Otaku</span>
       </footer>
     </article>

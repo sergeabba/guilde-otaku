@@ -1,43 +1,131 @@
 "use client";
 
-// Préchargement selon l'intention : dès qu'un doigt se pose sur un lien interne, ou que
-// la souris s'y arrête 80 ms, la page suivante se prépare (données et code). Idem pour la
-// fiche complète d'un membre quand on survole sa carte. Rien en mode « économie de données ».
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-type Nav = Navigator & { connection?: { saveData?: boolean } };
+type NetworkInfo = {
+  saveData?: boolean;
+  effectiveType?: string;
+};
 
 export default function IntentPrefetch() {
   const router = useRouter();
+
   useEffect(() => {
-    if ((navigator as Nav).connection?.saveData) return;
-    const done = new Set<string>();
     let timer = 0;
-    const targetOf = (el: Element | null): string | null => {
-      const a = el?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (a && !a.target && !a.hasAttribute("download")) {
-        const u = new URL(a.href, location.href);
-        if (u.origin === location.origin && u.pathname !== location.pathname && !u.pathname.startsWith("/api") && !u.pathname.startsWith("/admin")) return u.pathname + u.search;
+
+    const visited = new Set<string>();
+    const timestamps: number[] = [];
+
+    function permitted() {
+      const connection = (
+        navigator as Navigator & {
+          connection?: NetworkInfo;
+        }
+      ).connection;
+
+      return !document.hidden &&
+        !connection?.saveData &&
+        !/^(slow-2g|2g|3g)$/.test(
+          connection?.effectiveType ?? ""
+        ) &&
+        !/^\/(?:admin|awards|vote|api)(?:[/-]|$)/.test(
+          window.location.pathname
+        );
+    }
+
+    function targetPath(target: EventTarget | null) {
+      if (!(target instanceof Element)) return null;
+
+      const anchor = target.closest("a[href]");
+
+      if (anchor instanceof HTMLAnchorElement) {
+        if (anchor.target || anchor.hasAttribute("download")) {
+          return null;
+        }
+
+        const url = new URL(anchor.href, location.href);
+
+        if (url.origin !== location.origin) return null;
+        if (url.pathname === location.pathname) return null;
+
+        if (/^\/(?:admin|api|awards|vote)(?:[/-]|$)/.test(
+          url.pathname
+        )) return null;
+
+        return url.pathname + url.search;
       }
-      const card = el?.closest?.("[data-member-id]") as HTMLElement | null;
-      return card ? `/membres/${card.dataset.memberId}` : null;
-    };
-    const go = (href: string | null) => {
-      if (!href || done.has(href) || done.size > 60) return;
-      done.add(href);
-      try { router.prefetch(href); } catch { /* préchargement facultatif */ }
-    };
-    const onTouch = (e: TouchEvent) => go(targetOf(e.target as Element));
-    const onOver = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+
+      const member = target.closest("[data-member-id]");
+      const id = member?.getAttribute("data-member-id");
+
+      return id && /^\d+$/.test(id)
+        ? `/membres/${id}`
+        : null;
+    }
+
+    function prefetch(path: string) {
+      if (!permitted() || visited.has(path)) return;
+
+      const now = Date.now();
+
+      while (
+        timestamps.length &&
+        now - timestamps[0] > 12000
+      ) {
+        timestamps.shift();
+      }
+
+      if (timestamps.length >= 2 || visited.size >= 80) return;
+
+      visited.add(path);
+      timestamps.push(now);
+
+      try {
+        router.prefetch(path);
+      } catch {
+        visited.delete(path);
+      }
+    }
+
+    function cancel() {
       window.clearTimeout(timer);
-      const href = targetOf(e.target as Element);
-      if (href) timer = window.setTimeout(() => go(href), 80);
+    }
+
+    function hover(event: PointerEvent) {
+      cancel();
+
+      if (event.pointerType !== "mouse") return;
+      if (!permitted()) return;
+
+      const path = targetPath(event.target);
+      if (!path) return;
+
+      timer = window.setTimeout(
+        () => prefetch(path),
+        240
+      );
+    }
+
+    document.addEventListener(
+      "pointerover", hover, { passive: true }
+    );
+
+    document.addEventListener(
+      "pointerout", cancel, { passive: true }
+    );
+
+    document.addEventListener(
+      "visibilitychange", cancel
+    );
+
+    return () => {
+      cancel();
+      document.removeEventListener("pointerover", hover);
+      document.removeEventListener("pointerout", cancel);
+      document.removeEventListener("visibilitychange", cancel);
     };
-    document.addEventListener("touchstart", onTouch, { passive: true, capture: true });
-    document.addEventListener("pointerover", onOver, { passive: true });
-    return () => { document.removeEventListener("touchstart", onTouch, true); document.removeEventListener("pointerover", onOver); window.clearTimeout(timer); };
   }, [router]);
+
   return null;
 }
