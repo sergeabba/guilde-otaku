@@ -232,3 +232,11 @@
     transition: none !important;
   }
 }
+
+/* Suppression du sélecteur flottant sur mobile. */
+@media (max-width: 760px),
+       (max-width: 950px) and (pointer: coarse) {
+  .gk-global-face {
+    display: none !important;
+  }
+}
