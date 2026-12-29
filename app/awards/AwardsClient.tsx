@@ -116,7 +116,7 @@ export default function AwardsClient({ data, hall, faces: hallFaces, showcase = 
               <p className="aw-tagline">{e?.tagline || "La cérémonie annuelle de la Guilde : ses distinctions, ses nommés, ses légendes."}</p>
               {notice && <p className="aw-notice" role="status"><i aria-hidden="true" />{notice}</p>}
               <div className="aw-cta">
-                {anyOpen && <a className="aw-btn aw-btn-acc" href="#voter">Voter</a>}
+                {anyOpen && <a className="aw-btn aw-btn-acc" href="#voter">Voter maintenant</a>}
                 {cats.length > 0 && <a className="aw-btn" href="#categories">Les catégories</a>}
                 <a className="aw-btn aw-btn-ghost" href="#hall">Hall of Fame</a>
               </div>

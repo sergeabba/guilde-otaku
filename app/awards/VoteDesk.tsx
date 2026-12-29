@@ -1,4 +1,6 @@
 "use client";
+import { useRef as useVoteUiRef } from "react";
+
 import { reconcileVoteDraft } from "../../lib/awards/autosave";
 
 // Parcours de vote : code personnel, puis catégorie par catégorie (choisir), relecture,
@@ -269,6 +271,29 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
     };
   }, [changed.length, busy]);
 
+  const previousUiStep = useVoteUiRef(step);
+
+  useEffect(() => {
+    if (previousUiStep.current === step) return;
+
+    previousUiStep.current = step;
+
+    if (typeof document === "undefined") return;
+    if (typeof document.querySelector !== "function") return;
+
+    const heading = document.querySelector(
+      ".aw-page .aw-ballot .aw-q h3, " +
+      ".aw-page .aw-ballot .aw-review h3"
+    );
+
+    heading?.scrollIntoView?.({
+      block: "start",
+      behavior: "auto"
+    });
+  }, [step]);
+
+
+
   if (loading) return <div className="aw-desk aw-desk-wait" aria-busy="true">Chargement du bureau de vote…</div>;
 
   if (!me) {
@@ -277,12 +302,15 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
         <p className="aw-kicker">Bureau de vote</p>
         <h3>À toi de voter !</h3>
         <p className="aw-small">Aucun compte ni code nécessaire. Ton bulletin reste associé à ce navigateur.</p>
-        <label className="aw-field">
+        <details className="aw-simple-legacy">
+<summary>J’ai un ancien code de vote</summary>
+<label className="aw-field">
           <span>Ancien code facultatif</span>
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="GO-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" maxLength={24} />
         </label>
+</details>
         {error && <p className="aw-error" role="alert">{error}</p>}
-        <button className="aw-btn" disabled={busy}>{busy ? "Vérification…" : "Commencer à voter"}</button>
+        <button className="aw-btn aw-btn-gold aw-simple-start" disabled={busy}>{busy ? "Vérification…" : "Commencer à voter"}</button>
       </form>
     );
   }
@@ -343,7 +371,84 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
         </div>
         <button className="aw-link" onClick={logout}>{simulation ? "Réinitialiser le test" : "Se déconnecter"}</button>
       </header>
-      <ol className="aw-steps" aria-label="Catégories">
+
+      <div className="aw-simple-progress">
+        <div className="aw-simple-progress-head">
+          <strong>Ta progression</strong>
+          <span>{answeredCount}/{open.length} catégories renseignées</span>
+        </div>
+
+        <progress
+          value={answeredCount}
+          max={Math.max(1, open.length)}
+          aria-label="Progression de ton bulletin"
+        />
+
+        <p className="aw-simple-note">
+          Tu peux voter dans une seule catégorie ou dans toutes.
+          Aucun bulletin complet n&apos;est exigé pour les
+          catégories facultatives.
+        </p>
+
+        <label className="aw-simple-picker">
+          <span>Choisir une catégorie</span>
+
+          <select
+            value={Math.min(step, open.length)}
+            onChange={(event) => {
+              setStep(Number(event.target.value));
+              setDone(false);
+            }}
+          >
+            {open.map((item, index) => (
+              <option key={item.id} value={index}>
+                {complete(item, draft[item.id]) ? "✓ " : ""}
+                {item.title}
+              </option>
+            ))}
+            <option value={open.length}>Voir mes réponses</option>
+          </select>
+        </label>
+
+        <div className="aw-simple-actions">
+          <button
+            type="button"
+            className="aw-btn"
+            onClick={() => {
+              let next = open.findIndex(
+                (item, index) =>
+                  index > step &&
+                  !complete(item, draft[item.id])
+              );
+
+              if (next < 0) {
+                next = open.findIndex(
+                  item => !complete(item, draft[item.id])
+                );
+              }
+
+              setStep(next < 0 ? open.length : next);
+              setDone(false);
+            }}
+          >
+            {answeredCount < open.length
+              ? "Prochaine catégorie sans réponse"
+              : "Voir mon bulletin"}
+          </button>
+
+          <button
+            type="button"
+            className="aw-btn aw-btn-ghost"
+            onClick={() => setStep(open.length)}
+          >
+            Mes réponses
+          </button>
+        </div>
+      </div>
+
+      <details className="aw-simple-numbers">
+<summary>Navigation par numéro</summary>
+<ol className="aw-steps" aria-label="Catégories">
         {open.map((x, i) => (
           <li key={x.id}>
             <button aria-current={step === i ? "step" : undefined} data-ok={complete(x, draft[x.id]) || undefined} onClick={() => { setStep(i); setDone(false); }} title={x.title}>{i + 1}</button>
@@ -351,6 +456,7 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
         ))}
         <li><button aria-current={review ? "step" : undefined} onClick={() => setStep(open.length)}>Relire</button></li>
       </ol>
+</details>
 
       {!review ? (
         <section className="aw-q" aria-labelledby={`q-${c.id}`}>
@@ -369,7 +475,7 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
             {c.rules.allowAbstain && !locked(c) && (
               <button className="aw-link" aria-pressed={!!(draft[c.id] as { abstain?: boolean })?.abstain} onClick={() => setDraft((d) => ({ ...d, [c.id]: { abstain: true } }))}>M&apos;abstenir</button>
             )}
-            <button className="aw-btn" onClick={() => setStep((s) => s + 1)}>{step === open.length - 1 ? "Relire mon bulletin" : "Suivante"}</button>
+            <button className="aw-btn" onClick={() => setStep((s) => s + 1)}>{step === open.length - 1 ? "Relire mon bulletin" : (complete(c, draft[c.id]) || c.rules.required ? "Suivante" : "Passer cette catégorie")}</button>
           </div>
         </section>
       ) : (

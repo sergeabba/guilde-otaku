@@ -1137,3 +1137,191 @@ html:has(.aw-page) {
     transition-duration: 100ms;
   }
 }
+
+/* AWARDS VOTE SIMPLE 2026 */
+
+.aw-page .aw-hero a[href="#voter"] {
+  min-height: 54px;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  padding: 14px 24px;
+  font-weight: 800;
+}
+
+.aw-simple-start {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.aw-simple-legacy,
+.aw-simple-numbers {
+  margin: 12px 0;
+}
+
+.aw-simple-legacy summary,
+.aw-simple-numbers summary {
+  cursor: pointer;
+  font-size: .9rem;
+  opacity: .85;
+  padding: 10px 0;
+}
+
+.aw-simple-progress {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid #c9a84c55;
+  border-radius: 12px;
+  background: #c9a84c09;
+}
+
+.aw-simple-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.aw-simple-progress-head strong {
+  font-size: 1.05rem;
+}
+
+.aw-simple-progress-head span {
+  font-size: .9rem;
+}
+
+.aw-simple-progress progress {
+  width: 100%;
+  height: 10px;
+  appearance: none;
+  border: 0;
+  border-radius: 100px;
+  overflow: hidden;
+  accent-color: #c9a84c;
+}
+
+.aw-simple-progress progress::-webkit-progress-bar {
+  background: #8883;
+  border-radius: 100px;
+}
+
+.aw-simple-progress progress::-webkit-progress-value {
+  background: #c9a84c;
+  border-radius: 100px;
+}
+
+.aw-simple-progress progress::-moz-progress-bar {
+  background: #c9a84c;
+  border-radius: 100px;
+}
+
+.aw-simple-note {
+  margin: 0;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.aw-simple-picker {
+  display: grid;
+  gap: 8px;
+}
+
+.aw-simple-picker > span {
+  font-weight: 700;
+}
+
+.aw-simple-picker select {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 12px;
+  border: 1px solid #c9a84c88;
+  border-radius: 8px;
+  background: #19191e;
+  color: #f5f3ea;
+  color-scheme: dark;
+  font-size: 16px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.aw-simple-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aw-simple-actions > button {
+  flex: 1 1 180px;
+  min-height: 46px;
+}
+
+.aw-ballot .aw-q h3,
+.aw-ballot .aw-review h3 {
+  scroll-margin-top: 110px;
+}
+
+.aw-ballot .aw-opts [aria-checked="true"] {
+  outline: 2px solid #d8b95c;
+  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px #d8b95c66;
+}
+
+.aw-ballot button:focus-visible,
+.aw-simple-picker select:focus-visible,
+.aw-page a[href="#voter"]:focus-visible {
+  outline: 3px solid #e8c768;
+  outline-offset: 4px;
+}
+
+.aw-ballot .aw-autosave-status {
+  padding: 12px 14px;
+  border-radius: 8px;
+  line-height: 1.5;
+  font-size: .95rem;
+}
+
+.aw-ballot .aw-q-nav > button {
+  min-height: 46px;
+}
+
+@media (max-width: 640px) {
+  .aw-page .aw-hero a[href="#voter"] {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .aw-simple-actions {
+    flex-direction: column;
+  }
+
+  .aw-simple-actions > button {
+    flex: auto;
+    width: 100%;
+  }
+
+  .aw-ballot .aw-q-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .aw-ballot .aw-q-nav > button {
+    flex: 1 1 40%;
+    min-height: 48px;
+  }
+
+  .aw-ballot .aw-q-nav > button:last-child {
+    flex: 1 1 100%;
+    width: 100%;
+    min-height: 52px;
+  }
+
+  .aw-simple-progress-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
