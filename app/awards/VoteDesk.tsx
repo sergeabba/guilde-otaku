@@ -2,6 +2,7 @@
 import { useRef as useVoteUiRef } from "react";
 
 import { reconcileVoteDraft } from "../../lib/awards/autosave";
+import { resumeVoteStep } from "../../lib/awards/resume";
 
 // Parcours de vote : code personnel, puis catégorie par catégorie (choisir), relecture,
 // confirmation. Le serveur revalide tout ; cette interface ne fait que guider.
@@ -84,9 +85,16 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
     voting: true
   } : null);
   const [loading, setLoading] = useState(!simulation);
+  const [loadError, setLoadError] = useState(false);
+  const openRef = useRef(open);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
   const [code, setCode] = useState("");
   const [draft, setDraft] = useState<Draft>({});
-  const [step, setStep] = useState(0); // 0..open.length-1 : catégories ; open.length : relecture
+  const [step, setStep] = useState(0);
+  const previousUiStep = useVoteUiRef(step);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
@@ -94,11 +102,51 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
 
   const load = useCallback(async () => {
     if (simulation) return;
-    const r = await fetch("/api/awards/vote", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
-    const v: Me | null = r?.voter && r.voter.edition === edition ? r.voter : null;
-    setMe(v);
-    if (v) setDraft({ ...v.answers });
-    setLoading(false);
+    setLoading(true);
+    setLoadError(false);
+
+    try {
+      const response = await fetch("/api/awards/vote", {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error("Bulletin temporairement inaccessible.");
+      }
+
+      const r = await response.json();
+
+      if (!r || !("voter" in r)) {
+        throw new Error("Réponse serveur invalide.");
+      }
+
+      const v: Me | null =
+        r.voter && r.voter.edition === edition
+          ? r.voter
+          : null;
+
+      setMe(v);
+
+      if (v) {
+        const recovered = { ...v.answers };
+        setDraft(recovered);
+
+        if (Object.keys(recovered).length > 0) {
+          const next = resumeVoteStep(
+            openRef.current,
+            recovered,
+            complete
+          );
+
+          previousUiStep.current = next;
+          setStep(next);
+        }
+      }
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, [edition, simulation]);
 
   useEffect(() => {
@@ -271,8 +319,6 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
     };
   }, [changed.length, busy]);
 
-  const previousUiStep = useVoteUiRef(step);
-
   useEffect(() => {
     if (previousUiStep.current === step) return;
 
@@ -295,6 +341,25 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
 
 
   if (loading) return <div className="aw-desk aw-desk-wait" aria-busy="true">Chargement du bureau de vote…</div>;
+
+  if (loadError) {
+    return (
+      <div className="aw-desk">
+        <h3>Ton bulletin est temporairement inaccessible</h3>
+        <p className="aw-small">
+          Ne recommence pas tes votes.
+          Réessaie de récupérer ton bulletin existant.
+        </p>
+        <button
+          type="button"
+          className="aw-btn aw-btn-gold"
+          onClick={() => void load()}
+        >
+          Récupérer mon bulletin
+        </button>
+      </div>
+    );
+  }
 
   if (!me) {
     return (
@@ -372,6 +437,38 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
         <button className="aw-link" onClick={logout}>{simulation ? "Réinitialiser le test" : "Se déconnecter"}</button>
       </header>
 
+      {Object.keys(saved).length > 0 && (
+        <div className="aw-simple-progress">
+          <div className="aw-simple-progress-head">
+            <strong>Ton bulletin est conservé</strong>
+            <span>{Object.keys(saved).length} réponses sauvegardées</span>
+          </div>
+
+          <p className="aw-small">
+            Tu n&apos;as pas besoin de recommencer tes votes.
+            Tu peux répondre uniquement aux nouvelles catégories
+            ou à celles que tu avais laissées de côté.
+          </p>
+
+          {answeredCount < open.length ? (
+            <button
+              type="button"
+              className="aw-btn aw-btn-gold"
+              onClick={() => {
+                setStep(resumeVoteStep(open, draft, complete));
+                setDone(false);
+              }}
+            >
+              Voter dans les catégories restantes ({open.length - answeredCount})
+            </button>
+          ) : (
+            <p className="aw-ok">
+              Tu as répondu à toutes les catégories actuellement ouvertes.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="aw-simple-progress">
         <div className="aw-simple-progress-head">
           <strong>Ta progression</strong>
@@ -402,7 +499,9 @@ export default function VoteDesk({ edition, categories, faces, face, simulation 
           >
             {open.map((item, index) => (
               <option key={item.id} value={index}>
-                {complete(item, draft[item.id]) ? "✓ " : ""}
+                {complete(item, draft[item.id])
+                  ? "✓ "
+                  : "À répondre — "}
                 {item.title}
               </option>
             ))}
