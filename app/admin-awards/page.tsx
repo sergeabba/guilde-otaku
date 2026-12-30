@@ -426,7 +426,7 @@ function CategorySheet({ e, d: draft, setD, current, nominees, members, run, con
           />
         }
 
-        {locked && <div className="am-alert am-alert--info">Le scrutin de cette catégorie a commencé : son type et ses règles sont verrouillés. Les textes restent modifiables et un nommé peut être retiré (ses voix sont alors écartées du décompte, sans être effacées).</div>}
+        {locked && <div className="am-alert am-alert--info">Le scrutin de cette catégorie a commencé : son type et ses règles sont verrouillés. Les textes restent modifiables. Les ajouts sont autorisés tant que les votes sont ouverts. Un nommé peut être retiré (ses voix sont alors écartées du décompte, sans être effacées).</div>}
         <label className="am-field"><span>Titre <b>*</b></span><input className="am-input" value={d.title} maxLength={80} onChange={(ev) => set({ title: ev.target.value, ...(d.id ? {} : { slug: slugify(ev.target.value) }) })} /></label>
         <label className="am-field"><span>Question posée aux votants</span><input className="am-input" value={d.question} maxLength={200} onChange={(ev) => set({ question: ev.target.value })} placeholder="Ex. : Qui a le plus marqué la Guilde cette année ?" /></label>
         <label className="am-field"><span>Description</span><textarea className="am-input" rows={3} value={d.description} maxLength={1200} onChange={(ev) => set({ description: ev.target.value })} /></label>
@@ -544,14 +544,14 @@ function CategorySheet({ e, d: draft, setD, current, nominees, members, run, con
         </div>
 
         {d.id ? (current?.config.honorary ? <p className="am-help">Hommage annuel : aucun nommé.</p> : <>
-          <NomineesEditor nickname={d.slug === "surnom-de-l-annee" || /^surnom /i.test(d.title)} categoryId={d.id} kind={d.kind} locked={locked} nominees={nominees} members={members} run={run} confirm={confirm} />
+          <NomineesEditor nickname={d.slug === "surnom-de-l-annee" || /^surnom /i.test(d.title)} categoryId={d.id} kind={d.kind} locked={locked} canAddDuringVote={!!current && e.year === 2026 && e.status === "voting" && current.status === "open"} nominees={nominees} members={members} run={run} confirm={confirm} />
         </>) : <p className="am-help">Enregistre la catégorie pour ajouter ses nommés.</p>}
       </div>
     </EditorSheet>
   );
 }
 
-function NomineesEditor({ nickname = false, categoryId, kind, locked, nominees, members, run, confirm }: { nickname?: boolean; categoryId: number; kind: BallotKind; locked: boolean; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
+function NomineesEditor({ nickname = false, categoryId, kind, locked, canAddDuringVote = false, nominees, members, run, confirm }: { nickname?: boolean; categoryId: number; kind: BallotKind; locked: boolean; canAddDuringVote?: boolean; nominees: Nominee[]; members: Member[]; run: Run; confirm: Confirm }) {
   const blank = { kind: (nickname ? "custom" : "member") as NomineeKind, memberIds: [] as number[], title: "", subtitle: "", description: "", imageUrl: "", linkUrl: "" };
   const [n, setN] = useState<typeof blank & { id?: number }>(blank);
   const [q, setQ] = useState("");
@@ -585,13 +585,13 @@ function NomineesEditor({ nickname = false, categoryId, kind, locked, nominees, 
           </li>
         ))}
       </ul>
-      {(!locked || n.id) && (
+      {(!locked || n.id || canAddDuringVote) && (
         <div className="aa-nom-form">
           <h3>{nickname ? (n.id ? "Modifier le surnom" : "Ajouter un surnom") : (n.id ? "Modifier le nommé" : "Ajouter un nommé")}</h3>
           {!nickname && (!n.id || !locked) ? (
             <div className="am-row" role="group" aria-label="Type de nommé">{NOMINEE_KINDS.filter((k) => kind !== "pair" || k === "member").map((k) => <Chip key={k} active={n.kind === k} onClick={() => setN({ ...n, kind: k, memberIds: k === "member" ? n.memberIds.slice(0, 1) : n.memberIds })}>{NOMINEE_KIND_LABEL[k]}</Chip>)}</div>
           ) : null}
-          {!nickname && usesMembers && !locked && (
+          {!nickname && usesMembers && (!locked || (!n.id && canAddDuringVote)) && (
             <div className="am-field"><span>Membres de l&apos;annuaire</span>
               <div className="am-row">{n.memberIds.map((id) => <Chip key={id} active onClick={() => setN({ ...n, memberIds: n.memberIds.filter((x) => x !== id) })}>{byId.get(id)?.name ?? id} ×</Chip>)}</div>
               <input className="am-input" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Chercher un membre" />
@@ -601,7 +601,7 @@ function NomineesEditor({ nickname = false, categoryId, kind, locked, nominees, 
           <label className="am-field"><span>{nickname ? "Surnom affiché" : "Nom affiché"} <b>*</b></span><input className="am-input" value={n.title} maxLength={100} onChange={(ev) => setN({ ...n, title: ev.target.value })} /></label>
 
           {/* NICKNAME_EDITOR_V3 */}
-          {nickname && !locked && (
+          {nickname && (!locked || (!n.id && canAddDuringVote)) && (
             <div className="aa-nickname-association">
               <label className="am-field">
                 <span>Membre associé au surnom</span>

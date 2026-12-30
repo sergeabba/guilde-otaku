@@ -595,11 +595,17 @@ export async function adminSaveNomineesBulk(
   );
 
   if (
-    !edition ||
-    (!["draft", "announced", "nominations"].includes(edition.status)
-               && !(edition.year === 2026 && editionVoting(edition))) ||
-    (!["draft", "hidden", "announced", "nominations"].includes(c.status)
-               && !(edition.year === 2026 && categoryOpen(edition, c)))
+    !edition || !(
+      (
+        ["draft", "announced", "nominations"].includes(edition.status) &&
+        ["draft", "hidden", "announced", "nominations"].includes(c.status)
+      ) ||
+      (
+        edition.year === 2026 &&
+        edition.status === "voting" &&
+        ["draft", "hidden", "announced", "nominations", "open"].includes(c.status)
+      )
+    )
   ) {
     throw new AwardsError("Cette catégorie est verrouillée.", 409);
   }
@@ -843,7 +849,23 @@ export async function adminSaveNominee(b: Record<string, unknown>, store: Awards
   const current = id ? list.find((n) => n.id === id) : undefined;
   if (id && !current) throw new AwardsError("Nommé inconnu.", 404);
   const patch = parseNominee(b, await knownMemberIds(store), current);
-  if (LOCKED_CAT.has(c.status)) {
+
+  if (
+    !current &&
+    LOCKED_CAT.has(c.status) &&
+    !(
+      e.year === 2026 &&
+      e.status === "voting" &&
+      c.status === "open"
+    )
+  ) {
+    throw new AwardsError(
+      "Cette catégorie ne permet plus de nouvelles nominations.",
+      409
+    );
+  }
+
+  if (LOCKED_CAT.has(c.status) && current) {
     // Pendant et après le scrutin : seuls les textes et le retrait changent, jamais la composition.
     if (!current && !(e.year === 2026 && categoryOpen(e, c)))
       throw new AwardsError("Cette catégorie n'accepte plus de nommés.", 409);

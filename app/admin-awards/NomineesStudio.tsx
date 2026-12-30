@@ -317,7 +317,7 @@ export default function NomineesStudio({ category, nominees, members, run }: Pro
     enqueue([empty(mode === "text" ? "custom" : workKind === "ANIME" ? "anime" : "manga", manualTitle, [], "", cover || null)]);
     setManualTitle(""); setManualCover("");
   };
-  if (category.config.honorary || !["draft","hidden","announced","nominations"].includes(category.status) || ["free","yesno","choices","pair"].includes(category.kind)) return null;
+  if (category.config.honorary || !["draft", "hidden", "announced", "nominations", "open"].includes(category.status) || ["free","yesno","choices","pair"].includes(category.kind)) return null;
   return (
     <section className="am-fieldset aa-bulk-studio">
       <div className="aa-fast-header">

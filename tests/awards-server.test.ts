@@ -446,3 +446,82 @@ it("vote public évolutif et clôture globale", async () => {
     store
   )).rejects.toThrow();
 });
+
+describe("Ajouts de nominations pendant les votes", () => {
+  it("conserve les bulletins et autorise les nouveaux nommes", async () => {
+    const store = memoryStore(emptyMem());
+    const { e, c, n1 } = await setup(store);
+
+    await open(store, e.id, c.id);
+
+    const v = await voter(store, e.id, 5);
+
+    await voterCast(v.session, {
+      [c.id]: { nominee: n1.id }
+    }, store);
+
+    const before = await store.categoryAnswers(c.id);
+    const count = await store.ballotCount(e.id);
+
+    const added = await adminSaveNominee({
+      categoryId: c.id,
+      kind: "member",
+      memberIds: [6],
+      title: "Nouveau membre fictif"
+    }, store);
+
+    expect(added.id).not.toBe(n1.id);
+
+    const { adminSaveNomineesBulk } =
+      await import("../lib/awards/server");
+
+    await adminSaveNomineesBulk({
+      categoryId: c.id,
+      items: [{
+        kind: "member",
+        memberIds: [7],
+        title: "Autre membre fictif"
+      }]
+    }, store);
+
+    expect(await store.categoryAnswers(c.id))
+      .toEqual(before);
+
+    expect(await store.ballotCount(e.id))
+      .toBe(count);
+
+    await expect(adminSaveNominee({
+      categoryId: c.id,
+      id: n1.id,
+      memberIds: [8]
+    }, store)).rejects.toThrow();
+
+    await adminSaveCategory({
+      editionId: e.id,
+      id: c.id,
+      status: "closed"
+    }, store);
+
+    await expect(adminSaveNominee({
+      categoryId: c.id,
+      kind: "member",
+      memberIds: [9],
+      title: "Ajout interdit"
+    }, store)).rejects.toThrow();
+
+    await expect(adminSaveNomineesBulk({
+      categoryId: c.id,
+      items: [{
+        kind: "member",
+        memberIds: [10],
+        title: "Ajout groupe interdit"
+      }]
+    }, store)).rejects.toThrow();
+
+    expect(await store.ballotCount(e.id))
+      .toBe(count);
+
+    expect(await store.categoryAnswers(c.id))
+      .toEqual(before);
+  });
+});
