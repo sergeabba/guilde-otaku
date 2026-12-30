@@ -1,5 +1,6 @@
 "use client";
 
+import AnimeCombatTechniques from "./AnimeCombatTechniques";
 import { portraitCharacter, portraitSeries, seriesLogoSrc } from "../../../lib/series-logo";
 import { LinkFaceImg } from "../../liens/LiensParts";
 import { fileSlug, memberPlancheUrl } from "../../../lib/share";
@@ -389,7 +390,9 @@ export default function MemberProfileClient({ member, prev, next, chroniques, po
                 </div>
               )}
             </div>
-          </section>
+
+<AnimeCombatTechniques member={member} />
+</section>
         )}
 
         {pouvoirs && (

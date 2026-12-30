@@ -1,3 +1,4 @@
+import { completeAnimeCombat } from "../../../lib/anime-combat";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import MemberProfileClient, { type ProfileNeighbor } from "./MemberProfileClient";
@@ -96,7 +97,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
 
   return (
     <MemberProfileClient
-      member={member}
+      member={completeAnimeCombat(member)}
       prev={neighbor(prev)}
       next={neighbor(next)}
       cardUrl={memberCardUrl(member)}

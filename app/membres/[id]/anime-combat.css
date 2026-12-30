@@ -1,0 +1,49 @@
+.gk-anime-combat {
+  margin-block: 18px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--gk-hanko, #a33d35);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--gk-surface, #15141a);
+  color: var(--gk-text, #f4efe4);
+}
+
+.gk-anime-combat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: .85rem;
+}
+
+.gk-anime-combat-head span {
+  opacity: .75;
+}
+
+.gk-anime-combat h3 {
+  margin: 0 0 14px;
+}
+
+.gk-anime-combat ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gk-anime-combat li {
+  padding: 10px 12px;
+  background: #88888812;
+  border-left: 2px solid var(--gk-hanko, #a33d35);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .gk-anime-combat ul {
+    grid-template-columns: 1fr;
+  }
+}

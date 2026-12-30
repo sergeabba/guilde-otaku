@@ -1,5 +1,6 @@
 "use client";
 
+import { completeAnimeCombat } from "../../lib/anime-combat";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, Eye, EyeOff, Trash2, X } from "lucide-react";
@@ -360,6 +361,45 @@ export default function MemberEditor({ member, extrasSupported, onClose, onSaved
             <>
               <div className="am-section">
                 <h3>Statistiques</h3>
+
+<button
+  type="button"
+  className="am-btn am-btn--gold"
+  disabled={!member}
+  onClick={() => {
+    if (!member) return;
+
+    const generated = completeAnimeCombat({
+      ...member,
+      stats: {
+        force: form.force,
+        vitesse: form.vitesse,
+        technique: form.technique
+      },
+      special: {
+        name: form.specialName,
+        effect: form.specialEffect
+      }
+    });
+
+    setForm(previous => ({
+      ...previous,
+      force: generated.stats?.force ?? previous.force,
+      vitesse: generated.stats?.vitesse ?? previous.vitesse,
+      technique: generated.stats?.technique ?? previous.technique,
+      specialName: generated.special?.name ?? previous.specialName,
+      specialEffect: generated.special?.effect ?? previous.specialEffect
+    }));
+  }}
+>
+  Compléter automatiquement les statistiques
+</button>
+<p className="am-hint">
+  Complète les valeurs par défaut selon le personnage anime.
+  Les valeurs personnalisées sont prioritaires.
+  Enregistre ensuite les modifications.
+</p>
+
                 <p>De 0 à 100. Elles s&apos;affichent sur la fiche et nuancent le jeu Fighters.</p>
                 {(["force", "vitesse", "technique"] as const).map((k) => (
                   <label key={k} className="am-field am-stat">

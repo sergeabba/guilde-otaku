@@ -1,4 +1,5 @@
 // Module serveur uniquement (lit le système de fichiers) : ne pas importer côté client.
+import { completeAnimeCombat } from "./anime-combat";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { unstable_cache } from "next/cache";
@@ -43,7 +44,7 @@ export const MEMBERS_TAG = "members";
 // Lecture partagée entre les requêtes : passer d'une fiche à l'autre n'attend plus la base.
 const cachedMembers = unstable_cache(fetchMembers, ["public-members-v1"], { revalidate: 300, tags: [MEMBERS_TAG] });
 
-export async function getPublicMembers(): Promise<Member[]> {
+export async function getRawPublicMembersForAnimeCombat(): Promise<Member[]> {
   const [members, fixture] = await Promise.all([cachedMembers(), devFixture()]);
   if (!fixture) return members;
   return members.map((m) => (fixture[m.id] ? { ...m, extras: { ...m.extras, ...fixture[m.id] } } : m));
@@ -66,4 +67,11 @@ export function absoluteAsset(src: string | undefined, origin: string): string |
   if (/^https:\/\//.test(src)) return src;
   if (src.startsWith("/")) return origin + src;
   return null;
+}
+
+export async function getPublicMembers(
+  ...args: Parameters<typeof getRawPublicMembersForAnimeCombat>
+) {
+  const members = await getRawPublicMembersForAnimeCombat(...args);
+  return members.map(member => completeAnimeCombat(member));
 }
