@@ -33,7 +33,7 @@ function CinemaNav({ guild, catalogue }: { guild: boolean; catalogue: boolean })
   );
 }
 
-export default function CinemaClient({ rows, hero: picked = null, guild = null, initialVideo = null }: { rows: Rows | null; hero?: CinemaItem | null; guild?: Guild | null; initialVideo?: GuildVideo | null }) {
+export default function CinemaClient({ rows, hero: picked = null, guild = null, initialVideo = null, nativeSources = {} }: { rows: Rows | null; hero?: CinemaItem | null; guild?: Guild | null; initialVideo?: GuildVideo | null; nativeSources?: Record<string, string> }) {
   const [open, setOpen] = useState<CinemaItem | null>(null);
   const [screening, setScreening] = useState<GuildVideo | null>(null);
   const [freeShow, setFreeShow] = useState<FreeShow | null>(null);
@@ -125,7 +125,7 @@ export default function CinemaClient({ rows, hero: picked = null, guild = null, 
       </main>
       {open && <Theater item={open} onClose={() => setOpen(null)} />}
       {freeShow && <FreeTheater show={freeShow} onClose={() => setFreeShow(null)} />}
-      {screening && <GuildTheater video={screening} playlist={guildVideos} onPick={setScreening} onClose={() => setScreening(null)} />}
+      {screening && <GuildTheater video={screening} nativeUrl={nativeSources[screening.id]} playlist={guildVideos} onPick={setScreening} onClose={() => setScreening(null)} />}
     </div>
   );
 }
@@ -374,7 +374,36 @@ function GuildVideoShare({ video }: { video: GuildVideo }) {
   );
 }
 
-function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo; playlist: GuildVideo[]; onPick: (v: GuildVideo) => void; onClose: () => void }) {
+
+function GuildPlayback({ video, src }: { video: GuildVideo; src?: string }) {
+  const [fallback, setFallback] = useState(false);
+
+  if (!src || fallback) {
+    return (
+      <iframe
+        src={`https://drive.google.com/file/d/${encodeURIComponent(video.id)}/preview`}
+        title={video.title}
+        allow="autoplay; fullscreen; picture-in-picture"
+        allowFullScreen
+      />
+    );
+  }
+
+  return (
+    <video
+      className="cin-native-video"
+      src={src}
+      poster={video.thumb ?? undefined}
+      controls
+      playsInline
+      preload="metadata"
+      onError={() => setFallback(true)}
+      aria-label={video.title}
+    />
+  );
+}
+
+function GuildTheater({ video, playlist, onPick, onClose, nativeUrl }: { video: GuildVideo; nativeUrl?: string; playlist: GuildVideo[]; onPick: (v: GuildVideo) => void; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => onClose(), [onClose]);
   const i = playlist.findIndex((v) => v.id === video.id);
@@ -385,6 +414,14 @@ function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo;
     const el = screenRef.current;
     if (!el) return;
     try {
+      const player = el.querySelector("video") as
+        (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+
+      if (player?.webkitEnterFullscreen) {
+        player.webkitEnterFullscreen();
+        return;
+      }
+
       await el.requestFullscreen();
       const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
       await o.lock?.("landscape").catch(() => {});
@@ -399,8 +436,8 @@ function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
       // Flèches : seulement quand le lecteur n'a pas le focus (il gère lui-même ses touches).
-      else if (document.activeElement?.tagName !== "IFRAME" && e.key === "ArrowRight") step(1);
-      else if (document.activeElement?.tagName !== "IFRAME" && e.key === "ArrowLeft") step(-1);
+      else if (!["IFRAME", "VIDEO", "INPUT", "BUTTON"].includes(document.activeElement?.tagName ?? "") && e.key === "ArrowRight") step(1);
+      else if (!["IFRAME", "VIDEO", "INPUT", "BUTTON"].includes(document.activeElement?.tagName ?? "") && e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
@@ -414,7 +451,7 @@ function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo;
           <button type="button" className="cin-top-btn" onClick={close} aria-label="Quitter la salle"><X size={20} aria-hidden="true" /></button>
         </div>
         <div className="cin-screen cin-guild-screen" key={video.id} ref={screenRef}>
-          <iframe src={`https://drive.google.com/file/d/${encodeURIComponent(video.id)}/preview`} title={video.title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+          <GuildPlayback key={nativeUrl ?? video.id} video={video} src={nativeUrl} />
         </div>
         <div className="cin-room-info is-single cin-guild-info">
           <div className="cin-room-now">

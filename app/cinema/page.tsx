@@ -3,6 +3,7 @@ import { pageMetadata } from "../../lib/og/page-meta";
 import { getCinemaRows, type CinemaItem } from "../../lib/cinema";
 import { driveFolder, getGuildVideos, type GuildCollection } from "../../lib/drive";
 import CinemaClient from "./CinemaClient";
+import { getNativeCinemaSources } from "../../lib/cinema-native";
 
 type CinemaParams = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -77,12 +78,13 @@ export default async function CinemaPage(
   { searchParams }: CinemaParams
 ) {
   const id = videoId((await searchParams).video);
-  const [rows, guild] = await Promise.all([
+  const [rows, guild, nativeSources] = await Promise.all([
     getCinemaRows().catch(() => null),
     // Le lien du dossier suffit : vidéos lues dans la vue publique de Drive (ou l'API si une clé existe).
     driveFolder()
       ? getGuildVideos().then((c): { collections: GuildCollection[]; error?: string } => ({ collections: c })).catch((e: unknown) => ({ collections: [] as GuildCollection[], error: e instanceof Error ? e.message : "Google Drive indisponible." }))
       : Promise.resolve(null),
+    getNativeCinemaSources(),
   ]);
   // Affiche à la une : tirée au hasard parmi les séries populaires qui ont une image et un synopsis.
   const hero = pickHero(rows?.series ?? []);
@@ -91,5 +93,5 @@ export default async function CinemaPage(
     .find(v => v.id === id) ?? null;
 
   return <CinemaClient rows={rows} hero={hero} guild={guild}
-    initialVideo={initialVideo} />;
+    initialVideo={initialVideo} nativeSources={nativeSources} />;
 }

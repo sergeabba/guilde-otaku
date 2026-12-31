@@ -1587,3 +1587,55 @@ a.cin-step { text-decoration: none; }
   border-radius: 0;
   border: 0;
 }
+
+/* Lecture native Supabase */
+
+.cin-page .cin-guild-room .cin-guild-screen:has(.cin-native-video) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #000;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.cin-guild-screen .cin-native-video {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .cin-page .cin-guild-room .cin-guild-screen:has(.cin-native-video) {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+  }
+
+  .cin-page .cin-guild-theater {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .cin-page .cin-guild-room .cin-guild-screen:has(.cin-native-video) {
+    height: calc(100dvh - 68px);
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+}
+
+.cin-page .cin-guild-room .cin-guild-screen:has(.cin-native-video):fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
