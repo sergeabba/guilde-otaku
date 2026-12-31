@@ -14,7 +14,6 @@ import "./styles/face.css";
 import BirthdayBanner from "./components/BirthdayBanner";
 import Footer from "./components/Footer";
 import BackToTop from "./components/BackToTop";
-import GlobalFaceToggle from "./components/GlobalFaceToggle";
 import MotionDirector from "./components/MotionDirector";
 import RouteTransitions from "./components/RouteTransitions";
 import MotionSettings from "./components/MotionSettings";
@@ -81,12 +80,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const headersList = await headers();
   const userAgent = headersList.get("user-agent")?.toLowerCase() || "";
   const isBot = /bot|googlebot|crawler|spider|robot|crawling|thum|headless|lighthouse/i.test(userAgent);
-  const isMobileVisitor = /android|iphone|ipad|ipod|mobile/i.test(userAgent);
 
   // A blocking intro is expensive on mobile: visitors reach content immediately.
   // « Revoir l'intro » (pied de page) la redemande explicitement, téléphone compris.
   const forceSplash = !isBot && cookieStore.get("guilde-splash-force")?.value === "1";
-  const hasSeenSplash = !forceSplash && (isBot || isMobileVisitor || cookieStore.get("guilde-splash-seen")?.value === "1");
+  // Accès immédiat sur tous les appareils.
+  // L'introduction reste disponible via « Revoir l'intro ».
+  const hasSeenSplash = !forceSplash;
   // Événement à la une (Awards en décembre…) : lien mis en avant dans l'en-tête et le dock.
   const navEv = await navEvent().catch(() => null);
 
@@ -110,7 +110,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </SplashWrapper>
           <CommandPalette />
           <BackToTop />
-          <GlobalFaceToggle />
           <MotionDirector />
           <RouteTransitions />
           <Ambiance />

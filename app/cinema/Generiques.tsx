@@ -9,7 +9,10 @@ import type { Generique } from "../../lib/generiques";
 import { ytThumb } from "../../lib/free-channels";
 import { useMusicDock } from "../components/MusicDock";
 import WordReveal from "../components/WordReveal";
-import GeneriqueDiscovery from "./GeneriqueDiscovery";
+import {
+  DISCOVERY_GENERIQUES,
+  discoveryMusicUrl,
+} from "../../lib/generiques-discovery";
 
 const normalize = (value: string) =>
   value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -78,6 +81,35 @@ export default function Generiques() {
     return list.map((g, i) => ({ g, i })).filter(({ g }) => (kind === "tous" || g.kind === kind) && e.test(g.year ?? 0)
       && normalize([g.series, g.label, g.channel, g.year].filter(Boolean).join(" ")).includes(normalize(query.trim())));
   }, [list, kind, era, query]);
+  const catalogue = useMemo(() => {
+    const e = ERAS.find(x => x.id === era)!;
+    const q = normalize(query.trim());
+
+    const videos = shown.map(({ g, i }) => ({
+      source: "video" as const,
+      g,
+      i,
+    }));
+
+    const music = DISCOVERY_GENERIQUES
+      .filter(g =>
+        (kind === "tous" || g.kind === kind) &&
+        e.test(g.year) &&
+        normalize(
+          [g.series, g.label, g.artist, g.year].join(" ")
+        ).includes(q)
+      )
+      .map(g => ({
+        source: "music" as const,
+        g,
+      }));
+
+    return [...videos, ...music].sort((a, b) =>
+      a.g.series.localeCompare(b.g.series, "fr") ||
+      a.g.kind.localeCompare(b.g.kind)
+    );
+  }, [shown, kind, era, query]);
+
   const next = useCallback(() => {
     if (!shown.length) return;
     const at = shown.findIndex((x) => x.i === current);
@@ -92,7 +124,7 @@ export default function Generiques() {
       <div className="gk-wrap cin-intro">
         <span className="gk-chapter"><b>♪</b><span>ŌPUNINGU · ENDINGU</span></span>
         <h2 id="cin-op-title" className="gk-display cin-h2"><WordReveal>Le générique <em>du jour.</em></WordReveal></h2>
-        <p>Un opening et un ending des grandes séries, de Ken le Survivant à Frieren, changés chaque jour à minuit. Lance-en un et continue de faire défiler : la vidéo te suit.</p>
+        <p>Retrouve les openings et endings de toutes les générations dans un seul catalogue. Recherche un anime, un titre ou un artiste, puis choisis ton générique.</p>
       </div>
 
       {failed && <p className="gk-wrap cin-empty" role="alert">Les génériques sont indisponibles pour le moment.</p>}
@@ -155,7 +187,7 @@ export default function Generiques() {
               <input
                 className="cin-music-search"
                 type="search"
-                placeholder="Ex. Naruto, Bleach, Frieren..."
+                placeholder="Anime, titre ou artiste..."
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setVisible(16); }}
               />
@@ -166,37 +198,76 @@ export default function Generiques() {
             <div className="gk-chips" role="group" aria-label="Époque">
               {ERAS.map((e) => <button key={e.id} type="button" className="gk-chip" aria-pressed={era === e.id} onClick={() => { setEra(e.id); setVisible(16); }}><span>{e.label}</span></button>)}
             </div>
-            <p className="cin-op-count" role="status">{shown.length} générique{shown.length > 1 ? "s" : ""}</p>
+            <p className="cin-op-count" role="status">{catalogue.length} générique{catalogue.length > 1 ? "s" : ""}</p>
           </div>
           <ul className="cin-op-rail">
-            {shown.slice(0, visible).map(({ g: x, i }) => (
-              <li key={x.key}>
-                <button type="button" aria-pressed={current === i && playing} onClick={() => play(i)}>
-                  <span className="cin-op-thumb">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={ytThumb(x.key, "mq")} alt="" loading="lazy" />
-                    <i>{x.kind}</i>
-                  </span>
-                  <b>{x.series}</b>
-                  <small>{[x.year, x.label].filter(Boolean).join(" · ")}</small>
-                </button>
-              </li>
-            ))}
+            {catalogue.slice(0, visible).map(entry => {
+              if (entry.source === "music") {
+                const x = entry.g;
+
+                return (
+                  <li key={x.key}>
+                    <a
+                      className="cin-catalogue-track"
+                      href={discoveryMusicUrl(x)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Rechercher ${x.label} sur YouTube Music`}
+                    >
+                      <span className={`cin-op-thumb cin-music-art ${x.kind === "ED" ? "is-ed" : ""}`}>
+                        <i>{x.kind}</i>
+                        <span className="cin-music-art-title">{x.label}</span>
+                        <span className="cin-music-art-artist">{x.artist}</span>
+                        <ExternalLink size={20} aria-hidden="true" />
+                      </span>
+                      <b>{x.series}</b>
+                      <small>{x.year} · {x.label} · {x.artist}</small>
+                      <span className="cin-source-label">YouTube Music</span>
+                    </a>
+                  </li>
+                );
+              }
+
+              const { g: x, i } = entry;
+
+              return (
+                <li key={x.key}>
+                  <button
+                    type="button"
+                    aria-pressed={current === i && playing}
+                    onClick={() => play(i)}
+                  >
+                    <span className="cin-op-thumb">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={ytThumb(x.key, "mq")}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <i>{x.kind}</i>
+                    </span>
+                    <b>{x.series}</b>
+                    <small>{[x.year, x.label].filter(Boolean).join(" · ")}</small>
+                    <span className="cin-source-label">Lecteur vidéo</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
-          {shown.length === 0 && (
+          {catalogue.length === 0 && (
             <p className="gk-wrap cin-empty">Aucun générique ne correspond à cette recherche.</p>
           )}
-          {visible < shown.length && (
+          {visible < catalogue.length && (
             <div className="gk-wrap cin-more">
               <button type="button" className="cin-play" onClick={() => setVisible(v => v + 16)}>
-                Voir plus de génériques ({shown.length - visible})
+                Voir plus de génériques ({catalogue.length - visible})
               </button>
             </div>
           )}
           <p className="gk-wrap cin-credit">Vidéos des chaînes officielles des ayants droit (Crunchyroll, TOHO animation, Aniplex, Toei…), repérées grâce à TMDB. Certaines peuvent être bloquées selon le pays : le lecteur l&apos;indique, et le lien YouTube reste disponible.</p>
         </div>
       )}
-      <GeneriqueDiscovery />
     </section>
   );
 }

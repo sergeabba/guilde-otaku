@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import GlobalFaceToggle from "./GlobalFaceToggle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import { createPortal } from "react-dom";
@@ -119,6 +120,7 @@ export default function GuildeHeader({
 
         <div className="gk-mast-actions">
           {rightSlot}
+          <GlobalFaceToggle className="gk-portrait-desktop" />
           <button type="button" className="gk-search-btn" onClick={openSearch} aria-label="Rechercher dans la Guilde">
             <Search size={17} aria-hidden="true" />
             <span>Rechercher</span>
@@ -196,6 +198,9 @@ export default function GuildeHeader({
               <span><small>À la une</small>{navEvent.kind === "awards" ? `Guilde Otaku ${navEvent.title}` : navEvent.title}</span>
             </Link>
           )}
+          <div className="gk-portrait-menu">
+            <GlobalFaceToggle />
+          </div>
           <div className="gk-menu-groups">
             {NAV_GROUPS.map((g, gi) => (
               <section key={g.id} className="gk-menu-group" style={{ "--i": gi } as React.CSSProperties} aria-label={g.label}>
