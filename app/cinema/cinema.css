@@ -284,3 +284,481 @@ a.cin-step { text-decoration: none; }
 .cin-op-rail button[aria-pressed="true"] .cin-op-thumb { border-color: #e8412c; box-shadow: 4px 4px 0 #e8412c; }
 .cin-op-rail b { font: 800 1rem/1.15 var(--gk-font-ui); text-transform: uppercase; }
 .cin-op-rail small { color: #8f887d; font-size: .8rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* CINEMA OTAKU — Direction artistique premium */
+
+.cin-page {
+  --cin-gold: #e7bc62;
+  --cin-red: #e84136;
+  --cin-paper: #f5efe5;
+  background: #09080d;
+}
+
+.cin-page .cin-hero {
+  min-height: clamp(430px, 68svh, 720px);
+}
+
+.cin-page .cin-hero::before {
+  animation: none;
+  transform: none;
+}
+
+.cin-page .cin-hero::after {
+  background:
+    linear-gradient(0deg, #09080d 0%, #09080d38 65%),
+    linear-gradient(90deg, #09080df0, #09080d18);
+}
+
+.cin-page .cin-hero.is-guild::before {
+  filter: blur(9px) brightness(.42);
+  transform: scale(1.04);
+}
+
+.cin-page .cin-hero-title,
+.cin-page .cin-hero-syn,
+.cin-page .cin-play {
+  animation: none;
+}
+
+.cin-page .cin-gh-screen {
+  border: 2px solid var(--cin-paper);
+  box-shadow: 7px 7px 0 var(--cin-red);
+  border-radius: 8px;
+  transform: none;
+  animation: none;
+}
+
+.cin-page .cin-hero-kicker {
+  color: var(--cin-gold);
+}
+
+.cin-page .cin-play {
+  border: 1px solid var(--cin-gold);
+  border-radius: 6px;
+  background: var(--cin-gold);
+  box-shadow: 4px 4px 0 #815c28;
+  color: #15100a;
+  min-height: 48px;
+}
+
+.cin-directory {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-block: 18px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.cin-directory a {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid #ffffff20;
+  border-radius: 6px;
+  background: #19161e;
+  color: var(--cin-paper);
+  font-weight: 800;
+  text-decoration: none;
+  scroll-snap-align: start;
+}
+
+.cin-directory a:hover {
+  color: var(--cin-gold);
+  border-color: var(--cin-gold);
+}
+
+.cin-page [id] {
+  scroll-margin-top: 100px;
+}
+
+.cin-page .cin-h2 {
+  font-size: clamp(2rem, 5vw, 4.3rem);
+  line-height: 1;
+  letter-spacing: -.025em;
+}
+
+.cin-page .cin-h2 em {
+  color: var(--cin-gold);
+}
+
+.cin-page .cin-op-now {
+  background: #17141c;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #ffffff1c;
+  border-top: 3px solid var(--cin-gold);
+  border-radius: 8px;
+}
+
+.cin-page .cin-op-screen {
+  border: 2px solid #ffffff40;
+  border-radius: 8px;
+  box-shadow: 5px 5px 0 var(--cin-red);
+}
+
+.cin-page .cin-op-daily button {
+  border-radius: 6px;
+  min-height: 74px;
+}
+
+.cin-page .cin-op-filters {
+  min-width: 0;
+  padding-block: 20px;
+}
+
+.cin-search-label {
+  display: grid;
+  gap: 9px;
+  font-weight: 750;
+  color: var(--cin-paper);
+}
+
+.cin-music-search {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 12px 16px;
+  background: #19161e;
+  color: var(--cin-paper);
+  font: 400 16px/1.4 system-ui, sans-serif;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+}
+
+.cin-music-search::placeholder {
+  color: #a6a0ad;
+}
+
+.cin-music-search:focus {
+  border-color: var(--cin-gold);
+  outline: 2px solid var(--cin-gold);
+  outline-offset: 2px;
+}
+
+.cin-page .cin-op-filters .gk-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cin-page .cin-op-filters .gk-chip {
+  min-height: 44px;
+}
+
+.cin-page .cin-op-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  max-width: 1500px;
+  gap: 16px;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.cin-page .cin-op-rail > li {
+  width: auto;
+  min-width: 0;
+}
+
+.cin-page .cin-op-rail button {
+  height: 100%;
+  background: #17141c;
+  border: 1px solid #ffffff17;
+  border-radius: 8px;
+  padding: 8px 8px 13px;
+  align-content: start;
+  gap: 8px;
+}
+
+.cin-page .cin-op-thumb {
+  border-radius: 5px;
+  border: 0;
+}
+
+.cin-page .cin-op-thumb i {
+  border-radius: 4px;
+  padding: 4px 9px;
+}
+
+.cin-page .cin-op-rail b,
+.cin-page .cin-op-rail small {
+  overflow-wrap: anywhere;
+  padding-inline: 3px;
+}
+
+.cin-page .cin-op-count,
+.cin-page .cin-op-rail small,
+.cin-page .cin-credit,
+.cin-page .cin-card-meta {
+  color: #b4aeb9;
+}
+
+.cin-more {
+  display: flex;
+  justify-content: center;
+  padding-block: 8px 22px;
+}
+
+.cin-discovery {
+  margin-top: 36px;
+  padding-block: 28px;
+  border-top: 1px solid #ffffff20;
+}
+
+.cin-discovery-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--cin-gold);
+}
+
+.cin-discovery-heading h3 {
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+}
+
+.cin-discovery > p {
+  color: #b4aeb9;
+  margin-block: 10px 18px;
+}
+
+.cin-discovery-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cin-discovery-filters button,
+.cin-load-more {
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 1px solid #ffffff30;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--cin-paper);
+  background: #19161e;
+}
+
+.cin-discovery-filters button[aria-pressed="true"] {
+  background: var(--cin-gold);
+  color: #14100b;
+  border-color: var(--cin-gold);
+}
+
+.cin-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 10px;
+}
+
+.cin-track {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  min-height: 96px;
+  background: #19161e;
+  border: 1px solid #ffffff17;
+  border-radius: 8px;
+  color: var(--cin-paper);
+  text-decoration: none;
+}
+
+.cin-track:hover {
+  border-color: var(--cin-gold);
+}
+
+.cin-track-type {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #75231f;
+  color: #fff;
+  font-weight: 900;
+  border-radius: 6px;
+}
+
+.cin-track-type.is-ed {
+  background: var(--cin-gold);
+  color: #16110b;
+}
+
+.cin-track-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cin-track-info small {
+  color: #b4aeb9;
+}
+
+.cin-load-more {
+  display: block;
+  margin: 20px auto 0;
+}
+
+.cin-page .cin-poster {
+  border-radius: 7px;
+  border-width: 1px;
+}
+
+.cin-page .cin-free-card,
+.cin-page .cin-tape > button {
+  border-radius: 8px;
+}
+
+.cin-page button:focus-visible,
+.cin-page a:focus-visible {
+  outline: 3px solid var(--cin-gold);
+  outline-offset: 3px;
+}
+
+.cin-page .cin-guild,
+.cin-page .cin-free,
+.cin-page .cin-nosta,
+.cin-page .cin-op {
+  border-bottom-color: #ffffff14;
+}
+
+.cin-page .cin-ticket,
+.cin-page .cin-free-card,
+.cin-page .cin-tape {
+  min-width: 0;
+}
+
+@media (max-width: 899px) {
+  .cin-page .cin-gh {
+    padding-block: 34px;
+    gap: 24px;
+  }
+
+  .cin-page .cin-hero {
+    min-height: 0;
+  }
+
+  .cin-page .cin-hero-inner {
+    padding-block: 100px 30px;
+  }
+
+  .cin-page .cin-hero-title,
+  .cin-page .cin-gh-text .cin-hero-title {
+    font-size: clamp(2rem, 9vw, 3.8rem);
+    line-height: 1;
+    text-shadow: 2px 2px 0 #000;
+  }
+
+  .cin-page .cin-hero.is-guild::before {
+    filter: brightness(.27);
+  }
+
+  .cin-page .cin-hero-syn {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .cin-page .cin-gh-play {
+    width: 64px;
+    height: 64px;
+  }
+
+  .cin-page .cin-intro {
+    padding-block: 28px 12px;
+  }
+
+  .cin-page .cin-op-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 14px;
+    gap: 10px;
+  }
+
+  .cin-page .cin-op-rail button {
+    padding: 6px 6px 12px;
+  }
+
+  .cin-page .cin-op-screen.is-mini {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 100%;
+    height: 100%;
+    animation: none;
+  }
+
+  .cin-page .cin-op-mini-bar {
+    display: none;
+  }
+
+  .cin-page .cin-op-actions {
+    gap: 8px;
+  }
+
+  .cin-page .cin-op-actions > * {
+    min-height: 44px;
+  }
+
+  .cin-page .cin-op-daily button {
+    grid-template-columns: 86px minmax(0, 1fr);
+  }
+
+  .cin-page .cin-op-daily img {
+    width: 86px;
+  }
+
+  .cin-page .cin-strip > li {
+    width: clamp(130px, 39vw, 200px);
+  }
+
+  .cin-page .cin-poster-play {
+    opacity: 1;
+    transform: none;
+    width: 38px;
+    height: 38px;
+  }
+
+  .cin-page .cin-tickets > li,
+  .cin-page .cin-free-grid > li {
+    animation: none;
+  }
+
+  .cin-page .cin-ticket {
+    filter: none;
+  }
+
+  .cin-page .cin-screen {
+    box-shadow: none;
+  }
+
+  .cin-page .cin-main {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom));
+  }
+
+  .cin-directory {
+    padding-block: 14px;
+  }
+}
+
+@media (max-width: 359px) {
+  .cin-page .cin-op-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cin-page *,
+  .cin-page *::before,
+  .cin-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

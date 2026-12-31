@@ -21,6 +21,18 @@ type Rows = { series: CinemaItem[]; free: CinemaItem[]; films: CinemaItem[] };
 
 type Guild = { collections: GuildCollection[]; error?: string; embedFolder?: string };
 
+function CinemaNav({ guild, catalogue }: { guild: boolean; catalogue: boolean }) {
+  return (
+    <nav className="gk-wrap cin-directory" aria-label="Explorer le cinéma">
+      {guild && <a href="#cin-guild-title">Vidéos de la Guilde</a>}
+      <a href="#cin-op-title">Openings &amp; Endings</a>
+      <a href="#cin-free-title">Séries gratuites</a>
+      <a href="#cin-nosta-title">Nostalgie</a>
+      {catalogue && <a href="#cin-catalogue">Animes &amp; Films</a>}
+    </nav>
+  );
+}
+
 export default function CinemaClient({ rows, hero: picked = null, guild = null }: { rows: Rows | null; hero?: CinemaItem | null; guild?: Guild | null }) {
   const [open, setOpen] = useState<CinemaItem | null>(null);
   const [screening, setScreening] = useState<GuildVideo | null>(null);
@@ -44,6 +56,7 @@ export default function CinemaClient({ rows, hero: picked = null, guild = null }
       <div className="gk-page tone-dark cin-page">
         <GuildeHeader activePage="cinema" tone="dark" />
         <main className="cin-main">
+        <CinemaNav guild={!!guild && hasGuild} catalogue={!!rows} />
           <p className="gk-wrap cin-empty" role="alert">Le catalogue du Cinéma est indisponible pour le moment : TMDB ne répond pas ou sa clé n&apos;est pas configurée.</p>
           <Generiques />
           <FreeShows onOpen={setFreeShow} />
@@ -88,12 +101,13 @@ export default function CinemaClient({ rows, hero: picked = null, guild = null }
         </section>
       )}
       <main className="cin-main">
+        <CinemaNav guild={!!guild && hasGuild} catalogue={!!rows} />
         {guild && <GuildVideos guild={guild} onPlay={setScreening} />}
         <Generiques />
         <FreeShows onOpen={setFreeShow} />
         <Nostalgie />
         {rows && <>
-        <div className="gk-wrap cin-intro">
+        <div id="cin-catalogue" className="gk-wrap cin-intro">
           <h2 className="gk-display cin-h2"><WordReveal>Ce soir, <em>on regarde quoi ?</em></WordReveal></h2>
           <p>Des animes japonais disponibles légalement en France. Choisis une affiche : bande-annonce en grand, puis les plateformes où regarder la série.</p>
         </div>

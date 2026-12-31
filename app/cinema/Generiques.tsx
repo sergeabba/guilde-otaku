@@ -9,6 +9,10 @@ import type { Generique } from "../../lib/generiques";
 import { ytThumb } from "../../lib/free-channels";
 import { useMusicDock } from "../components/MusicDock";
 import WordReveal from "../components/WordReveal";
+import GeneriqueDiscovery from "./GeneriqueDiscovery";
+
+const normalize = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 type Kind = "tous" | "OP" | "ED";
 const ERAS = [
@@ -31,6 +35,8 @@ export default function Generiques() {
   const [current, setCurrent] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [mini, setMini] = useState(false);
+  const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(16);
   const [kind, setKind] = useState<Kind>("tous");
   const [era, setEra] = useState<(typeof ERAS)[number]["id"]>("toutes");
   const dock = useMusicDock();
@@ -53,7 +59,9 @@ export default function Generiques() {
   useEffect(() => {
     const el = slot.current;
     if (!el || !playing) return;
-    const io = new IntersectionObserver(([e]) => setMini(!e.isIntersecting), { threshold: 0.25 });
+    const io = new IntersectionObserver(([e]) => {
+      setMini(!e.isIntersecting && window.matchMedia("(min-width: 900px)").matches);
+    }, { threshold: 0.25 });
     io.observe(el);
     return () => io.disconnect();
   }, [playing]);
@@ -67,8 +75,9 @@ export default function Generiques() {
   const list = useMemo(() => data?.list ?? [], [data]);
   const shown = useMemo(() => {
     const e = ERAS.find((x) => x.id === era)!;
-    return list.map((g, i) => ({ g, i })).filter(({ g }) => (kind === "tous" || g.kind === kind) && e.test(g.year ?? 0));
-  }, [list, kind, era]);
+    return list.map((g, i) => ({ g, i })).filter(({ g }) => (kind === "tous" || g.kind === kind) && e.test(g.year ?? 0)
+      && normalize([g.series, g.label, g.channel, g.year].filter(Boolean).join(" ")).includes(normalize(query.trim())));
+  }, [list, kind, era, query]);
   const next = useCallback(() => {
     if (!shown.length) return;
     const at = shown.findIndex((x) => x.i === current);
@@ -118,6 +127,7 @@ export default function Generiques() {
             <h3 className="gk-display">{g.series}</h3>
             <p className="cin-op-meta">{[g.year, g.label, g.channel ? `chaîne ${g.channel}` : "chaîne officielle"].filter(Boolean).join(" · ")}</p>
             <div className="cin-op-actions">
+              {playing && <button type="button" className="gk-btn gk-btn--sm gk-btn--ghost" onClick={stop}>Arrêter</button>}
               {!playing && <button type="button" className="cin-play" onClick={() => play(current!)}><Play size={18} aria-hidden="true" /> Regarder</button>}
               <button type="button" className="gk-btn gk-btn--sm gk-btn--ghost" onClick={next}><SkipForward size={16} aria-hidden="true" /> Suivant</button>
               <a className="gk-btn gk-btn--sm gk-btn--ghost" href={watch(g.key)} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> YouTube</a>
@@ -140,16 +150,26 @@ export default function Generiques() {
       {data && (
         <div className="cin-op-all">
           <div className="gk-wrap cin-op-filters">
+            <label className="cin-search-label">
+              Rechercher un générique
+              <input
+                className="cin-music-search"
+                type="search"
+                placeholder="Ex. Naruto, Bleach, Frieren..."
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); setVisible(16); }}
+              />
+            </label>
             <div className="gk-chips" role="group" aria-label="Type">
-              {(["tous", "OP", "ED"] as Kind[]).map((k) => <button key={k} type="button" className="gk-chip" aria-pressed={kind === k} onClick={() => setKind(k)}><span>{k === "tous" ? "Tous" : `${KIND_LABEL[k]}s`}</span></button>)}
+              {(["tous", "OP", "ED"] as Kind[]).map((k) => <button key={k} type="button" className="gk-chip" aria-pressed={kind === k} onClick={() => { setKind(k); setVisible(16); }}><span>{k === "tous" ? "Tous" : `${KIND_LABEL[k]}s`}</span></button>)}
             </div>
             <div className="gk-chips" role="group" aria-label="Époque">
-              {ERAS.map((e) => <button key={e.id} type="button" className="gk-chip" aria-pressed={era === e.id} onClick={() => setEra(e.id)}><span>{e.label}</span></button>)}
+              {ERAS.map((e) => <button key={e.id} type="button" className="gk-chip" aria-pressed={era === e.id} onClick={() => { setEra(e.id); setVisible(16); }}><span>{e.label}</span></button>)}
             </div>
-            <p className="cin-op-count">{shown.length} générique{shown.length > 1 ? "s" : ""}</p>
+            <p className="cin-op-count" role="status">{shown.length} générique{shown.length > 1 ? "s" : ""}</p>
           </div>
           <ul className="cin-op-rail">
-            {shown.map(({ g: x, i }) => (
+            {shown.slice(0, visible).map(({ g: x, i }) => (
               <li key={x.key}>
                 <button type="button" aria-pressed={current === i && playing} onClick={() => play(i)}>
                   <span className="cin-op-thumb">
@@ -163,9 +183,20 @@ export default function Generiques() {
               </li>
             ))}
           </ul>
+          {shown.length === 0 && (
+            <p className="gk-wrap cin-empty">Aucun générique ne correspond à cette recherche.</p>
+          )}
+          {visible < shown.length && (
+            <div className="gk-wrap cin-more">
+              <button type="button" className="cin-play" onClick={() => setVisible(v => v + 16)}>
+                Voir plus de génériques ({shown.length - visible})
+              </button>
+            </div>
+          )}
           <p className="gk-wrap cin-credit">Vidéos des chaînes officielles des ayants droit (Crunchyroll, TOHO animation, Aniplex, Toei…), repérées grâce à TMDB. Certaines peuvent être bloquées selon le pays : le lecteur l&apos;indique, et le lien YouTube reste disponible.</p>
         </div>
       )}
+      <GeneriqueDiscovery />
     </section>
   );
 }
