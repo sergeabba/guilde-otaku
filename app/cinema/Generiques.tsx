@@ -52,7 +52,10 @@ export default function Generiques() {
     const io = new IntersectionObserver((e) => {
       if (!e.some((x) => x.isIntersecting)) return;
       io.disconnect();
-      fetch("/api/generiques").then((r) => r.json()).then((d) => { setData(d); setCurrent(d.op >= 0 ? d.op : 0); }).catch(() => setFailed(true));
+      fetch("/api/generiques").then((r) => {
+        if (!r.ok) throw new Error("Catalogue indisponible");
+        return r.json();
+      }).then((d) => { setData(d); setCurrent(d.op >= 0 ? d.op : 0); }).catch(() => setFailed(true));
     }, { rootMargin: "600px" });
     io.observe(el);
     return () => io.disconnect();
@@ -69,9 +72,15 @@ export default function Generiques() {
     return () => io.disconnect();
   }, [playing]);
 
-  const play = useCallback((i: number) => {
+  const play = useCallback((i: number, reveal = false) => {
     setCurrent(i); setPlaying(true);
-    dockMinimize?.(); // une seule source de son à la fois
+    dockMinimize?.();
+    if (reveal) requestAnimationFrame(() => {
+      slot.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center"
+      });
+    });
   }, [dockMinimize]);
   const stop = useCallback(() => { setPlaying(false); setMini(false); }, []);
 
@@ -164,6 +173,7 @@ export default function Generiques() {
               <button type="button" className="gk-btn gk-btn--sm gk-btn--ghost" onClick={next}><SkipForward size={16} aria-hidden="true" /> Suivant</button>
               <a className="gk-btn gk-btn--sm gk-btn--ghost" href={watch(g.key)} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> YouTube</a>
             </div>
+            <a className="cin-catalogue-return" href="#cin-generiques-list">Explorer tous les génériques</a>
             <ul className="cin-op-daily" aria-label="Génériques du jour">
               {daily.map((i) => (
                 <li key={i}>
@@ -180,7 +190,7 @@ export default function Generiques() {
       )}
 
       {data && (
-        <div className="cin-op-all">
+        <div className="cin-op-all" id="cin-generiques-list">
           <div className="gk-wrap cin-op-filters">
             <label className="cin-search-label">
               Rechercher un générique
@@ -235,7 +245,7 @@ export default function Generiques() {
                   <button
                     type="button"
                     aria-pressed={current === i && playing}
-                    onClick={() => play(i)}
+                    onClick={() => play(i, true)}
                   >
                     <span className="cin-op-thumb">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

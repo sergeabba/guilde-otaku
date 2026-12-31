@@ -7,7 +7,7 @@ import { optimizedSrc } from "../../lib/img";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import Image from "../components/GImage";
-import { ChevronLeft, ChevronRight, ExternalLink, Maximize, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Maximize, Play, X, Film, Music2, Tv, History, Clapperboard, Search } from "lucide-react";
 import GuildeHeader from "../components/GuildeHeader";
 import WordReveal from "../components/WordReveal";
 import type { CinemaDetail, CinemaItem, Provider } from "../../lib/cinema";
@@ -24,11 +24,11 @@ type Guild = { collections: GuildCollection[]; error?: string; embedFolder?: str
 function CinemaNav({ guild, catalogue }: { guild: boolean; catalogue: boolean }) {
   return (
     <nav className="gk-wrap cin-directory" aria-label="Explorer le cinéma">
-      {guild && <a href="#cin-guild-title">Vidéos de la Guilde</a>}
-      <a href="#cin-op-title">Openings &amp; Endings</a>
-      <a href="#cin-free-title">Séries gratuites</a>
-      <a href="#cin-nosta-title">Nostalgie</a>
-      {catalogue && <a href="#cin-catalogue">Animes &amp; Films</a>}
+      {guild && <a href="#cin-guild-title"><Clapperboard size={20} aria-hidden="true" /> La Guilde</a>}
+      <a href="#cin-op-title"><Music2 size={20} aria-hidden="true" /> Openings &amp; Endings</a>
+      <a href="#cin-free-title"><Tv size={20} aria-hidden="true" /> Séries gratuites</a>
+      <a href="#cin-nosta-title"><History size={20} aria-hidden="true" /> Nostalgie</a>
+      {catalogue && <a href="#cin-catalogue"><Film size={20} aria-hidden="true" /> Animes &amp; Films</a>}
     </nav>
   );
 }
@@ -78,12 +78,12 @@ export default function CinemaClient({ rows, hero: picked = null, guild = null }
               <p className="cin-hero-kicker">À l&apos;affiche · {guildVideos.length} séance{guildVideos.length > 1 ? "s" : ""}</p>
               <h1 className="gk-display cin-hero-title">{latest.title}</h1>
               <p className="cin-hero-syn">{latest.description || [latest.collection, latest.createdAt ? DAY.format(new Date(latest.createdAt)) : null, duration(latest.durationMs)].filter(Boolean).join(" · ")}</p>
-              <button type="button" className="cin-play" onClick={() => setScreening(latest)}><Play size={20} aria-hidden="true" /> Regarder ici</button>
+              <button type="button" className="cin-play" onClick={() => setScreening(latest)}><Play size={20} aria-hidden="true" /> Lancer la projection</button>
             </div>
             <button type="button" className="cin-gh-screen" onClick={() => setScreening(latest)} aria-label={`Regarder ${latest.title}`}>
               {latest.thumb
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={latest.thumb} alt="" referrerPolicy="no-referrer" />
+                ? <img src={latest.thumb} alt="" fetchPriority="high" decoding="async" referrerPolicy="no-referrer" />
                 : <span className="cin-thumb-empty">{latest.title.slice(0, 1)}</span>}
               <span className="cin-gh-play" aria-hidden="true"><Play size={34} fill="currentColor" /></span>
             </button>
@@ -243,6 +243,17 @@ const TICKET_COLORS = ["#e8412c", "#c9a84c", "#3b82f6", "#22c55e", "#a855f7", "#
 
 /** Les vidéos de la Guilde : des tickets de cinéma, une section par collection (sous-dossier Drive). */
 function GuildVideos({ guild, onPlay }: { guild: Guild; onPlay: (v: GuildVideo) => void }) {
+  const [search, setSearch] = useState("");
+  const normalize = (value: string) =>
+    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = normalize(search).trim().split(/\s+/).filter(Boolean);
+  const collections = guild.collections.map(c => ({
+    ...c,
+    videos: [...c.videos].filter(v => words.every(word => normalize(
+      [v.title, v.collection, v.description ?? ""].join(" ")
+    ).includes(word))).sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
+  })).filter(c => c.videos.length > 0);
+  const count = collections.reduce((n, c) => n + c.videos.length, 0);
   let n = 0;
   const many = guild.collections.length > 1;
   return (
@@ -254,7 +265,21 @@ function GuildVideos({ guild, onPlay }: { guild: Guild; onPlay: (v: GuildVideo) 
       </div>
       {guild.error && <p className="gk-wrap cin-muted" role="alert">{guild.error}</p>}
       {!guild.error && !guild.collections.length && <p className="gk-wrap cin-muted">Aucune vidéo pour l&apos;instant : dépose-les dans le dossier Google Drive du Cinéma.</p>}
-      {guild.collections.map((c) => (
+      {guild.collections.length > 0 && (
+        <div className="gk-wrap cin-guild-search">
+          <label htmlFor="cin-guild-search">Trouver une vidéo</label>
+          <div className="cin-search-shell">
+            <Search size={20} aria-hidden="true" />
+            <input id="cin-guild-search" type="search" placeholder="Titre, événement..."
+              value={search} onChange={e => setSearch(e.target.value)} />
+            {search && <button type="button" onClick={() => setSearch("")}
+              aria-label="Effacer la recherche"><X size={18} /></button>}
+          </div>
+          <span role="status">{count} vidéo{count !== 1 ? "s" : ""}</span>
+        </div>
+      )}
+      {search.trim() && !count && <p className="gk-wrap cin-muted">Aucune vidéo trouvée.</p>}
+      {collections.map((c) => (
         <section key={c.name} className="gk-wrap cin-tickets-block" aria-label={c.name}>
           {many && <div className="cin-row-head"><h3>{c.name}</h3><small>{c.videos.length} vidéo{c.videos.length > 1 ? "s" : ""}</small></div>}
           <ol className="cin-tickets">
@@ -276,7 +301,7 @@ function GuildVideos({ guild, onPlay }: { guild: Guild; onPlay: (v: GuildVideo) 
                       <span className="cin-ticket-title">{v.title}</span>
                       <span className="cin-ticket-meta">
                         <span>{[v.collection, v.createdAt ? DAY.format(new Date(v.createdAt)) : null].filter(Boolean).join(" · ")}</span>
-                        <b>Entrée</b>
+                        <b>Regarder</b>
                       </span>
                     </span>
                   </button>
@@ -342,7 +367,7 @@ function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo;
             </div>
             {playlist.length > 1 && (
               <div className="cin-room-steps">
-                <button type="button" className="cin-step" onClick={() => step(-1)} aria-label="Séance précédente"><ChevronLeft size={22} aria-hidden="true" /></button>
+                <button type="button" className="cin-step" onClick={() => step(-1)} aria-label="Séance précédente"><ChevronLeft size={22} aria-hidden="true" /> Précédente</button>
                 <button type="button" className="cin-step" onClick={() => step(1)}>Séance suivante <ChevronRight size={20} aria-hidden="true" /></button>
               </div>
             )}
