@@ -1304,3 +1304,286 @@ a.cin-step { text-decoration: none; }
     scroll-behavior: auto !important;
   }
 }
+
+/* GUILDE CINEMA — LECTEUR ET PARTAGE V3 */
+
+.cin-page .cin-gh-text .cin-hero-title {
+  font-size: clamp(1.7rem, 4.2vw, 3.8rem);
+  overflow-wrap: anywhere;
+}
+
+.cin-page .cin-music-search::placeholder {
+  color: #a6a0ad;
+  opacity: 1;
+}
+
+.cin-page .cin-guild-room {
+  max-width: 1060px;
+  width: 100%;
+}
+
+.cin-page .cin-guild-room .cin-room-top {
+  position: relative;
+  inset: auto;
+  padding: 0;
+  background: transparent;
+  margin-bottom: 12px;
+}
+
+.cin-page .cin-guild-room .cin-top-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  background: #1b191f;
+}
+
+.cin-page .cin-guild-room .cin-guild-screen {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #ffffff1c;
+  border-radius: 12px;
+  box-shadow: none;
+  box-sizing: border-box;
+  background: #000;
+}
+
+.cin-page .cin-guild-room .cin-guild-screen iframe {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.cin-video-share {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cin-video-share-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cin-share-btn {
+  min-height: 46px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  background: #1c1920;
+  color: #f5eee2;
+  border: 1px solid #ffffff26;
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.cin-share-btn svg {
+  flex-shrink: 0;
+}
+
+.cin-share-btn.is-whatsapp {
+  background: #123c29;
+  color: #a8f2ca;
+  border-color: #258b5a;
+}
+
+.cin-share-status {
+  color: #7ce7a8;
+  font-size: .85rem;
+}
+
+.cin-share-status:empty {
+  display: none;
+}
+
+.cin-share-url {
+  min-width: 0;
+  width: 100%;
+  padding: 12px;
+  background: #17141c;
+  color: #fff;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.cin-drive-fallback {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #b9b1a3;
+  font-size: .78rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 36px;
+}
+
+.cin-page .cin-guild-room .cin-step {
+  min-height: 44px;
+  border: 1px solid #ffffff26;
+  border-radius: 8px;
+  box-shadow: none;
+  color: #f5eee2;
+  background: #1c1920;
+}
+
+.cin-page .cin-guild-room .cin-program-shot {
+  border-radius: 7px;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+
+  .cin-page .cin-guild-theater {
+    display: block;
+    position: fixed;
+    inset: 0;
+    padding: max(8px, env(safe-area-inset-top))
+      12px max(20px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #0b0a0e;
+  }
+
+  .cin-page .cin-guild-room {
+    min-height: 0;
+    padding: 0;
+    margin: 0 auto;
+  }
+
+  .cin-page .cin-guild-room .cin-room-top {
+    margin-bottom: 8px;
+    min-height: 46px;
+  }
+
+  .cin-page .cin-guild-room .cin-room-top-title {
+    font-size: .86rem;
+    color: #ccc4b8;
+  }
+
+  /* Espace supplémentaire pour les contrôles du lecteur Drive sur iOS. */
+  .cin-page .cin-guild-room .cin-guild-screen {
+    position: relative;
+    inset: auto;
+    height: clamp(260px, 76vw, 350px);
+    aspect-ratio: auto;
+    border: 1px solid #ffffff1c;
+  }
+
+  .cin-page .cin-guild-room .cin-guild-info {
+    gap: 14px;
+    padding: 14px 0 18px;
+  }
+
+  .cin-page .cin-guild-room .cin-room-now {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .cin-page .cin-guild-room .cin-room-now h2 {
+    font-size: clamp(1.45rem, 6vw, 2.1rem);
+    line-height: 1.08;
+    margin-top: 5px;
+  }
+
+  .cin-page .cin-guild-room .cin-room-meta {
+    font-size: .72rem;
+    line-height: 1.4;
+    letter-spacing: .025em;
+  }
+
+  .cin-page .cin-guild-room .cin-room-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .cin-page .cin-guild-room .cin-step {
+    justify-content: center;
+    padding: 8px 6px;
+    font-size: .78rem;
+  }
+
+  .cin-page .cin-guild-room .cin-program {
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px solid #ffffff16;
+  }
+
+  .cin-page .cin-guild-room .cin-program-list {
+    display: grid;
+    gap: 8px;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .cin-page .cin-guild-room .cin-program-list > li {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cin-page .cin-guild-room .cin-program-item {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 7px;
+    border: 1px solid #ffffff18;
+    border-radius: 9px;
+    background: #19161d;
+  }
+
+  .cin-page .cin-guild-room .cin-program-item[aria-current="true"] {
+    border-color: #e7bc62;
+    background: #282218;
+  }
+
+  .cin-page .cin-guild-room .cin-program-item[aria-current="true"]
+  .cin-program-shot {
+    box-shadow: none;
+  }
+
+  .cin-page .cin-guild-room .cin-program-title {
+    font-size: .88rem;
+    line-height: 1.2;
+  }
+
+  .cin-page .cin-gh-text .cin-hero-title {
+    font-size: clamp(1.7rem, 8vw, 3rem);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .cin-page .cin-guild-room .cin-room-top {
+    position: relative;
+    inset: auto;
+    padding: 6px;
+  }
+
+  .cin-page .cin-guild-room .cin-guild-screen {
+    height: calc(100dvh - 68px);
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+}
+
+.cin-page .cin-guild-room .cin-guild-screen:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  border: 0;
+}

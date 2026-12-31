@@ -7,7 +7,7 @@ import { optimizedSrc } from "../../lib/img";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBackClose } from "../hooks/useBackClose";
 import Image from "../components/GImage";
-import { ChevronLeft, ChevronRight, ExternalLink, Maximize, Play, X, Film, Music2, Tv, History, Clapperboard, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Maximize, Play, X, Film, Music2, Tv, History, Clapperboard, Search, Copy, Share2 } from "lucide-react";
 import GuildeHeader from "../components/GuildeHeader";
 import WordReveal from "../components/WordReveal";
 import type { CinemaDetail, CinemaItem, Provider } from "../../lib/cinema";
@@ -33,10 +33,16 @@ function CinemaNav({ guild, catalogue }: { guild: boolean; catalogue: boolean })
   );
 }
 
-export default function CinemaClient({ rows, hero: picked = null, guild = null }: { rows: Rows | null; hero?: CinemaItem | null; guild?: Guild | null }) {
+export default function CinemaClient({ rows, hero: picked = null, guild = null, initialVideo = null }: { rows: Rows | null; hero?: CinemaItem | null; guild?: Guild | null; initialVideo?: GuildVideo | null }) {
   const [open, setOpen] = useState<CinemaItem | null>(null);
   const [screening, setScreening] = useState<GuildVideo | null>(null);
   const [freeShow, setFreeShow] = useState<FreeShow | null>(null);
+
+  useEffect(() => {
+    if (initialVideo) {
+      void Promise.resolve().then(() => setScreening(initialVideo));
+    }
+  }, [initialVideo]);
   const hero = picked ?? rows?.series.find((i) => i.backdrop && i.overview) ?? rows?.series[0] ?? null;
   // ?titre=tv-123 : ouvert depuis la recherche globale, la séance démarre.
   useEffect(() => {
@@ -48,7 +54,7 @@ export default function CinemaClient({ rows, hero: picked = null, guild = null }
 
   // Les vidéos de la Guilde passent en premier : la plus récente devient l'affiche.
   const guildVideos = (guild?.collections ?? []).flatMap((c) => c.videos);
-  const latest = [...guildVideos].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0] ?? null;
+  const latest = initialVideo ?? [...guildVideos].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0] ?? null;
   const hasGuild = !!guild && (guildVideos.length > 0 || !!guild.embedFolder);
 
   if (!rows && !hasGuild) {
@@ -316,6 +322,58 @@ function GuildVideos({ guild, onPlay }: { guild: Guild; onPlay: (v: GuildVideo) 
 }
 
 /** Salle de projection : lecteur Google Drive sur le site, programme pour enchaîner les séances. */
+
+function GuildVideoShare({ video }: { video: GuildVideo }) {
+  const url = `https://guilde-otaku.vercel.app/cinema?video=${encodeURIComponent(video.id)}`;
+  const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setManual(false);
+    } catch {
+      setManual(true);
+    }
+  };
+
+  return (
+    <div className="cin-video-share">
+      <div className="cin-video-share-actions">
+        <button type="button" className="cin-share-btn" onClick={copy}>
+          <Copy size={18} aria-hidden="true" />
+          {copied ? "Lien copié" : "Copier le lien"}
+        </button>
+
+        <a className="cin-share-btn is-whatsapp"
+          href={`https://wa.me/?text=${encodeURIComponent(video.title + " — " + url)}`}
+          target="_blank" rel="noopener noreferrer">
+          <Share2 size={18} aria-hidden="true" /> WhatsApp
+        </a>
+      </div>
+
+      <p className="cin-share-status" role="status">
+        {copied ? "Lien de la vidéo copié !" : ""}
+      </p>
+
+      {manual && (
+        <input className="cin-share-url"
+          aria-label="Lien de la vidéo à copier"
+          readOnly value={url}
+          onFocus={e => e.currentTarget.select()} />
+      )}
+
+      <a className="cin-drive-fallback"
+        href={`https://drive.google.com/file/d/${encodeURIComponent(video.id)}/view`}
+        target="_blank" rel="noopener noreferrer">
+        <ExternalLink size={14} aria-hidden="true" />
+        Le lecteur ne répond pas ? Ouvrir dans Drive
+      </a>
+    </div>
+  );
+}
+
 function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo; playlist: GuildVideo[]; onPick: (v: GuildVideo) => void; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => onClose(), [onClose]);
@@ -348,17 +406,17 @@ function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo;
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
   }, [close, step]);
   return (
-    <div className="cin-theater" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div ref={ref} tabIndex={-1} className="cin-room" role="dialog" aria-modal="true" aria-labelledby="cin-guild-room-title">
+    <div className="cin-theater cin-guild-theater" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div ref={ref} tabIndex={-1} className="cin-room cin-guild-room" role="dialog" aria-modal="true" aria-labelledby="cin-guild-room-title">
         <div className="cin-room-top">
-          <span className="cin-room-top-title">{video.title}</span>
+          <span className="cin-room-top-title">Cinéma de la Guilde</span>
           {canFull && <button type="button" className="cin-top-btn" onClick={fullscreen} aria-label="Plein écran"><Maximize size={18} aria-hidden="true" /><span>Plein écran</span></button>}
           <button type="button" className="cin-top-btn" onClick={close} aria-label="Quitter la salle"><X size={20} aria-hidden="true" /></button>
         </div>
-        <div className="cin-screen" key={video.id} ref={screenRef}>
+        <div className="cin-screen cin-guild-screen" key={video.id} ref={screenRef}>
           <iframe src={`https://drive.google.com/file/d/${encodeURIComponent(video.id)}/preview`} title={video.title} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
         </div>
-        <div className="cin-room-info is-single">
+        <div className="cin-room-info is-single cin-guild-info">
           <div className="cin-room-now">
             <div>
               <p className="cin-room-meta">Séance {i + 1} sur {playlist.length}{video.collection ? ` · ${video.collection}` : ""}{duration(video.durationMs) ? ` · ${duration(video.durationMs)}` : ""}</p>
@@ -372,6 +430,7 @@ function GuildTheater({ video, playlist, onPick, onClose }: { video: GuildVideo;
               </div>
             )}
           </div>
+          <GuildVideoShare key={video.id} video={video} />
           {playlist.length > 1 && (
             <div className="cin-program">
               <p className="cin-where-title">Au programme</p>
