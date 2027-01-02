@@ -305,12 +305,12 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   };
 
   /** Titre du lien : collection, type, nom (fitName : noms longs et accents lisibles). */
-  const Title = ({ width, align = "left", color = ink, max = 150, lines = 2 }: { width: number; align?: "left" | "center" | "right"; color?: string; max?: number; lines?: number }) => {
+  const Title = ({ width, align = "left", color = ink, max = 150, lines = 2, kind = true }: { width: number; align?: "left" | "center" | "right"; color?: string; max?: number; lines?: number; kind?: boolean }) => {
     const size = Math.round(fitName(titleText, TF, width, max * u, tTrack, lines));
     const jc = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
     return (
       <div style={{ display: "flex", flexDirection: "column", width, alignItems: jc }}>
-        {show.kind && <div style={ui(22, color === INK ? mix(c1, INK, 0.45) : mix(c1, PAPER, 0.5), { letterSpacing: 5 * u, marginBottom: 10 * u, textAlign: align })}>{kicker}</div>}
+        {kind && show.kind && <div style={ui(22, color === INK ? mix(c1, INK, 0.45) : mix(c1, PAPER, 0.5), { letterSpacing: 5 * u, marginBottom: 10 * u, textAlign: align })}>{kicker}</div>}
         {show.title && <div style={{ ...titleStyle(size, color, align), width }}>{titleText}</div>}
         {subtitle && <div style={body(26, color === INK ? hexA(INK, 0.8) : hexA(PAPER, 0.86), { marginTop: 10 * u, textAlign: align, justifyContent: jc })}>{subtitle}</div>}
       </div>
@@ -387,7 +387,8 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   switch (composition) {
     /* -------- Côte à côte : un seul tableau, colonnes inclinées, titre commun. */
     case "cote": {
-      const band = Math.round(H * (landscape ? 0.3 : extra === 0 ? 0.24 : 0.3));
+      const squat = !landscape && H / W < 1.15;
+      const band = Math.round(H * (landscape || squat ? 0.32 : extra === 0 ? 0.24 : 0.3));
       const ph = H - band + Math.round(40 * u);
       const cols = slantCols(count, 0, 0, W, ph, W * 0.05, 0);
       main = <>
@@ -398,7 +399,7 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
           <NameTag p={list[i]} width={Math.round(c.cw - 40 * u)} align="center" max={count > 2 ? 64 : 88} />, `n${i}`))}
         {list.map((p, i) => p.alt?.pic ? <Inset key={`i${i}`} p={p} w={Math.round(Math.min(220 * u, cols[i].cw * 0.42))} x={cols[i].cx + cols[i].cw * 0.08} y={M + 70 * u} rot={i % 2 ? -3 : 3} /> : null)}
         {abs(M, H - band + 70 * u, W - 2 * M, band - 70 * u - M, { flexDirection: landscape ? "row" : "column", justifyContent: "flex-start" }, <>
-          <Title width={Math.round(landscape ? (W - 2 * M) * 0.55 : W - 2 * M)} max={landscape ? 120 : 130} />
+          <Title width={Math.round(landscape ? (W - 2 * M) * 0.55 : W - 2 * M)} max={landscape ? 120 : squat ? 88 : 130} />
           <div style={{ display: "flex", marginTop: landscape ? 0 : 14 * u, marginLeft: landscape ? 40 * u : 0 }}><Meta width={Math.round(landscape ? (W - 2 * M) * 0.4 : W - 2 * M)} /></div>
         </>)}
       </>;
@@ -414,6 +415,8 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
           {abs(M, M, pw, ph, { border: `${stroke}px solid ${INK}`, boxShadow: `${18 * u}px ${18 * u}px 0 ${c1}`, transform: "rotate(-2deg)" }, <Portrait p={A} w={pw - 2 * stroke} h={ph - 2 * stroke} />)}
           {abs(W - M - pw, M, pw, ph, { border: `${stroke}px solid ${INK}`, boxShadow: `${-18 * u}px ${18 * u}px 0 ${c2}`, transform: "rotate(2deg)" }, <Portrait p={B} w={pw - 2 * stroke} h={ph - 2 * stroke} />)}
           {fade(H * 0.62, H * 0.38, "down", INK, 0.85)}
+          {A.alt?.pic && <Inset p={A} w={Math.round(160 * u)} x={M + pw - 190 * u} y={M + 30 * u} rot={4} />}
+          {B.alt?.pic && <Inset p={B} w={Math.round(160 * u)} x={W - M - pw + 20 * u} y={M + 30 * u} rot={-4} />}
           {abs(M + 20 * u, H - M - 170 * u, pw - 40 * u, 160 * u, { alignItems: "flex-end" }, <NameTag p={A} width={Math.round(pw - 40 * u)} max={72} />)}
           {abs(W - M - pw + 20 * u, H - M - 170 * u, pw - 40 * u, 160 * u, { alignItems: "flex-end" }, <NameTag p={B} width={Math.round(pw - 40 * u)} align="right" max={72} />)}
           {abs(M + pw + 40 * u, M + 40 * u, W - 2 * M - 2 * pw - 80 * u, H - 2 * M - 80 * u, { flexDirection: "column", justifyContent: "center", alignItems: "center" }, <>
@@ -485,7 +488,7 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
         {abs(0, 0, W, H, { backgroundImage: `linear-gradient(0deg, ${hexA(c2, 0.45)} 0%, ${hexA(c2, 0)} 45%)`, clipPath: `polygon(${W * t}px 0px, ${W}px 0px, ${W}px ${H}px, ${W * b}px ${H}px)` })}
         {img(svg(W, H, `<line x1="${W * t}" y1="-10" x2="${W * b}" y2="${H + 10}" stroke="${INK}" stroke-width="${g * 2.2}"/><line x1="${W * t}" y1="-10" x2="${W * b}" y2="${H + 10}" stroke="${PAPER}" stroke-width="${g * 0.5}"/>`))}
         {fade(H * 0.5, H * 0.5, "down", INK, 0.9)}
-        {abs(M, H * (landscape ? 0.5 : 0.6), W - 2 * M, 220 * u, { alignItems: "center", justifyContent: "center", transform: `rotate(${flip ? 5 : -5}deg)` },
+        {abs(M, H - M - metaH - 540 * u, W - 2 * M, 340 * u, { alignItems: "flex-end", justifyContent: "center", transform: `rotate(${flip ? 5 : -5}deg)` },
           <div style={{ display: "flex", padding: `${14 * u}px ${28 * u}px`, background: PAPER, border: `${stroke * 0.6}px solid ${INK}`, boxShadow: `${12 * u}px ${12 * u}px 0 ${c1}` }}>
             <Title width={Math.round(W - 2 * M - 80 * u)} color={INK} align="center" max={landscape ? 104 : 116} lines={landscape ? 1 : 2} />
           </div>)}
@@ -503,28 +506,33 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
       const [A, ...rest] = list;
       const backH = landscape ? H : H * 0.66;
       const backW = landscape ? W * 0.62 : W;
-      const fw = landscape ? W * 0.3 : rest.length > 1 ? W * 0.4 : W * 0.5;
-      const fh = fw * 1.25;
+      // Zones réservées : titre en bas, cartes au-dessus, nom de chacun sous sa carte. Rien ne se recouvre.
+      const trio = !landscape && rest.length > 1;
+      const nameH = Math.round(130 * u);
+      const titleTop = H - M - 200 * u;
+      const fw = landscape ? Math.min(W * 0.28, H * 0.5) : trio ? (W - 3 * M) / 2 : W * 0.44;
+      const cardY = (i: number) => (landscape ? H * 0.14 + i * 50 * u : H * 0.4 + (trio ? 0 : i * 60 * u));
+      const fh = landscape ? Math.min(fw * 1.25, H * 0.62) : trio ? titleTop - H * 0.4 - nameH - 16 * u : Math.min(fw * 1.25, H - M - nameH - H * 0.4);
+      const cardX = (i: number) => (landscape ? W - M - fw - (rest.length - 1 - i) * fw * 0.7 : trio ? M + i * (fw + M) : W - M - fw);
+      const leftW = Math.round(landscape ? W * 0.36 : trio ? W - 2 * M : W * 0.4);
       main = <>
         {abs(0, 0, backW, backH, { opacity: 0.95 }, <Portrait p={A} w={backW} h={backH} />)}
         {landscape ? abs(backW - W * 0.25, 0, W * 0.25, H, { backgroundImage: `linear-gradient(90deg, ${hexA(bg, 0)} 0%, ${hexA(bg, 1)} 100%)` }) : fade(backH * 0.45, backH * 0.55 + 2, "down", bg, 1)}
+        {landscape && abs(0, H * 0.42, backW, H * 0.58, { backgroundImage: `linear-gradient(180deg, ${hexA(bg, 0)} 0%, ${hexA(bg, 0.92)} 55%, ${hexA(bg, 1)} 100%)` })}
+        {rest.map((p, i) => abs(cardX(i), cardY(i), fw + stroke * 2, fh + stroke * 2, { border: `${stroke}px solid ${PAPER}`, boxShadow: `${20 * u}px ${20 * u}px 0 ${i ? c1 : c2}`, transform: `rotate(${i ? -2 : 2}deg)` },
+          <Portrait p={p} w={fw} h={fh} />, `f${i}`))}
+        {A.alt?.pic && <Inset p={A} w={Math.round(170 * u)} x={M} y={M} rot={-4} />}
         {rest.map((p, i) => {
-          const x = landscape ? W * 0.5 + i * fw * 0.6 : rest.length > 1 ? (i ? M : W - M - fw) : W - M - fw;
-          const y = landscape ? H * 0.2 + i * 60 * u : H * (rest.length > 1 ? 0.42 : 0.4) + (i ? 60 * u : 0);
-          return abs(x, y, fw + stroke * 2, fh + stroke * 2, { border: `${stroke}px solid ${PAPER}`, boxShadow: `${20 * u}px ${20 * u}px 0 ${i ? c1 : c2}`, transform: `rotate(${i ? -3 : 2.5}deg)` },
-            <Portrait p={p} w={fw} h={fh} />, `f${i}`);
+          const iw = Math.round(Math.min(150 * u, fw * 0.32, fh * 0.34));
+          return p.alt?.pic ? <Inset key={`i${i}`} p={p} w={iw} x={cardX(i) + fw - iw - 16 * u} y={cardY(i) - 30 * u} rot={i ? -4 : 4} /> : null;
         })}
-        {abs(M, landscape ? H * 0.5 : H * 0.44, landscape ? W * 0.42 : W * 0.4, 180 * u, { alignItems: "flex-start" }, <NameTag p={A} width={Math.round(landscape ? W * 0.42 : W * 0.4)} max={80} color={PAPER} />)}
-        {rest.map((p, i) => {
-          const x = landscape ? W * 0.5 + i * fw * 0.6 : rest.length > 1 ? (i ? M : W - M - fw) : W - M - fw;
-          const y = (landscape ? H * 0.2 + i * 60 * u : H * (rest.length > 1 ? 0.42 : 0.4) + (i ? 60 * u : 0)) + fh + 40 * u;
-          return abs(x, y, fw, 150 * u, {}, <NameTag p={p} width={Math.round(fw)} max={64} color={ink} align={i ? "left" : "right"} />, `n${i}`);
-        })}
-        {abs(M, landscape ? H * 0.72 : rest.length > 1 ? H * 0.84 : H * 0.62, landscape ? W * 0.42 : rest.length > 1 ? W - 2 * M : W * 0.4, landscape ? H * 0.28 - M : H * 0.36 - M, { flexDirection: "column" }, <>
-          <Title width={Math.round(landscape ? W * 0.42 : rest.length > 1 ? W - 2 * M : W * 0.4)} max={landscape ? 84 : 96} lines={3} color={ink} />
-          <div style={{ display: "flex", marginTop: 14 * u }}><Meta width={Math.round(landscape ? W * 0.42 : rest.length > 1 ? W - 2 * M : W * 0.4)} /></div>
+        {abs(M, trio ? H * 0.4 - 140 * u : landscape ? H * 0.46 : H * 0.44, leftW, trio ? 110 * u : 180 * u, { alignItems: trio ? "flex-end" : "flex-start" }, <NameTag p={A} width={leftW} max={trio ? 64 : 80} lines={trio ? 1 : 2} color={PAPER} />)}
+        {rest.map((p, i) => abs(cardX(i), cardY(i) + fh + 36 * u, fw, nameH - 30 * u, {}, <NameTag p={p} width={Math.round(fw)} max={trio ? 48 : 64} lines={trio ? 1 : 2} color={ink} align={trio && !i ? "left" : "right"} />, `n${i}`))}
+        {abs(M, trio ? titleTop : landscape ? H * 0.68 : H * 0.62, leftW, trio ? H - M - titleTop : landscape ? H * 0.32 - M : H * 0.38 - M, { flexDirection: "column" }, <>
+          <Title width={leftW} max={trio ? 56 : landscape ? 76 : 88} lines={trio ? 2 : 3} color={ink} />
+          <div style={{ display: "flex", marginTop: 14 * u }}><Meta width={leftW} /></div>
         </>)}
-        {abs(W - M - fw, H - M - 160 * u, fw, 160 * u, { justifyContent: "flex-end" }, <Award width={Math.round(fw)} />)}
+        {award && abs(W - M - 300 * u, M, 300 * u, 170 * u, { justifyContent: "flex-end" }, <Award width={Math.round(300 * u)} />)}
       </>;
       break;
     }
@@ -553,7 +561,8 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
           <div style={{ display: "flex", fontFamily: "Dela Gothic One", fontSize: Math.round(70 * u), color: PAPER, lineHeight: 1 }}>×</div>
           <div style={ui(16, mix(c1, PAPER, 0.4), { letterSpacing: 3 * u })}>Crossover</div>
         </>)}
-        {abs(M, M, W - 2 * M, 200 * u, { justifyContent: "center" }, <Title width={W - 2 * M} align="center" max={landscape ? 100 : 112} color={PAPER} lines={landscape ? 1 : 2} />)}
+        {abs(0, 0, W, 360 * u, { backgroundImage: `linear-gradient(180deg, ${hexA(INK, 0.85)} 0%, ${hexA(INK, 0)} 100%)` })}
+        {abs(M, M, W - 2 * M, 340 * u, { alignItems: "flex-start", justifyContent: "center" }, <Title width={W - 2 * M} align="center" max={landscape ? 100 : 112} color={PAPER} lines={landscape ? 1 : 2} />)}
         {abs(M, H - M - metaH - 190 * u, W / 2 - M - 40 * u, 170 * u, { alignItems: "flex-end" }, <NameTag p={A} width={Math.round(W / 2 - M - 40 * u)} max={80} />)}
         {abs(W / 2 + 40 * u, H - M - metaH - 190 * u, W / 2 - M - 40 * u, 170 * u, { alignItems: "flex-end", justifyContent: "flex-end" }, <NameTag p={B} width={Math.round(W / 2 - M - 40 * u)} align="right" max={80} />)}
         {A.alt?.pic && <Inset p={A} w={Math.round(160 * u)} x={M} y={H * 0.3} rot={-4} />}
@@ -584,7 +593,11 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
         {img(svg(W, H, panels.map((c) => { const m = /polygon\((.*)\)/.exec(c.clip)![1]; const pts = m.split(",").map((s2) => s2.trim().split(" ").map((v) => parseFloat(v))); return `<polygon points="${pts.map(([x, y]) => `${c.bx + x},${c.by + y}`).join(" ")}" fill="none" stroke="${INK}" stroke-width="${stroke * 0.9}"/>`; }).join("")))}
         {abs(x0, landscape ? M : M * 0.7, titleW, landscape ? H * 0.5 : top - M * 0.9, { flexDirection: "column", justifyContent: "flex-end" }, <>
           {show.kind && <div style={{ display: "flex", alignSelf: "flex-start", padding: `${4 * u}px ${14 * u}px`, background: INK, ...ui(22, PAPER, { letterSpacing: 4 * u }) }}>{kicker}</div>}
-          {show.title && <div style={{ display: "flex", flexWrap: "wrap", ...fontCss(TF), fontSize: Math.round(fitName(titleText, TF, titleW, (landscape ? 130 : 140) * u, tTrack, 2)), lineHeight: 0.95, color: c1, marginTop: 10 * u, textShadow: outlineShadow(INK, Math.max(3, Math.round(5 * u)), `${10 * u}px ${10 * u}px 0 ${INK}`) }}>{titleText}</div>}
+          {show.title && (() => {
+            const size = Math.round(fitName(titleText, TF, titleW, (landscape ? 130 : 140) * u, tTrack, 2));
+            const drop = Math.round(Math.min(10 * u, size * 0.07));
+            return <div style={{ display: "flex", flexWrap: "wrap", ...fontCss(TF), fontSize: size, lineHeight: 1.05, color: c1, marginTop: 10 * u, textShadow: outlineShadow(INK, Math.max(2, Math.round(Math.min(5 * u, size * 0.035))), `${drop}px ${drop}px 0 ${INK}`) }}>{titleText}</div>;
+          })()}
           {subtitle && <div style={body(26, INK, { marginTop: 10 * u })}>{subtitle}</div>}
         </>)}
         {panels.map((c, i) => list[i]?.main?.pic ? abs(c.cx - Math.min(c.cw, pw) * 0.42, c.by + c.bh - 150 * u, Math.min(c.cw, pw) * 0.84, 140 * u, { alignItems: "flex-end", justifyContent: "center" },
@@ -665,8 +678,10 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
         main = <>
           {abs(0, 0, W, pg, {}, <Portrait p={A} w={W} h={pg} />)}
           {abs(M, pg + M, W * 0.56, pg - 2 * M, { border: `${Math.round(3 * u)}px solid ${INK}` }, <Portrait p={B} w={W * 0.56 - 6 * u} h={pg - 2 * M - 6 * u} />)}
-          {abs(0, pg - 50 * u, W, 100 * u, { backgroundImage: `linear-gradient(180deg, ${hexA(INK, 0)} 0%, ${hexA(INK, 0.35)} 50%, ${hexA(INK, 0)} 100%)` })}
+          {abs(0, pg - 260 * u, W, 260 * u, { backgroundImage: `linear-gradient(180deg, ${hexA(INK, 0)} 0%, ${hexA(INK, 0.82)} 100%)` })}
           {abs(M, pg - 200 * u, W - 2 * M, 150 * u, { alignItems: "flex-end" }, <NameTag p={A} width={W - 2 * M} max={76} />)}
+          {A.alt?.pic && <Inset p={A} w={Math.round(170 * u)} x={W - M - 190 * u} y={M} rot={3} />}
+          {B.alt?.pic && <Inset p={B} w={Math.round(140 * u)} x={M + W * 0.56 - 170 * u} y={pg + M + 16 * u} rot={-3} />}
           {abs(W * 0.56 + M + 30 * u, pg + M, W * 0.44 - 2 * M - 30 * u, pg - 2 * M, { flexDirection: "column" }, <>
             <Title width={Math.round(W * 0.44 - 2 * M - 30 * u)} color={INK} max={64} lines={4} />
             <div style={{ display: "flex", marginTop: 20 * u }}><NameTag p={B} width={Math.round(W * 0.44 - 2 * M - 30 * u)} color={INK} max={44} /></div>
@@ -681,7 +696,7 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
     case "collector": {
       const fr = 34 * u;
       const metal: [string, string, string] = [mix(c1, INK, 0.45), mix(mix(c1, c2, 0.5), "#ffffff", 0.7), mix(c2, INK, 0.3)];
-      const win = { x: fr + 20 * u, y: fr + 130 * u, w: W - 2 * fr - 40 * u, h: landscape ? H - 2 * fr - 300 * u : H * (extra === 0 ? 0.6 : extra === 1 ? 0.56 : 0.52) };
+      const win = { x: fr + 20 * u, y: fr + 130 * u, w: W - 2 * fr - 40 * u, h: landscape ? H - 2 * fr - 430 * u : H * (extra === 0 ? 0.6 : extra === 1 ? 0.56 : 0.52) };
       const cols = slantCols(count, win.x, win.y, win.w, win.h, 0, 14 * u);
       main = <>
         {abs(0, 0, W, H, { backgroundImage: metalGradient(metal, 135) })}
@@ -699,14 +714,15 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
         {list.map((p, i) => p.alt?.pic ? <Inset key={`i${i}`} p={p} w={Math.round(Math.min(150 * u, cols[i].cw * 0.36))} x={cols[i].cx + cols[i].cw * 0.1} y={win.y + 24 * u} rot={i % 2 ? -3 : 3} /> : null)}
         {abs(win.x - 10 * u, win.y + win.h - 50 * u, win.w + 20 * u, 130 * u, { alignItems: "center", justifyContent: "center" },
           <div style={{ display: "flex", padding: `${12 * u}px ${30 * u}px`, backgroundImage: metalGradient(metal, 90), border: `${Math.round(4 * u)}px solid ${INK}`, boxShadow: `${10 * u}px ${10 * u}px 0 ${INK}` }}>
-            <Title width={Math.round(win.w - 100 * u)} color={INK} align="center" max={86} lines={1} />
+            <Title width={Math.round(win.w - 100 * u)} color={INK} align="center" max={86} lines={1} kind={false} />
           </div>)}
-        {abs(win.x, win.y + win.h + 100 * u, win.w, 170 * u, { justifyContent: "space-around" },
+        {abs(win.x, win.y + win.h + 100 * u, win.w, (landscape ? 130 : 170) * u, { justifyContent: "space-around" },
           list.map((p, i) => <div key={i} style={{ display: "flex", width: win.w / count - 20 * u }}><NameTag p={p} width={Math.round(win.w / count - 20 * u)} align="center" max={count > 2 ? 48 : 60} /></div>))}
-        {abs(win.x, win.y + win.h + 280 * u, win.w, H - (win.y + win.h + 280 * u) - fr - 20 * u, { flexDirection: "column", alignItems: "center" }, <>
-          <Award width={win.w} color={metal[1]} />
+        {abs(win.x, win.y + win.h + (landscape ? 238 : 280) * u, win.w, H - (win.y + win.h + (landscape ? 238 : 280) * u) - fr - 10 * u, { flexDirection: "column", alignItems: "center" }, <>
+          {!landscape && <Award width={win.w} color={metal[1]} />}
           <Meta width={win.w} align="center" />
         </>)}
+        {landscape && award && abs(W / 2 - 170 * u, fr + 20 * u, 340 * u, 110 * u, { justifyContent: "center" }, <Award width={Math.round(340 * u)} color={metal[1]} />)}
       </>;
       break;
     }
@@ -726,8 +742,9 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
           const y = head + r * (ch + gx);
           return abs(x, y, cw, ch, { border: `${Math.round(4 * u)}px solid ${INK}`, boxShadow: `${8 * u}px ${8 * u}px 0 ${i % 2 ? c2 : c1}`, flexDirection: "column" }, <>
             <Portrait p={p} w={cw - 8 * u} h={ch - 8 * u} />
+            {p.alt?.pic && <Inset p={p} w={Math.round(Math.min(150 * u, cw * 0.3, ch * 0.28))} x={cw - Math.min(150 * u, cw * 0.3, ch * 0.28) - 40 * u} y={12 * u} rot={i % 2 ? -3 : 3} />}
             {p.main?.pic && <div style={{ position: "absolute", left: 0, bottom: 0, width: cw - 8 * u, height: Math.min(ch * 0.45, 170 * u), display: "flex", backgroundImage: `linear-gradient(180deg, ${hexA(INK, 0)} 0%, ${hexA(INK, 0.9)} 100%)` }} />}
-            {p.main?.pic && <div style={{ position: "absolute", left: 14 * u, bottom: 12 * u, width: cw - 36 * u, display: "flex" }}><NameTag p={p} width={Math.round(cw - 36 * u)} max={Math.min(56, Math.round(cw / u / 6))} lines={2} /></div>}
+            {p.main?.pic && <div style={{ position: "absolute", left: 14 * u, bottom: 12 * u, width: cw - 36 * u, display: "flex" }}><NameTag p={p} width={Math.round(cw - 36 * u)} max={Math.min(56, Math.round(cw / u / 6), Math.round(ch / u / 7))} lines={ch < 360 * u ? 1 : 2} /></div>}
           </>, `p${i}`);
         })}
         {abs(M, H - foot + 16 * u, W - 2 * M, foot - 16 * u - M * 0.5, { alignItems: "center", justifyContent: "space-between" }, <>

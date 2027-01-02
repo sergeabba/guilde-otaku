@@ -5,6 +5,7 @@ import type { AtelierTile } from "../atelier-server";
 import { GOLD, INK, OG_SIZE, PAPER, loadDisplayFont, loadFonts, portraitData } from "./member-art";
 import { hslToHex } from "./palette";
 import { paletteFromPixels } from "../palette";
+import { flatten } from "./flatten";
 
 const hexA = (hex: string, a: number) => `${hex}${Math.round(a * 255).toString(16).padStart(2, "0")}`;
 const safeHex = (c: string | null | undefined) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : GOLD);
@@ -46,7 +47,7 @@ export async function renderAtelierOg(work: AtelierTile, origin: string): Promis
   const sub = work.description ? cut(work.description, 150) : isVideo ? "Une vidéo de la Guilde Otaku, à regarder sur le site." : "Une création de la Guilde Otaku, à voir en grand sur le site.";
 
   return new ImageResponse(
-    (
+    flatten(
       <div style={{ position: "relative", display: "flex", width: "100%", height: "100%", background: INK, color: PAPER, fontFamily: "Barlow", overflow: "hidden" }}>
         {img && (
           // eslint-disable-next-line @next/next/no-img-element

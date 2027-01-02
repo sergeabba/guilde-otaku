@@ -73,7 +73,7 @@ export default function BondStudio({ view, open, onClose, others = [], onOpen }:
   const [type, setType] = useState<BondType>("jpeg");
   const [preview, setPreview] = useState<Preview>({ state: "loading" });
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ size: number; ms: number } | null>(null);
+  const [last, setDone] = useState<{ url: string; size: number; ms: number } | null>(null);
   const [manual, setManual] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const dock = useMusicDock();
@@ -101,7 +101,8 @@ export default function BondStudio({ view, open, onClose, others = [], onOpen }:
   const previewUrl = bondCardUrl(view, { ...q, res: "hd", type: "jpeg" });
   const url = bondCardUrl(view, { ...q, res: r, type: t, download: "1" });
 
-  useEffect(() => { setDone(null); }, [url]);
+  // La taille mesurée ne vaut que pour les options qui l'ont produite.
+  const done = last?.url === url ? last : null;
 
   useEffect(() => {
     if (!open) return;
@@ -146,7 +147,7 @@ export default function BondStudio({ view, open, onClose, others = [], onOpen }:
     setBusy(true);
     try {
       const x = await fetchBond(url);
-      setDone({ size: x.blob.size, ms: x.ms });
+      setDone({ url, size: x.blob.size, ms: x.ms });
       const name = bondFileName({ id: view.id, people: view.people, name: view.title }, { format, res: r, type: t, faces: {} });
       const saved = await saveImage(x.blob, name);
       if (x.blob.type.startsWith("image/") && isIOS() && saved !== "shared" && saved !== "cancelled") setManual(URL.createObjectURL(x.blob));
@@ -198,12 +199,13 @@ export default function BondStudio({ view, open, onClose, others = [], onOpen }:
                   ))}
                 </Group>
               )}
-              {modes.length > 1 && (
+              {comp === "animereel" && <p className="ex-hint">Cette composition montre toujours les portraits anime et réels.</p>}
+              {comp !== "animereel" && modes.length > 1 && (
                 <Group label="Portraits" grid>
                   {modes.map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
                 </Group>
               )}
-              {mode === "mixte" && (
+              {comp !== "animereel" && mode === "mixte" && (
                 <div className="kz-mixte">
                   {withIds.map((p) => {
                     const k = String(p.id), cur = faces?.[k] ?? "anime";

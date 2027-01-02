@@ -5,6 +5,7 @@ import {
   IDENTITY_INFO, SOURCE_LABEL, bondTitle, compositionsFor, nativeFormat, orderedPeople, resolveBondDesign, seedOf,
   type Bond, type BondComposition, type BondDesign, type BondFace, type BondFormat, type BondIdentity, type BondSource,
 } from "./model";
+import { RENDER_REV } from "../export-options";
 
 export interface BondViewPerson { id?: number; name: string; role?: string; anime: boolean; real: boolean }
 
@@ -61,7 +62,7 @@ export function bondView(b: Bond, design: BondDesign | undefined, members: Map<n
 
 /** Adresse d'une carte publique (aperçu léger ou fichier final). */
 export function bondCardUrl(v: Pick<BondView, "id" | "v">, q: Record<string, string | undefined> = {}): string {
-  const p = new URLSearchParams({ id: v.id, v: v.v });
+  const p = new URLSearchParams({ id: v.id, v: v.v, r: RENDER_REV });
   for (const [k, val] of Object.entries(q)) if (val) p.set(k, val);
   return `/api/card/bond?${p.toString()}`;
 }

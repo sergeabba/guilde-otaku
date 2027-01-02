@@ -9,6 +9,7 @@ import { POUVOIRS } from "../../../../data/pouvoirs";
 import { memberAwards } from "../../../../lib/member-extras";
 import { mix } from "../../../../lib/member-theme";
 import { rankAccents, type Rank } from "../../../config/ranks";
+import { renderLandscapeIdentity } from "../../../../lib/og/member-landscape";
 import { exportFileName, nativeRatio, normalizeExport, sizeOf, type ExportOptions } from "../../../../lib/export-options";
 import { toPdf } from "../../../../lib/pdf";
 import { zipStore } from "../../../../lib/studio/zip";
@@ -32,18 +33,19 @@ function slot(format: ExportOptions["format"], W: number, H: number, ratio: numb
   else if (format === "a4") { cw = Math.round(W * 0.79); ch = Math.round(cw / ratio); if (ch > H * 0.86) { ch = Math.round(H * 0.86); cw = Math.round(ch * ratio); } }
   else if (format === "story") { cw = Math.round(W * 0.84); ch = Math.round(cw / ratio); if (ch > H * 0.8) { ch = Math.round(H * 0.8); cw = Math.round(ch * ratio); } }
   else { ch = Math.round(H * 0.86); cw = Math.round(ch * ratio); if (cw > W * 0.9) { cw = Math.round(W * 0.9); ch = Math.round(cw / ratio); } }
-  const x = Math.round((W - cw) / 2) - Math.round(W * 0.01);
+  // Paysage : carte à gauche, la colonne d'identité prend la droite.
+  const x = format === "landscape" ? Math.round(W * 0.07) : Math.round((W - cw) / 2) - Math.round(W * 0.01);
   // Fond mobile : visuel dans le bas (heure et widgets en haut, barre d'accueil en bas).
   const y = format === "wallpaper" ? Math.round(H * 0.36) : Math.round((H - ch) / 2) - Math.round(H * 0.01);
   return { cw, ch, x, y };
 }
 
-async function framed(art: Buffer, format: ExportOptions["format"], W: number, H: number, s: { cw: number; ch: number; x: number; y: number }, accent: string): Promise<Buffer> {
+async function framed(art: Buffer, format: ExportOptions["format"], W: number, H: number, s: { cw: number; ch: number; x: number; y: number }, accent: string, side?: { input: Buffer; left: number; top: number }): Promise<Buffer> {
   const { cw, ch, x, y } = s;
   const k = Math.max(W, H) / 1920;
   const paper = format === "a4";
   const slash = format === "landscape"
-    ? `<polygon points="${W * 0.36},0 ${W * 0.78},0 ${W * 0.64},${H} ${W * 0.22},${H}" />`
+    ? `<polygon points="${W * 0.16},0 ${W * 0.42},0 ${W * 0.3},${H} ${W * 0.04},${H}" />`
     : format === "square"
       ? `<polygon points="${W * 0.42},0 ${W},0 ${W},${H * 0.5} ${W * 0.7},${H}" />`
       : `<polygon points="${W * 0.18},0 ${W},0 ${W},${H * 0.62} ${W * 0.62},${H}" />`;
@@ -55,7 +57,7 @@ async function framed(art: Buffer, format: ExportOptions["format"], W: number, H
     <rect width="100%" height="100%" fill="url(#d)"/>
     <rect x="${x + sh}" y="${y + sh}" width="${cw}" height="${ch}" fill="#000"/>
   </svg>`;
-  return sharp(Buffer.from(bg)).composite([{ input: art, left: x, top: y }]).png().toBuffer();
+  return sharp(Buffer.from(bg)).composite([{ input: art, left: x, top: y }, ...(side ? [side] : [])]).png().toBuffer();
 }
 
 const jpeg = (img: Buffer) => sharp(img).flatten({ background: "#ffffff" }).jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
@@ -128,11 +130,18 @@ export async function GET(req: NextRequest) {
 
     if (s) {
       const accent = mix(rankAccents[m.rank as Rank] ?? "#c9a84c", "#0d0c10", 0.1);
+      let side: { input: Buffer; left: number; top: number } | undefined;
+      if (o.format === "landscape") {
+        const k = W / 1920;
+        const left = s.x + s.cw + Math.round(110 * k);
+        const input = await renderLandscapeIdentity(m, mix(rankAccents[m.rank as Rank] ?? "#c9a84c", "#f4efe4", 0.25), Math.floor((W - left - 90 * k) / k), Math.floor(H / k), k);
+        side = { input, left, top: 0 };
+      }
       pages = await Promise.all(pages.map(async (pg) => {
         // Le rendu natif tombe à ±1 px de la case : on l'ajuste sans changer les proportions.
         const meta = await sharp(pg).metadata();
         const fit = meta.width === s.cw && meta.height === s.ch ? pg : await sharp(pg).resize(s.cw, s.ch, { fit: "fill" }).toBuffer();
-        return framed(fit, o.format, W, H, s, accent);
+        return framed(fit, o.format, W, H, s, accent, side);
       }));
     }
 

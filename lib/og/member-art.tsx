@@ -13,6 +13,7 @@ import { CARD_MOTIFS, featuredWorks, memberAwards, objectPosition, workTitle, ty
 import { dominantVivid } from "./palette";
 import { PROVIDER_LABEL } from "../music";
 import { absoluteAsset } from "../members-server";
+import { flatten } from "./flatten";
 
 type OgFont = { name: string; data: Buffer; weight: 400 | 500 | 700 | 900; style: "normal" };
 
@@ -35,6 +36,7 @@ export function stripRectMasks(svg: string): string {
  * À l'échelle 1, rendu next/og habituel (adresses de partage inchangées).
  */
 export async function ogResponse(node: React.ReactElement, w: number, h: number, s: number, fonts: OgFont[]): Promise<Response> {
+  node = flatten(node);
   if (s === 1) return new ImageResponse(node, { width: w, height: h, fonts });
   const [{ default: satori }, { default: sharp }] = await Promise.all([import("satori"), import("sharp")]);
   const svg = stripRectMasks(await satori(node, { width: w, height: h, fonts }));
@@ -188,7 +190,7 @@ export async function renderMemberOg(m: Member, origin: string): Promise<ImageRe
   const dense = favs.length > 0 || !!trackLine;
 
   return new ImageResponse(
-    (
+    flatten(
       <div style={{ display: "flex", width: "100%", height: "100%", background: INK, color: PAPER, fontFamily: "Barlow" }}>
         <div style={{ display: "flex", borderRight: `8px solid ${accent}` }}>
           {(real || !anime) && <Portrait src={real} position={objectPosition(m.extras?.photoFocus, "50% 20%")} label="Réel" width={panelW} height={630} accent={PAPER} />}
@@ -550,7 +552,7 @@ export async function renderMemberCard(m: Member, origin: string, face: "anime" 
 export async function renderGuildOg(): Promise<ImageResponse> {
   const fonts = await loadFonts();
   return new ImageResponse(
-    (
+    flatten(
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: "100%", height: "100%", background: INK, color: PAPER, padding: 80, fontFamily: "Barlow Condensed" }}>
         <div style={{ display: "flex", fontWeight: 900, fontSize: 150, lineHeight: 0.9 }}>GUILDE</div>
         <div style={{ display: "flex", fontWeight: 900, fontSize: 150, lineHeight: 0.9, color: GOLD }}>OTAKU</div>

@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { flatten } from "../og/flatten";
 
 type Font = { name: string; data: Buffer; weight: 500 | 700 | 900 | 400; style: "normal" };
 let fontsJob: Promise<Font[]> | null = null;
@@ -21,7 +22,7 @@ function posterFonts(): Promise<Font[]> {
 /** Rendu PNG ; `scale` > 1 rastérise la même composition directement à la taille finale. */
 export async function renderPng(page: ReactElement, W: number, H: number, scale = 1): Promise<Buffer> {
   const res = scale === 1
-    ? new ImageResponse(page, { width: W, height: H, fonts: await posterFonts() })
+    ? new ImageResponse(flatten(page), { width: W, height: H, fonts: await posterFonts() })
     : await (await import("../og/member-art")).ogResponse(page, W, H, scale, await posterFonts());
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length < 1000) throw new Error("rendu vide");

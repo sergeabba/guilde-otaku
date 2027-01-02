@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { publicCategoryShare } from "../../../../../../lib/awards/share-server";
 import { awardsMembers } from "../../../../../../lib/awards/members";
 import { AWARDS_ORIGIN } from "../../../../../../lib/awards/share";
+import { flatten } from "../../../../../../lib/og/flatten";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -208,7 +209,7 @@ export async function GET(
     );
 
     return new ImageResponse(
-      (
+      flatten(
         <div style={{
           display: "flex",
           flexDirection: "column",
@@ -427,7 +428,7 @@ export async function GET(
   );
 
   return new ImageResponse(
-    (
+    flatten(
       <div style={{
         display: "flex",
         width: "100%",

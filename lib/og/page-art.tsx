@@ -5,6 +5,7 @@ import { ImageResponse } from "next/og";
 import { DOSSIER_BASH_DATA, dossierBashSeason, sortDossierBash } from "../dossier-bash";
 import { getPublicMembers } from "../members-server";
 import { GOLD, INK, OG_SIZE, PAPER, loadDisplayFont, loadFonts, portraitData } from "./member-art";
+import { flatten } from "./flatten";
 
 export const PAGE_IDS = ["accueil", "bibliotheque", "atelier", "calendrier", "cinema", "fighters", "anniversaires", "wanted", "bons-plans", "jeux"] as const;
 export type PageId = (typeof PAGE_IDS)[number];
@@ -99,7 +100,7 @@ export async function renderArtOg(art: Art, origin: string): Promise<ImageRespon
       : [{ w: 210, h: 300, x: 0, y: 80, r: -7 }, { w: 210, h: 300, x: 120, y: 20, r: 0 }, { w: 210, h: 300, x: 240, y: 90, r: 7 }];
 
   return new ImageResponse(
-    (
+    flatten(
       <div style={{ position: "relative", display: "flex", width: "100%", height: "100%", background: INK, color: PAPER, fontFamily: "Barlow", overflow: "hidden" }}>
         {bd && (
           // eslint-disable-next-line @next/next/no-img-element

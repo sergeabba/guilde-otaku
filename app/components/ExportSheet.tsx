@@ -16,7 +16,7 @@ import { useFacePref } from "../../lib/face";
 import { EDITION_HINT, type CardEdition } from "../../lib/card/design";
 import {
   EDITION_LABEL, EXPORT_EDITIONS, EXPORT_FACES, EXPORT_KINDS, EXPORT_TYPES, FACE_LABEL, FORMAT_LABEL, KIND_HINT, KIND_LABEL, RES_LABEL, TYPE_LABEL,
-  approxBytes, disabledReasons, exportFileName, exportQuery, formatBytes, formatsFor, normalizeExport, resolutionsFor, sizeOf,
+  RENDER_REV, approxBytes, disabledReasons, exportFileName, exportQuery, formatBytes, formatsFor, normalizeExport, resolutionsFor, sizeOf,
   type ExportHas, type ExportKind, type ExportOptions,
 } from "../../lib/export-options";
 import { zipFiles } from "../../lib/zip-client";
@@ -58,7 +58,7 @@ function fetchFile(url: string): Promise<FileResult> {
   return job;
 }
 
-const fileUrl = (m: ExportMember, o: ExportOptions, extra = "") => `/api/card/member?id=${m.id}&v=${m.version}&${exportQuery(o)}${extra}`;
+const fileUrl = (m: ExportMember, o: ExportOptions, extra = "") => `/api/card/member?id=${m.id}&v=${m.version}&r=${RENDER_REV}&${exportQuery(o)}${extra}`;
 
 function Group({ label, grid = false, children }: { label: string; grid?: boolean; children: React.ReactNode }) {
   const id = `ex-${label.replace(/\W+/g, "-")}`;
@@ -82,7 +82,9 @@ export default function ExportSheet({ member, open, kind, onClose }: { member: E
   const url = fileUrl(member, o, "&download=1");
   const [preview, setPreview] = useState<Preview>({ state: "loading" });
   const [busy, setBusy] = useState<null | "file" | "zip">(null);
-  const [done, setDone] = useState<{ size: number; ms: number } | null>(null);
+  const [last, setDone] = useState<{ url: string; size: number; ms: number } | null>(null);
+  // La taille mesurée ne vaut que pour les options qui l'ont produite.
+  const done = last?.url === url ? last : null;
   const [manual, setManual] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const { notify, Toast } = useShare();
@@ -90,7 +92,6 @@ export default function ExportSheet({ member, open, kind, onClose }: { member: E
 
   // Changer de vue (personnage, databook, planche, carte) choisit la représentation correspondante.
   useEffect(() => { if (open) setRaw((r) => ({ ...r, kind })); }, [open, kind]);
-  useEffect(() => { setDone(null); }, [url]);
 
   useEffect(() => {
     if (!open) return;
@@ -128,15 +129,14 @@ export default function ExportSheet({ member, open, kind, onClose }: { member: E
   const [W, H] = sizeOf(o);
   const pagesHint = o.kind === "complete" ? (o.type === "pdf" ? "PDF de plusieurs pages si la fiche est longue" : "ZIP des pages si la fiche est longue") : null;
   const what = KIND_LABEL[o.kind];
-  const ext = o.kind === "complete" && o.type !== "pdf" ? undefined : undefined;
 
   const download = async () => {
     setBusy("file");
     try {
       const r = await fetchFile(url);
-      setDone({ size: r.blob.size, ms: r.ms });
+      setDone({ url, size: r.blob.size, ms: r.ms });
       const isImage = r.blob.type.startsWith("image/");
-      const name = exportFileName(member.slug, o, r.blob.type === "application/zip" ? "zip" : ext);
+      const name = exportFileName(member.slug, o, r.blob.type === "application/zip" ? "zip" : undefined);
       const res = await saveImage(r.blob, name);
       // iPhone : si le partage ne s'ouvre pas, l'image s'affiche pour l'enregistrer d'un appui long.
       if (isImage && isIOS() && res !== "shared" && res !== "cancelled") setManual(URL.createObjectURL(r.blob));
