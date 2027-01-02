@@ -4,9 +4,11 @@
 // explicitement publié par le propriétaire).
 import type { ReactElement } from "react";
 import { cover, decoded, parseFocus } from "./assets";
+import { buildModel, resolveStyle, winnerKicker, type Composition, type Entry, type Media, type Place, type PosterModel, type StyleChoice } from "./studio/model";
+import { renderModel } from "./studio/server";
 import { renderPng } from "./render";
 import { joinNames } from "./engine";
-import type { PublicAwards, PublicCategory, PublicMember } from "./public";
+import type { PublicAwards, PublicCategory, PublicMember, PublicNominee } from "./public";
 import { editionInk, sealColors, sealSvg } from "./seal";
 
 if (typeof window !== "undefined") throw new Error("Réservé au serveur.");
@@ -47,11 +49,13 @@ function Seal({ size, accent, gold }: { size: number; accent: string; gold: bool
 }
 
 export interface PosterInput {
-  data: PublicAwards; category: PublicCategory; nomineeId: number | null; winner: boolean; face: "anime" | "real"; format: PosterFormat; origin: string;
+  data: PublicAwards; category: PublicCategory; nomineeId: number | null; winner: boolean; face: "anime" | "real" | "both"; format: PosterFormat; origin: string;
   /** Ligne sous le nom, personnalisée par le propriétaire (affiches confidentielles). */
   sub?: string;
   /** Afficher le pourcentage : il n'existe que si l'admin l'a autorisé pour ce résultat (showPercent). */
   pct?: boolean;
+  composition?: Composition;
+  style?: StyleChoice;
 }
 
 /** Ce qui est affiché, ou null si l'affiche n'est pas publique (nommé inconnu, lauréat non publié). */
@@ -69,60 +73,68 @@ export function posterSubject(i: Pick<PosterInput, "category" | "nomineeId" | "w
   return { kicker: "Nomination", name: n.title.trim(), sub: n.subtitle, memberIds: n.memberIds, imageUrl: n.imageUrl, pct: null };
 }
 
-export async function renderPoster(i: PosterInput): Promise<Buffer> {
-  const found = posterSubject(i);
-  if (!found) throw new Error("Affiche indisponible.");
-  const s = i.sub != null ? { ...found, sub: i.sub } : found;
-  const { w: W, h: H, s: S } = LAYOUT[i.format];
-  const wide = i.format === "wall" || i.format === "square";
-  const gold = posterInk(i.data.edition as { accent?: string; year: number } | null, i.category.title);
-  const isGold = /ballon/i.test(i.category.title);
-  const ms = s.memberIds.map((id) => i.data.members.find((m) => m.id === id)).filter((m): m is PublicMember => !!m).slice(0, 4);
-  // Zone portrait : moitié gauche en paysage, haut de l'affiche sinon.
-  const PW = i.format === "square" ? 440 : wide ? 860 : W - 120, PH = wide ? H - 120 : i.format === "story" ? 1080 : i.format === "a4" ? 1200 : 760;
-  const textW = i.format === "wall" ? 860 : wide ? W - 168 - PW : W - 120;
-  const each = ms.length ? Math.floor(PW / ms.length) : PW;
-  const imgs: { src: string; w: number }[] = [];
-  for (const m of ms) {
-    const src = i.face === "real" ? m.real ?? m.anime : m.anime ?? m.real;
-    if (!src) continue;
-    const real = src === m.real;
-    const f = parseFocus(real ? m.realPos : m.animePos);
-    const im = await decoded(src, i.origin, m.name);
-    imgs.push({ src: (await cover(im, each, PH, { ...f, z: real ? m.realZoom : m.animeZoom }, S)).src, w: each });
+/** Portraits des membres (selon la représentation choisie), sinon l'image de l'œuvre, montrée entière. */
+function mediaOf(data: PublicAwards, memberIds: number[], image: string | null, face: PosterInput["face"]): Media[] {
+  const out: Media[] = [];
+  for (const id of memberIds.slice(0, 4)) {
+    const m: PublicMember | undefined = data.members.find((x) => x.id === id);
+    if (!m) continue;
+    const anime = m.anime ? { src: m.anime, kind: "portrait" as const, ...parseFocus(m.animePos), zoom: m.animeZoom } : null;
+    const real = m.real ? { src: m.real, kind: "portrait" as const, ...parseFocus(m.realPos), zoom: m.realZoom } : null;
+    const picked = face === "both" ? [anime, real] : [face === "real" ? real ?? anime : anime ?? real];
+    for (const p of picked) if (p) out.push({ src: p.src, kind: p.kind, fx: p.x, fy: p.y, zoom: p.zoom });
   }
-  if (!imgs.length && s.imageUrl) {
-    const im = await decoded(s.imageUrl, i.origin, s.name);
-    imgs.push({ src: (await cover(im, PW, PH, { x: 50, y: 30 }, S)).src, w: PW });
-  }
-  const e = i.data.edition!;
-  const nameSize = Math.max(56, Math.min(i.format === "square" ? 84 : wide ? 120 : i.format === "a4" ? 150 : 128, Math.floor((textW * 1.7) / Math.max(6, s.name.length))));
+  if (!out.length && image) out.push({ src: image, kind: "cover", fx: 50, fy: 50, zoom: 1 });
+  return out;
+}
 
-  const page: ReactElement = (
-    <div style={{ width: W, height: H, display: "flex", flexDirection: wide ? "row" : "column", background: INK, color: IVORY, padding: 60, gap: 48, position: "relative" }}>
-      <div style={{ width: PW, height: PH, display: "flex", border: `2px solid ${gold}`, background: "#16131a" }}>
-        {imgs.length ? imgs.map((m, k) => <img key={k} src={m.src} width={m.w} height={PH} style={{ width: m.w, height: PH, objectFit: "cover", borderLeft: k ? `4px solid ${INK}` : "none" }} alt="" />)
-          : <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center" }}><Seal size={360} accent={gold} gold={isGold} /></div>}
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, width: textW, minWidth: 0, justifyContent: wide ? "center" : "flex-start", gap: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <Seal size={84} accent={gold} gold={isGold} />
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ font: "700 22px Barlow Condensed", letterSpacing: 6, textTransform: "uppercase", color: gold }}>{s.kicker}</span>
-            <span style={{ font: `400 ${i.format === "square" ? 24 : 32}px Dela Gothic One`, textTransform: "uppercase", letterSpacing: 1, maxWidth: textW - 102 }}>{i.category.title}</span>
-          </div>
-        </div>
-        <span style={{ font: `900 ${nameSize}px Barlow Condensed`, lineHeight: 0.95, textTransform: "uppercase", marginTop: 10 }}>{s.name}</span>
-        {s.sub ? <span style={{ font: "500 36px Barlow", color: DIM }}>{s.sub}</span> : null}
-        {i.pct && s.pct != null ? <span style={{ font: "600 28px Barlow Condensed", color: DIM, letterSpacing: 2 }}>{`${s.pct.toLocaleString("fr-FR")} % des voix`}</span> : null}
-        <div style={{ display: "flex", marginTop: "auto", paddingTop: 24, borderTop: `1px solid ${gold}66`, justifyContent: "space-between", alignItems: "baseline" }}>
-          <span style={{ font: "900 34px Barlow Condensed", letterSpacing: 3, textTransform: "uppercase" }}>{e.title}</span>
-          <span style={{ font: "400 30px Dela Gothic One", color: gold, letterSpacing: 4 }}>{String(e.year)}</span>
-        </div>
-      </div>
-    </div>
-  );
-  return renderPng(page, W, H, S);
+function entriesOf(data: PublicAwards, ns: PublicNominee[], memberIds: number[], label: string | null, coverUrl: string | null, face: PosterInput["face"]): Entry[] {
+  if (ns.length) return ns.map((n) => ({ name: n.title.trim(), media: mediaOf(data, n.memberIds, n.imageUrl ?? coverUrl, face) }));
+  const name = (label ?? "").trim();
+  return name ? [{ name, media: mediaOf(data, memberIds, coverUrl, face) }] : [];
+}
+
+/**
+ * Modèle d'affiche construit depuis la seule projection publique (ou les résultats validés du
+ * propriétaire) : aucun décompte, aucun lauréat inventé, aucune place complétée.
+ */
+export function posterModel(i: PosterInput): PosterModel | null {
+  const found = posterSubject(i);
+  if (!found || !i.data.edition) return null;
+  const c = i.category;
+  const pick = (ids: number[]) => (c.nominees ?? []).filter((n) => ids.includes(n.id));
+  const places: Place[] = [];
+  const w = i.winner ? c.winner : null;
+  let first: Entry[];
+  if (w) {
+    first = entriesOf(i.data, pick(w.nomineeIds), w.memberIds, w.label, w.coverUrl ?? null, i.face);
+  } else {
+    first = entriesOf(i.data, pick([i.nomineeId ?? -1]), [], null, null, i.face);
+  }
+  const sub = (i.sub != null ? i.sub : found.sub) || undefined;
+  const pct = i.pct && found.pct != null ? `${found.pct.toLocaleString("fr-FR")} % des voix` : undefined;
+  first = first.map((e, k) => (k === 0 ? { ...e, sub, stats: pct } : e));
+  places.push({ place: 1, entries: first });
+  for (const p of w?.podium ?? []) {
+    if (p.place === 2 || p.place === 3) places.push({ place: p.place, entries: entriesOf(i.data, pick(p.nomineeIds), p.memberIds, p.label, p.coverUrl ?? null, i.face) });
+  }
+  const collective = first.length === 1 && found.memberIds.length > 1;
+  return buildModel({
+    composition: i.composition ?? "winner",
+    style: resolveStyle(i.style ?? "auto", c.title),
+    category: c.title,
+    year: i.data.edition.year,
+    kicker: w ? winnerKicker(first, collective) : "Nomination",
+    status: null,
+    places,
+  });
+}
+
+export async function renderPoster(i: PosterInput): Promise<Buffer> {
+  const model = posterModel(i);
+  if (!model) throw new Error("Affiche indisponible.");
+  const { w, h, s } = LAYOUT[i.format];
+  return renderModel(model, w, h, s, i.origin);
 }
 
 /** Lauréats publiés d'une édition, dans l'ordre des catégories (visuel final de la cérémonie). */

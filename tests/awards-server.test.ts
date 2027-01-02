@@ -12,6 +12,7 @@ jest.mock("../lib/revalidate-members", () => ({ revalidateMembers: () => undefin
 // Rendu d'image remplacé : on vérifie ce qui lui est transmis, pas les pixels.
 const posterCalls: unknown[] = [];
 jest.mock("../lib/awards/poster", () => ({
+  posterModel: jest.requireActual("../lib/awards/poster").posterModel,
   POSTER_FORMATS: { post: [1080, 1350], story: [1080, 1920], wall: [1920, 1080] },
   renderPoster: async (i: unknown) => { posterCalls.push(i); return Buffer.from("png"); },
 }));

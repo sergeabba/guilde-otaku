@@ -6,7 +6,8 @@
 import { awardsMembers } from "./members";
 import { awardsStore, type AwardsStore } from "./store";
 import { AwardsError, PRIVATE_CAT, toPublicMember, winnerOf } from "./server";
-import { renderPoster, POSTER_FORMATS, type PosterFormat } from "./poster";
+import { renderPoster, posterModel, POSTER_FORMATS, type PosterFormat } from "./poster";
+import { posterFilename, type Composition, type StyleChoice } from "./studio/model";
 import type { PublicAwards, PublicCategory, PublicNominee } from "./public";
 import type { Category, Edition, Nominee } from "./types";
 import { hasJapanese } from "../member-extras";
@@ -73,7 +74,7 @@ function editionOf(e: Edition): NonNullable<PublicAwards["edition"]> {
   };
 }
 
-export interface OwnerPosterOptions { format: PosterFormat; face: "anime" | "real"; origin: string; sub?: string }
+export interface OwnerPosterOptions { format: PosterFormat; face: "anime" | "real" | "both"; origin: string; sub?: string; composition?: Composition; style?: StyleChoice }
 
 /** Affiche PNG du lauréat validé d'une catégorie. Erreur 409 tant que la catégorie n'est pas validée. */
 export async function renderOwnerPoster(editionId: number, categoryId: number, o: OwnerPosterOptions, store: AwardsStore = awardsStore()) {
@@ -86,6 +87,11 @@ export async function renderOwnerPoster(editionId: number, categoryId: number, o
   const w = winnerOf(r, c, ns);
   const members = (await awardsMembers()).map(toPublicMember);
   const data: PublicAwards = { available: true, demo: store.demo, edition: editionOf(e), categories: [], members, archives: [] };
-  const png = await renderPoster({ data, category: publicCategory(c, ns, w), nomineeId: null, winner: true, face: o.face, format: o.format, origin: o.origin, sub: o.sub, pct: true });
-  return { png, slug: `${e.year}-${String(c.position).padStart(2, "0")}-${c.slug}`, edition: e };
+  const input = { data, category: publicCategory(c, ns, w), nomineeId: null, winner: true, face: o.face, format: o.format, origin: o.origin, sub: o.sub, pct: true, composition: o.composition, style: o.style };
+  const model = posterModel(input);
+  if (!model) throw new AwardsError("Aucun lauréat à afficher pour cette catégorie.", 409);
+  const png = await renderPoster(input);
+  // Nom sans extension : statut, édition, catégorie, composition réellement dessinée, direction, format.
+  const name = posterFilename(model, c.position, o.format, "png").replace(/\.png$/, "");
+  return { png, slug: name, composition: model.composition, edition: e };
 }

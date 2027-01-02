@@ -283,3 +283,6 @@
   .cer-fam-stamp, .cer-laurel path { animation: none; stroke-dashoffset: 0; }
 }
 .cer-cat.is-hommage .cer-count { margin: 22px 0 0; }
+
+/* Jaquette seule à la révélation : entière et tenant dans l'écran. */
+.cer-portrait .aw-art.aw-cover { width: min(100%, 40vh); margin-inline: auto; }

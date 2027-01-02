@@ -3,6 +3,7 @@
 // Aucune image propriétaire. Le symbole des Awards (sceau à rayons) est dans identity.tsx.
 import type { CSSProperties } from "react";
 import { insetFace, mainFace, type Face } from "../../lib/face";
+import CoverArt from "./CoverArt";
 import type { NomineeKind } from "../../lib/awards/types";
 
 export interface FaceData { id: number; name: string; accent: string; anime: string | null; real: string | null; animePos: string; realPos: string; animeZoom: number; realZoom: number }
@@ -42,7 +43,7 @@ export function NomineeArt({ kind, memberIds, title, imageUrl, faces, face }: { 
     );
   }
   if (ms.length === 1) return <span className="aw-art"><FaceImg m={ms[0]} face={face} /></span>;
-  if (imageUrl) return <span className="aw-art aw-art-img"><img src={imageUrl} alt="" loading="lazy" decoding="async" /></span>;
+  if (imageUrl) return <CoverArt src={imageUrl} title={title} />;
   return (
     <span className="aw-art aw-art-type" aria-hidden="true">
       <i>{NOMINEE_KIND_LABEL[kind]}</i>
@@ -103,7 +104,7 @@ export function PodiumList({ podium, nominees, faces, face, className = "" }: {
         return (
           <li key={p.place} data-place={p.place} style={{ "--p": p.place } as CSSProperties}>
             <span className="aw-podium-rank" aria-hidden="true">{p.place}</span>
-            <span className="aw-podium-faces">{ids.length ? ids.slice(0, 4).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />) : cover ? <img src={cover} alt="" loading="lazy" /> : <b aria-hidden="true">{name.slice(0, 1) || "?"}</b>}</span>
+            <span className="aw-podium-faces">{ids.length ? ids.slice(0, 4).map((id) => <FaceImg key={id} m={faces.get(id)} face={face} />) : cover ? <CoverArt src={cover} title={name} /> : <b aria-hidden="true">{name.slice(0, 1) || "?"}</b>}</span>
             <span className="aw-podium-txt"><small>{p.place}e place{p.exAequo ? " ex aequo" : ""}</small><b>{name}</b></span>
           </li>
         );

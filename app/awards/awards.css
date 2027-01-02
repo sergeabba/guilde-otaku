@@ -233,7 +233,6 @@
 .aw-face b { font: 400 40px/1 var(--aw-grav); color: var(--aw-ivory); opacity: .75; }
 .aw-art-multi .aw-face + .aw-face { border-left: 2px solid var(--aw-line); }
 .aw-art-more { position: absolute; right: 6px; bottom: 6px; z-index: 2; padding: 3px 7px; background: var(--aw-line); color: var(--aw-ink); font: 800 13px/1 var(--aw-ui); font-style: normal; }
-.aw-art-img img { width: 100%; height: 100%; object-fit: cover; }
 .aw-art-type { flex-direction: column; justify-content: space-between; padding: 14px; background: var(--aw-ink-2); background-image: radial-gradient(var(--gk-tone-dot) 1.2px, transparent 1.4px); background-size: 8px 8px; }
 .aw-art-type i { font: 800 12px/1 var(--aw-ui); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--aw-acc); }
 .aw-art-type b { align-self: end; font: 400 68px/.8 var(--aw-grav); color: var(--aw-acc); }
@@ -922,8 +921,8 @@
 .aw-ws-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 420px; overflow-y: auto; border: 2px solid var(--aw-line); background: var(--aw-ink-2); padding: 8px; box-shadow: 5px 5px 0 #000; }
 .aw-ws-item { width: 100%; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--aw-rule); background: var(--aw-ink); color: var(--aw-ivory); text-align: left; cursor: pointer; transition: border-color 140ms ease, transform 120ms ease; }
 .aw-ws-item:hover { border-color: var(--aw-acc); transform: translate(-1px, -1px); }
-.aw-ws-thumb { width: 46px; height: 64px; overflow: hidden; border: 1px solid #000; background: #14111a; display: grid; place-items: center; }
-.aw-ws-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.aw-ws-thumb { width: 46px; height: 69px; overflow: hidden; border: 1px solid #000; background: #14111a; display: grid; place-items: center; }
+.aw-ws-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .aw-ws-ph { width: 100%; height: 100%; display: grid; place-items: center; color: var(--aw-dim); background: #18141f; }
 .aw-ws-meta { display: grid; gap: 2px; min-width: 0; }
 .aw-ws-meta b { font: 800 16px/1.2 var(--aw-ui); letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
@@ -932,8 +931,8 @@
 .aw-ws-pick { padding: 6px 10px; border: 2px solid var(--aw-acc); font: 800 12px/1 var(--aw-ui); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--aw-acc); }
 
 .aw-ws-card { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border: 2px solid var(--aw-acc); background: var(--aw-ink-2); box-shadow: 5px 5px 0 var(--aw-acc); }
-.aw-ws-cover { width: 74px; height: 102px; overflow: hidden; border: 2px solid #000; background: #14111a; }
-.aw-ws-cover img { width: 100%; height: 100%; object-fit: cover; }
+.aw-ws-cover { width: 74px; height: 111px; overflow: hidden; border: 2px solid #000; background: #14111a; }
+.aw-ws-cover img { width: 100%; height: 100%; object-fit: contain; }
 .aw-ws-info { display: grid; gap: 4px; min-width: 0; }
 .aw-ws-badge { font: 800 12px/1 var(--aw-ui); letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--aw-acc) 66%, #fff); }
 .aw-ws-info b { font: 400 22px/1.1 var(--aw-grav); overflow-wrap: anywhere; }
@@ -943,7 +942,7 @@
 .aw-ws-manual-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 599px) {
   .aw-ws-card { grid-template-columns: 60px minmax(0, 1fr); }
-  .aw-ws-cover { width: 60px; height: 84px; }
+  .aw-ws-cover { width: 60px; height: 90px; }
   .aw-ws-actions { grid-column: 1 / -1; }
 }
 
@@ -1324,4 +1323,20 @@ html:has(.aw-page) {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+/* Jaquettes anime et manga : cadre 2:3, œuvre entière, jamais recadrée ni écrasée. */
+.aw-art.aw-cover { aspect-ratio: 2 / 3 !important; background: #0d0b11; }
+.aw-cover img { width: 100%; height: 100%; object-fit: contain; }
+.aw-cover-missing { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; overflow-wrap: anywhere; }
+.aw-cover-missing b { font: 900 italic 15px/1.1 var(--aw-ui); text-transform: uppercase; color: var(--aw-ivory); }
+.aw-cover-missing i { font: 600 11px/1.3 var(--aw-body); font-style: normal; color: var(--aw-faint); }
+.aw-podium-faces > .aw-cover { width: clamp(64px, 9vw, 104px); flex: none; }
+.aw-podium-faces > .aw-cover .aw-cover-missing i, .aw-card-nom .aw-cover-missing, .aw-podium-faces .aw-cover-missing i { display: none; }
+@media (max-width: 600px) {
+  .aw-noms, .aw-noms.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+  .aw-nom-name { font-size: 16px; }
+}
+@media (max-width: 340px) {
+  .aw-noms, .aw-noms.is-many { grid-template-columns: minmax(0, 1fr); }
 }
