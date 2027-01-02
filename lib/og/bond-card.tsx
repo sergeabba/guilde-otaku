@@ -23,7 +23,7 @@ import {
   seedOf, sinceLabel, type Bond, type BondComposition, type BondDesign, type BondFace, type BondFormat,
   type BondIdentity, type BondRes,
 } from "../bonds/model";
-import { COUPLE_FONTS, coupleLayout, identityEdge, illustrationLayout, type CoupleCtx } from "./bond-couple";
+import { COUPLE_FONTS, coupleLayout, archLine, archPoints, identityEdge, illustrationLayout, type CoupleCtx } from "./bond-couple";
 import { cardFontData, fontCss, pickFont } from "./card-fonts";
 import { Photo, UPPER, effectSvg, fitName, grainSvg, laurelSvg, loadPic, ornamentSvg, outlineShadow, svg, textureStyle, type Pic } from "./collector-card";
 import { EDITIONS, INK, PAPER, GOLD, cut, cutWords, hexA, metalGradient, ogResponse, portraitData, safeHex } from "./member-art";
@@ -465,18 +465,22 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
     case "miroir": {
       const [A, B] = list;
       const gap = W * 0.05;
-      const aw = landscape ? W * 0.28 : W * 0.4, ah = landscape ? H * 0.68 : H * 0.5;
+      const squat = !landscape && H / W < 1.15;
       const top = landscape ? H * 0.12 : H * 0.22;
+      // Le laurier et le pied gardent leur place : les arches cèdent la hauteur qu'il faut.
+      const foot = (award ? 170 * u : 0) + metaH;
+      const aw = landscape ? W * 0.28 : W * 0.4, ah = landscape ? H * 0.68 : Math.min(H * 0.5, H - top - 200 * u - foot - M);
       const ax = W / 2 - gap / 2 - aw, bx = W / 2 + gap / 2;
-      const arch = (p: Person, x: number, color: string, k: string) => abs(x, top, aw, ah, { borderTopLeftRadius: aw / 2, borderTopRightRadius: aw / 2, overflow: "hidden", border: `${stroke}px solid ${color}`, boxShadow: `0 0 0 ${stroke * 0.6}px ${INK}` },
-        <Portrait p={p} w={aw - 2 * stroke} h={ah - 2 * stroke} />, k);
+      // Découpe portée par l'image : un arrondi posé sur le cadre laisse passer les coins.
+      const arch = (p: Person, x: number, k: string) => abs(x, top, aw, ah, {}, <Portrait p={p} w={aw} h={ah} shape={archPoints(aw, ah)} />, k);
       const cs = 150 * u;
       main = <>
         {abs(0, 0, W / 2, H, { backgroundImage: `linear-gradient(90deg, ${hexA(c1, 0.35)} 0%, ${hexA(c1, 0)} 100%)` })}
         {abs(W / 2, 0, W / 2, H, { backgroundImage: `linear-gradient(270deg, ${hexA(c2, 0.35)} 0%, ${hexA(c2, 0)} 100%)` })}
-        {abs(M, M, W - 2 * M, top - M - 20 * u, { justifyContent: "center", alignItems: "flex-end" }, <Title width={W - 2 * M} align="center" max={landscape ? 96 : 112} lines={landscape ? 1 : 2} />)}
-        {arch(A, ax, c1, "a")}
-        {arch(B, bx, c2, "b")}
+        {abs(M, M, W - 2 * M, top - M - 20 * u, { justifyContent: "center", alignItems: "flex-end" }, <Title width={W - 2 * M} align="center" max={landscape ? 96 : squat ? 78 : 112} lines={landscape || squat ? 1 : 2} />)}
+        {arch(A, ax, "a")}
+        {arch(B, bx, "b")}
+        {img(svg(W, H, [[ax, c1] as const, [bx, c2] as const].map(([x, color]) => archLine(x, top, aw, ah, INK, stroke * 2.2) + archLine(x, top, aw, ah, color, stroke)).join("")))}
         {abs(W / 2 - cs / 2, top + ah * 0.62, cs, cs, { borderRadius: cs, background: INK, border: `${stroke * 0.8}px solid ${mix(c1, c2, 0.5)}`, alignItems: "center", justifyContent: "center" },
           emblem ? img(emblem, cs * 0.18, cs * 0.18, cs * 0.64, cs * 0.64, { objectFit: "contain" }) : <div style={{ display: "flex", ...fontCss(TF), fontSize: Math.round(cs * 0.5), color: PAPER }}>&amp;</div>)}
         {abs(ax, top + ah + 22 * u, aw, 170 * u, { justifyContent: "center" }, <NameTag p={A} width={Math.round(aw)} align="center" max={72} color={ink} />)}
@@ -484,9 +488,10 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
         {A.alt?.pic && <Inset p={A} w={Math.round(150 * u)} x={ax - 30 * u} y={top + ah * 0.55} rot={-4} />}
         {B.alt?.pic && <Inset p={B} w={Math.round(150 * u)} x={bx + aw - 140 * u} y={top + ah * 0.55} rot={4} />}
         {abs(M, landscape ? H - M - 70 * u : top + ah + 200 * u, W - 2 * M, landscape ? 70 * u : H - (top + ah + 200 * u) - M, { flexDirection: "column", alignItems: "center" }, <>
-          <Award width={W - 2 * M} />
+          {!landscape && <Award width={W - 2 * M} />}
           <Meta width={W - 2 * M} align="center" />
         </>)}
+        {landscape && award && abs(W - M - 300 * u, H * 0.4, 300 * u, 170 * u, { justifyContent: "center" }, <Award width={Math.round(300 * u)} />)}
       </>;
       break;
     }
@@ -633,7 +638,9 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
     case "cinema": {
       const lead = identity === "legacy" ? 0 : -1;
       const billing = !!(bond.name || design?.title) && show.names;
-      const top = billing ? H * 0.1 : H * 0.05, ph = landscape ? H * 0.62 : H * (extra === 0 ? 0.66 : extra === 1 ? 0.6 : 0.54);
+      const top = billing ? H * 0.1 : H * 0.05;
+      const below = (quote ? 90 * u : 0) + (count * 28 + 16) * u + (award ? 186 * u : 0) + 70 * u;
+      const ph = Math.min(landscape ? H * 0.62 : H * (extra === 0 ? 0.66 : extra === 1 ? 0.6 : 0.54), H - top - 80 * u - M - below);
       const colW = W / count;
       const ov = count > 1 ? colW * 0.18 : 0;
       const tw = W - 2 * M;
@@ -713,7 +720,9 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
     case "collector": {
       const fr = 34 * u;
       const metal: [string, string, string] = [mix(c1, INK, 0.45), mix(mix(c1, c2, 0.5), "#ffffff", 0.7), mix(c2, INK, 0.3)];
-      const win = { x: fr + 20 * u, y: fr + 130 * u, w: W - 2 * fr - 40 * u, h: landscape ? H - 2 * fr - 430 * u : H * (extra === 0 ? 0.6 : extra === 1 ? 0.56 : 0.52) };
+      const under = (landscape ? 238 : 280) * u + (award && !landscape ? 170 * u : 0) + metaH;
+      const winY = fr + 130 * u;
+      const win = { x: fr + 20 * u, y: winY, w: W - 2 * fr - 40 * u, h: landscape ? H - 2 * fr - 430 * u : Math.min(H * (extra === 0 ? 0.6 : extra === 1 ? 0.56 : 0.52), H - winY - under - fr - 10 * u) };
       const cols = slantCols(count, win.x, win.y, win.w, win.h, 0, 14 * u);
       main = <>
         {abs(0, 0, W, H, { backgroundImage: metalGradient(metal, 135) })}

@@ -43,6 +43,15 @@ const circlePoints = (size: number) => Array.from({ length: 48 }, (_, i) => { co
 const heart = (cx: number, cy: number, s: number, attrs: string) =>
   `<path d="M${cx} ${cy + s * 0.42}C${cx - s * 0.75} ${cy} ${cx - s * 0.5} ${cy - s * 0.58} ${cx} ${cy - s * 0.2}C${cx + s * 0.5} ${cy - s * 0.58} ${cx + s * 0.75} ${cy} ${cx} ${cy + s * 0.42}Z" ${attrs}/>`;
 
+/** Arche en plein cintre : un polygone, pour une découpe nette, puis son liseré par-dessus. */
+export const archPoints = (w: number, h: number, dx = 0, dy = 0) => {
+  const r = w / 2;
+  const curve = Array.from({ length: 25 }, (_, i) => { const t = Math.PI * (1 + i / 24); return [dx + r + r * Math.cos(t), dy + r + r * Math.sin(t)]; });
+  return [...curve, [dx + w, dy + h], [dx, dy + h]];
+};
+export const archLine = (x: number, y: number, w: number, h: number, color: string, width: number) =>
+  `<polygon points="${archPoints(w, h, x, y).map(([px, py]) => `${Math.round(px)},${Math.round(py)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round"/>`;
+
 export function coupleLayout(style: BondComposition, ctx: CoupleCtx): ReactNode {
   const { W, H, u, M, landscape, c1, c2, list, abs, img, Portrait, Inset, NameTag, Title, Meta } = ctx;
   const [A, B] = list;
@@ -64,18 +73,9 @@ export function coupleLayout(style: BondComposition, ctx: CoupleCtx): ReactNode 
     abs(x, y, w, o.h ?? 130 * u, { justifyContent: o.align === "right" ? "flex-end" : o.align === "left" ? "flex-start" : "center" },
       <NameTag p={p} width={R(w)} align={o.align ?? "center"} color={o.color ?? PAPER} max={o.max ?? 60} lines={o.lines ?? 1} />);
 
-  /** Arche en plein cintre : un polygone, pour une découpe nette, puis son liseré par-dessus. */
-  const archPoints = (w: number, h: number, dx = 0, dy = 0) => {
-    const r = w / 2;
-    const curve = Array.from({ length: 25 }, (_, i) => { const t = Math.PI * (1 + i / 24); return [dx + r + r * Math.cos(t), dy + r + r * Math.sin(t)]; });
-    return [...curve, [dx + w, dy + h], [dx, dy + h]];
-  };
   const archClip = (p: Person, x: number, y: number, w: number, h: number, k: string) =>
     clip(p, x, y, w, h, {}, k, archPoints(w, h));
-    const archLine = (x: number, y: number, w: number, h: number, color: string, width: number) =>
-    `<polygon points="${archPoints(w, h, x, y).map(([px, py]) => `${R(px)},${R(py)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round"/>`;
-
-  switch (style) {
+    switch (style) {
     /* Deux alliances : portraits ronds cerclés d'or qui s'entrelacent. */
     case "love-eternal": {
       const d = landscape ? H * 0.58 : Math.min((W - 2 * M) * 0.56, H * 0.34);

@@ -161,7 +161,7 @@ export function disabledReasons(o: ExportOptions, has: ExportHas): { editions: P
 }
 
 /** Révision du moteur de rendu : à augmenter quand le dessin change, pour ne pas resservir une image en cache. */
-export const RENDER_REV = "3";
+export const RENDER_REV = "4";
 
 /** Paramètres d'adresse (complets : l'adresse décrit exactement le fichier). */
 export function exportQuery(o: ExportOptions): string {
