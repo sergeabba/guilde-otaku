@@ -254,12 +254,14 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   /** Plaque sans portrait : le nom, en grand, sur une trame. Aucune silhouette inventée. */
   const Plate = ({ p, w, h, inset = 0 }: { p: Person; w: number; h: number; inset?: number }) => {
     const vw = w - 2 * inset;
-    const size = Math.round(fitName(p.name, NF, vw * 0.8, Math.min(vw, h) * 0.32, 0, 2));
+    // fitName ne descend pas sous 40 px : dans une colonne étroite, le mot le plus long fixe la limite.
+    const longest = Math.max(...p.name.split(/\s+/).map((word) => word.length), 1);
+    const size = Math.floor(Math.min(fitName(p.name, NF, vw * 0.8, Math.min(vw, h) * 0.32, 0, 2), vw / (longest * 0.78)));
     return (
       <div style={{ position: "relative", display: "flex", width: w, height: h, background: mix(p.primary, INK, 0.72), alignItems: "center", justifyContent: "center", flexDirection: "column", overflow: "hidden" }}>
         {img(svg(w, h, `<g stroke="${hexA(PAPER, 0.07)}" stroke-width="${Math.max(2, 3 * u)}">${Array.from({ length: Math.ceil((w + h) / (26 * u)) }, (_, i) => `<line x1="${i * 26 * u}" y1="0" x2="${i * 26 * u - h}" y2="${h}"/>`).join("")}</g>`), 0, 0, w, h)}
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", textAlign: "center", ...fontCss(NF), fontSize: size, lineHeight: 1, color: PAPER, width: vw * 0.86 }}>{up(NF, p.name)}</div>
-        <div style={ui(18, hexA(PAPER, 0.6), { marginTop: 14 * u })}>Portrait non disponible</div>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", textAlign: "center", ...fontCss(NF), fontSize: size, lineHeight: 1, color: PAPER, width: vw }}>{up(NF, p.name)}</div>
+        <div style={ui(18, hexA(PAPER, 0.6), { marginTop: 14 * u, width: vw * 0.86, flexWrap: "wrap", justifyContent: "center", textAlign: "center", letterSpacing: vw < 260 * u ? 0 : 2 * u })}>Portrait non disponible</div>
       </div>
     );
   };
@@ -320,8 +322,10 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   /** Distinction partagée : laurier, intitulé, année (seulement si elle existe vraiment). */
   const Award = ({ width, color = GOLD }: { width: number; color?: string }) => !award ? null : (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width, position: "relative", height: 170 * u, flexShrink: 0 }}>
+      {/* Disque d'encre : la distinction reste lisible même sur un portrait clair. */}
+      <div style={{ position: "absolute", left: Math.round(width / 2 - 150 * u), top: 0, width: Math.round(300 * u), height: Math.round(170 * u), display: "flex", borderRadius: Math.round(85 * u), background: hexA(INK, 0.72) }} />
       {img(laurelSvg(Math.round(340 * u), Math.round(170 * u), color), Math.round(width / 2 - 170 * u), 0, Math.round(340 * u), Math.round(170 * u))}
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 220 * u }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 220 * u, marginTop: 30 * u }}>
         <div style={ui(17, color, { letterSpacing: 2 * u, textAlign: "center", width: 220 * u, justifyContent: "center", flexWrap: "wrap", lineHeight: 1.05 })}>{cut(award.category, 40)}</div>
         <div style={{ display: "flex", fontFamily: "Dela Gothic One", fontSize: Math.round(54 * u), color, lineHeight: 1 }}>{String(award.year)}</div>
       </div>
@@ -626,7 +630,7 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
           const big = i === lead;
           const w = colW + ov * 2 + (big ? colW * 0.3 : 0);
           const x = i * colW - ov - (big ? colW * 0.15 : 0);
-          return abs(x, top - (big ? 30 * u : 0), w, ph + (big ? 30 * u : 0), {}, <Portrait p={p} w={w} h={ph + (big ? 30 * u : 0)} inset={ov + (big ? colW * 0.15 : 0)} />, `p${i}`);
+          return abs(x, top - (big ? 30 * u : 0), w, ph + (big ? 30 * u : 0), {}, <Portrait p={p} w={w} h={ph + (big ? 30 * u : 0)} inset={ov * 2 + (big ? colW * 0.15 : 0)} />, `p${i}`);
         })}
         {list.slice(1).map((_, i) => abs((i + 1) * colW - ov, top, ov * 2, ph, { backgroundImage: `linear-gradient(90deg, ${hexA(INK, 0)} 0%, ${hexA(INK, 0.55)} 50%, ${hexA(INK, 0)} 100%)` }, null, `g${i}`))}
         {abs(0, top + ph * 0.4, W, ph * 0.6 + 2, { backgroundImage: `linear-gradient(180deg, ${hexA(INK, 0)} 0%, ${hexA(INK, 1)} 100%)` })}
