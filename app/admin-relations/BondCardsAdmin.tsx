@@ -10,6 +10,7 @@ import { Download, Plus, RotateCcw, Save, Trash2, Users } from "lucide-react";
 import { Chip, EditorSheet, type ConfirmOptions } from "../admin-ui/ui";
 import { getAdminHeaders } from "../../lib/admin-fetch";
 import { saveImage } from "../../lib/save-image";
+import { uploadVisual } from "../../lib/admin-upload-client";
 import type { Member } from "../../data/members";
 import type { LibraryTrack } from "../../lib/music-library";
 import { FONT_INFO, CARD_FONTS, CARD_TEXTURES, CARD_TEXTURE_LABEL, EFFECTS, EFFECT_LABEL, ORNAMENTS, ORNAMENT_LABEL } from "../../lib/card/design";
@@ -314,13 +315,26 @@ function CardEditor({ bond, design, set, byId, library, notify }: {
     return [...bond.people].sort((a, b) => rank(a.id) - rank(b.id));
   }, [bond.people, design.order]);
   const { identity, composition, show } = resolveBondDesign(bond, design);
-  const comps = compositionsFor(bond.people.length);
+  const comps = compositionsFor(bond.people.length, { identity, illustration: !!design.illustration });
   const [format, setFormat] = useState<BondFormat>("native");
   const [res, setRes] = useState<BondRes>("hd");
   const [type, setType] = useState<BondType>("jpeg");
   const [preview, setPreview] = useState<{ src: string; missing: string[] } | null>(null);
   const [pErr, setPErr] = useState<string | null>(null);
   const [dl, setDl] = useState(false);
+  const [up, setUp] = useState(false);
+  const importArt = async (file: File | undefined) => {
+    if (!file) return;
+    setUp(true);
+    try {
+      set({ illustration: await uploadVisual(file, `kizuna ${bondTitle(bond)}`, undefined, 4000), composition: undefined });
+      notify("Illustration importée. Vérifie l'aperçu puis enregistre.", "ok");
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "L'envoi a échoué.", "error");
+    } finally {
+      setUp(false);
+    }
+  };
   const objRef = useRef("");
   const real = format === "native" ? nativeFormat(composition, bond.people.length) : format;
   const resList = bondResolutions(real);
@@ -468,7 +482,13 @@ function CardEditor({ bond, design, set, byId, library, notify }: {
       </fieldset>
 
       <div className="aa-two">
-        <label className="am-field"><span>Illustration commune (https:// du stockage ou chemin du site)</span><input className="am-input" value={design.illustration ?? ""} maxLength={400} onChange={(e) => set({ illustration: e.target.value || undefined })} placeholder="/liens/illustration.webp" /></label>
+        <div className="am-field">
+          <span>Illustration commune (une image des personnes réunies)</span>
+          <input type="file" className="am-input" accept="image/jpeg,image/png,image/webp,image/avif" disabled={up} aria-label="Importer une illustration commune" onChange={(e) => { void importArt(e.target.files?.[0]); e.target.value = ""; }} />
+          <input className="am-input" value={design.illustration ?? ""} maxLength={400} onChange={(e) => set({ illustration: e.target.value || undefined })} placeholder="Ou une adresse déjà en ligne" aria-label="Adresse de l'illustration commune" />
+          <small className="am-hint-text">{up ? "Envoi en cours…" : design.illustration ? "La carte l'utilise en grand. Pense à enregistrer." : "8 Mo au plus. Le fichier est rangé dans le stockage public du site."}</small>
+          {design.illustration && <button type="button" className="am-btn" onClick={() => set({ illustration: undefined, ...(design.composition === "illustration" ? { composition: undefined } : {}) })}>Retirer l&apos;illustration</button>}
+        </div>
         <label className="am-field"><span>Logo ou emblème</span><input className="am-input" value={design.emblem ?? ""} maxLength={400} onChange={(e) => set({ emblem: e.target.value || undefined })} placeholder="/liens/embleme.png" /></label>
       </div>
 

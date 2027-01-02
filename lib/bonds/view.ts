@@ -53,7 +53,7 @@ export function bondView(b: Bond, design: BondDesign | undefined, members: Map<n
       const m = p.id != null ? members.get(p.id) : undefined;
       return { id: p.id, name: p.name, role: p.role, anime: !!m?.anime, real: !!m?.real };
     }),
-    composition, compositions: compositionsFor(people.length), native: nativeFormat(composition, people.length),
+    composition, compositions: compositionsFor(people.length, { identity, illustration: !!design?.illustration }), native: nativeFormat(composition, people.length),
     faces: { ...(design?.faces ?? {}) }, universes,
     award: b.award ? { category: b.award.category, year: b.award.year } : undefined,
     music: design?.music, v,

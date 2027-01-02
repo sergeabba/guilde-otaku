@@ -41,8 +41,8 @@ function sources(node: ReactNode, out: Set<string> = new Set()): Set<string> {
   return out;
 }
 
-const bond = (n: number): Bond => ({
-  id: "r-1", source: "relation", personal: true, identity: "nakama", kindLabel: "Lien fictif", name: null, description: null,
+const bond = (n: number, identity = "nakama"): Bond => ({
+  id: "r-1", source: "relation", personal: true, identity, kindLabel: "Lien fictif", name: null, description: null,
   people: Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `Membre ${i + 1}` })), position: 0,
 } as unknown as Bond);
 
@@ -50,12 +50,14 @@ const FORMATS: BondFormat[] = ["native", "square", "story", "landscape"];
 
 describe("cartes de relation, portraits « Les deux »", () => {
   for (const composition of BOND_COMPOSITIONS) {
-    const { min, max } = COMPOSITION_INFO[composition];
+    const { min, max, couple, illustration } = COMPOSITION_INFO[composition];
     for (const n of Array.from(new Set([min, Math.min(max, 7)]))) {
       it(`${composition}, ${n} personnes : les deux portraits dans les 4 formats`, async () => {
         const faces = Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i + 1), "both" as const]));
         for (const format of FORMATS) {
-          await renderBondCard({ bond: bond(n), members, origin: "http://test.local", format, res: "hd", faces, composition });
+          const { info } = await renderBondCard({ bond: bond(n, couple ? "eternal" : "nakama"), design: illustration ? { illustration: "/liens/duo.webp" } : undefined, members, origin: "http://test.local", format, res: "hd", faces, composition });
+          // La composition demandée est bien celle rendue (pas un repli silencieux).
+          expect(info.composition).toBe(composition);
           const found = sources(flatten(captured));
           const expected = Array.from({ length: n }, (_, i) => [`/anime/${i + 1}.jpg`, `/reel/${i + 1}.jpg`]).flat();
           expect({ format, missing: expected.filter((s) => !found.has(s)) }).toEqual({ format, missing: [] });

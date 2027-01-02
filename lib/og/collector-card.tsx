@@ -229,14 +229,17 @@ export async function loadPic(src: string | undefined, origin: string, width: nu
 }
 
 /** Portrait recadré : cadrage (pourcentages) et zoom, sans jamais déformer. */
-export function Photo({ pic, w, h, focus, zoom, radius }: { pic: Pic | null; w: number; h: number; focus: string; zoom: number; radius?: number }) {
+export function Photo({ pic, w, h, focus, zoom, radius, shape }: { pic: Pic | null; w: number; h: number; focus: string; zoom: number; radius?: number; shape?: number[][] }) {
   const [fx, fy] = focus.split(" ").map((v) => parseFloat(v) / 100);
   const iw = Math.round(w * zoom), ih = Math.round(h * zoom);
+  const ox = Math.round((iw - w) * (isNaN(fx) ? 0.5 : fx)), oy = Math.round((ih - h) * (isNaN(fy) ? 0.2 : fy));
+  // Satori ne découpe une image que si le clipPath est posé sur elle (celui d'un parent est ignoré).
+  const clipPath = shape && `polygon(${shape.map(([x, y]) => `${Math.round(x + ox)}px ${Math.round(y + oy)}px`).join(", ")})`;
   return (
-    <div style={{ position: "relative", display: "flex", width: w, height: h, overflow: "hidden", background: "#1d1a22", ...(radius ? { borderTopLeftRadius: radius, borderTopRightRadius: radius } : {}) }}>
+    <div style={{ position: "relative", display: "flex", width: w, height: h, ...(clipPath ? {} : { overflow: "hidden", background: "#1d1a22" }), ...(radius ? { borderTopLeftRadius: radius, borderTopRightRadius: radius } : {}) }}>
       {pic ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={pic.src} width={iw} height={ih} alt="" style={{ position: "absolute", left: -Math.round((iw - w) * (isNaN(fx) ? 0.5 : fx)), top: -Math.round((ih - h) * (isNaN(fy) ? 0.2 : fy)), width: iw, height: ih, objectFit: "cover", objectPosition: focus, ...(radius && zoom === 1 ? { borderTopLeftRadius: radius, borderTopRightRadius: radius } : {}) }} />
+        <img src={pic.src} width={iw} height={ih} alt="" style={{ position: "absolute", left: -ox, top: -oy, width: iw, height: ih, objectFit: "cover", objectPosition: focus, ...(clipPath ? { clipPath } : {}), ...(radius && zoom === 1 ? { borderTopLeftRadius: radius, borderTopRightRadius: radius } : {}) }} />
       ) : (
         <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", fontFamily: "Dela Gothic One", fontSize: Math.round(w / 4), color: "rgba(244,239,228,0.12)" }}>?</div>
       )}

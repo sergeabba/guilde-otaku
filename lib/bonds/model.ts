@@ -71,9 +71,13 @@ export function identityForLabel(label: string | null | undefined, kinds: Custom
 
 export const BOND_COMPOSITIONS = [
   "cote", "face", "miroir", "diagonale", "superposes", "crossover", "manga", "cinema", "artbook", "collector", "groupe", "animereel",
+  // Styles de couple (réservés au lien « Couple »).
+  "love-eternal", "love-story", "love-thread", "love-cinema", "love-manga", "love-worlds", "love-royal", "love-everyday",
+  // Illustration commune importée par l'admin.
+  "illustration",
 ] as const;
 export type BondComposition = (typeof BOND_COMPOSITIONS)[number];
-export const COMPOSITION_INFO: Record<BondComposition, { label: string; min: number; max: number }> = {
+export const COMPOSITION_INFO: Record<BondComposition, { label: string; min: number; max: number; couple?: true; illustration?: true }> = {
   cote: { label: "Côte à côte", min: 2, max: 4 },
   face: { label: "Face-à-face", min: 2, max: 2 },
   miroir: { label: "Composition miroir", min: 2, max: 2 },
@@ -86,11 +90,28 @@ export const COMPOSITION_INFO: Record<BondComposition, { label: string; min: num
   collector: { label: "Carte collector", min: 2, max: 3 },
   groupe: { label: "Composition de groupe", min: 2, max: 16 },
   animereel: { label: "Anime et réel", min: 2, max: 2 },
+  "love-eternal": { label: "Eternal Love", min: 2, max: 2, couple: true },
+  "love-story": { label: "Love Story", min: 2, max: 2, couple: true },
+  "love-thread": { label: "Red String of Fate", min: 2, max: 2, couple: true },
+  "love-cinema": { label: "Cinematic Romance", min: 2, max: 2, couple: true },
+  "love-manga": { label: "Manga Romance", min: 2, max: 2, couple: true },
+  "love-worlds": { label: "Two Worlds, One Heart", min: 2, max: 2, couple: true },
+  "love-royal": { label: "Royal Couple", min: 2, max: 2, couple: true },
+  "love-everyday": { label: "Everyday Love", min: 2, max: 2, couple: true },
+  illustration: { label: "Illustration commune", min: 2, max: 16, illustration: true },
 };
 
-/** Compositions proposées pour un nombre de membres donné. */
-export function compositionsFor(count: number): BondComposition[] {
-  return BOND_COMPOSITIONS.filter((c) => count >= COMPOSITION_INFO[c].min && count <= COMPOSITION_INFO[c].max);
+export const COUPLE_COMPOSITIONS = BOND_COMPOSITIONS.filter((c) => COMPOSITION_INFO[c].couple);
+
+/**
+ * Compositions proposées : selon le nombre de membres, le type de lien (les styles de couple
+ * restent réservés aux couples) et la présence d'une illustration commune.
+ */
+export function compositionsFor(count: number, opts: { identity?: BondIdentity; illustration?: boolean } = {}): BondComposition[] {
+  return BOND_COMPOSITIONS.filter((c) => {
+    const i = COMPOSITION_INFO[c];
+    return count >= i.min && count <= i.max && (!i.couple || opts.identity === "eternal") && (!i.illustration || !!opts.illustration);
+  });
 }
 
 /**
@@ -104,7 +125,7 @@ export function defaultComposition(identity: BondIdentity, count: number, seed: 
   if (count >= 3) return (["groupe", "cinema", "manga", "collector"] as const).filter((c) => count <= COMPOSITION_INFO[c].max)[seed % (count <= 3 ? 4 : 3)] ?? "groupe";
   const crossover = universes.length === 2 && universes[0] && universes[1] && norm(universes[0]) !== norm(universes[1]);
   const pool: Record<BondIdentity, BondComposition[]> = {
-    eternal: ["miroir", "superposes", "face", "cinema"],
+    eternal: [...COUPLE_COMPOSITIONS],
     brotherhood: ["cote", "manga", "diagonale", "cinema"],
     sisterhood: ["miroir", "cote", "collector", "artbook"],
     nakama: ["cote", "manga", "collector", "face"],
@@ -124,7 +145,7 @@ export function defaultComposition(identity: BondIdentity, count: number, seed: 
   const list = pool[identity];
   // Univers différents : le crossover s'impose pour les liens de confrontation ou de résonance,
   // et parfois (une relation sur trois) pour les autres, jamais pour une distinction ou une transmission.
-  if (crossover && identity !== "glory" && identity !== "legacy" && (identity === "resonance" || identity === "rivals" || seed % 3 === 0)) return "crossover";
+  if (crossover && identity !== "glory" && identity !== "legacy" && identity !== "eternal" && (identity === "resonance" || identity === "rivals" || seed % 3 === 0)) return "crossover";
   return list[seed % list.length];
 }
 
@@ -418,8 +439,10 @@ export function resolveBondDesign(b: Bond, design: BondDesign | undefined, unive
 } {
   const identity = design?.identity ?? b.identity;
   const count = b.people.length;
-  const allowed = compositionsFor(count);
-  let composition = design?.composition && allowed.includes(design.composition) ? design.composition : defaultComposition(identity, count, seedOf(b.id), universes);
+  const allowed = compositionsFor(count, { identity, illustration: !!design?.illustration });
+  // L'illustration commune, quand elle existe, devient le choix par défaut.
+  let composition = design?.composition && allowed.includes(design.composition) ? design.composition
+    : allowed.includes("illustration") ? "illustration" : defaultComposition(identity, count, seedOf(b.id), universes);
   if (!allowed.includes(composition)) composition = count > 4 ? "groupe" : "cote";
   const show = { ...DEFAULT_BOND_SHOW, ...(design?.show ?? {}) };
   if (!b.award) show.award = false;

@@ -6,11 +6,11 @@ import type { UploadKind } from "./admin-upload";
 
 const MAX_SIDE = 2000;
 
-export async function shrinkImage(file: File): Promise<Blob> {
+export async function shrinkImage(file: File, maxSide = MAX_SIDE): Promise<Blob> {
   if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions);
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const w = Math.round(bitmap.width * scale), h = Math.round(bitmap.height * scale);
     const canvas = document.createElement("canvas");
     canvas.width = w; canvas.height = h;
@@ -28,11 +28,11 @@ export class UploadError extends Error {}
 
 export async function uploadPortrait(
   file: File,
-  opts: { kind: UploadKind; memberId: number; memberName: string },
+  opts: { kind: UploadKind; memberId: number; memberName: string; maxSide?: number },
   onStep?: (step: "compression" | "autorisation" | "envoi") => void,
 ): Promise<{ publicUrl: string; path: string; field: string }> {
   onStep?.("compression");
-  const body = opts.kind === "photo" || opts.kind === "anime" || opts.kind === "visuel" ? await shrinkImage(file) : file;
+  const body = opts.kind === "photo" || opts.kind === "anime" || opts.kind === "visuel" ? await shrinkImage(file, opts.maxSide) : file;
   const contentType = body.type || file.type;
 
   onStep?.("autorisation");
@@ -64,8 +64,8 @@ export async function uploadPortrait(
 }
 
 /** Affiche ou visuel (Awards, événements) : même circuit, sans membre rattaché. */
-export async function uploadVisual(file: File, label: string, onStep?: (step: "compression" | "autorisation" | "envoi") => void): Promise<string> {
-  const { publicUrl } = await uploadPortrait(file, { kind: "visuel", memberId: 0, memberName: label }, onStep);
+export async function uploadVisual(file: File, label: string, onStep?: (step: "compression" | "autorisation" | "envoi") => void, maxSide?: number): Promise<string> {
+  const { publicUrl } = await uploadPortrait(file, { kind: "visuel", memberId: 0, memberName: label, maxSide }, onStep);
   return publicUrl;
 }
 

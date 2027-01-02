@@ -17,8 +17,16 @@ describe("Kizuna : identités et compositions", () => {
     expect(IDENTITY_INFO.glory.personal).toBe(false);
     expect(IDENTITY_INFO.resonance.personal).toBe(false);
   });
-  it("propose douze compositions et filtre selon le nombre de membres", () => {
-    expect(BOND_COMPOSITIONS).toHaveLength(12);
+  it("réserve les styles de couple aux couples et l'illustration aux cartes qui en ont une", () => {
+    expect(compositionsFor(2, { identity: "eternal" }).filter((c) => c.startsWith("love-"))).toHaveLength(8);
+    expect(compositionsFor(2, { identity: "brotherhood" }).some((c) => c.startsWith("love-"))).toBe(false);
+    expect(compositionsFor(2)).not.toContain("illustration");
+    expect(resolveBondDesign(pair, { illustration: "/liens/a.webp" }).composition).toBe("illustration");
+    expect(resolveBondDesign(pair, { identity: "eternal" }).composition).toMatch(/^love-/);
+    expect(resolveBondDesign(pair, { composition: "love-royal" }).composition).not.toBe("love-royal");
+  });
+  it("propose vingt et une compositions et filtre selon le nombre de membres", () => {
+    expect(BOND_COMPOSITIONS).toHaveLength(21);
     expect(compositionsFor(2)).toContain("face");
     expect(compositionsFor(5)).not.toContain("face");
     for (const c of compositionsFor(3)) expect(COMPOSITION_INFO[c].max).toBeGreaterThanOrEqual(3);

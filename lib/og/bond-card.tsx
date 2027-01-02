@@ -23,6 +23,7 @@ import {
   seedOf, sinceLabel, type Bond, type BondComposition, type BondDesign, type BondFace, type BondFormat,
   type BondIdentity, type BondRes,
 } from "../bonds/model";
+import { COUPLE_FONTS, coupleLayout, identityEdge, illustrationLayout, type CoupleCtx } from "./bond-couple";
 import { cardFontData, fontCss, pickFont } from "./card-fonts";
 import { Photo, UPPER, effectSvg, fitName, grainSvg, laurelSvg, loadPic, ornamentSvg, outlineShadow, svg, textureStyle, type Pic } from "./collector-card";
 import { EDITIONS, INK, PAPER, GOLD, cut, cutWords, hexA, metalGradient, ogResponse, portraitData, safeHex } from "./member-art";
@@ -85,9 +86,9 @@ export interface BondRenderInfo {
   lowRes: string[];
 }
 
-interface Face { pic: Pic | null; focus: string; zoom: number; kind: "anime" | "real" }
+export interface Face { pic: Pic | null; focus: string; zoom: number; kind: "anime" | "real" }
 
-interface Person {
+export interface Person {
   id?: number;
   name: string;
   role?: string;
@@ -215,7 +216,7 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   const metaH = Math.round((54 + (quote ? 80 : 0) + (description ? 70 : 0) + (sharedNote ? 30 : 0) + affLines * 34 + (bond.source === "univers" ? 30 : 0)) * u);
 
   /* Polices : vérifiées caractère par caractère (repli déclaré, jamais silencieux). */
-  const pair = art.fonts[seed % art.fonts.length];
+  const pair = COUPLE_FONTS[composition] ?? art.fonts[seed % art.fonts.length];
   const allText = [title, kicker, subtitle, quote, description, since, award ? `${award.category} ${award.year}` : "", ...list.map((p) => `${p.name} ${p.character ?? ""} ${p.universe ?? ""} ${p.role ?? ""}`)].filter(Boolean).join(" ");
   const [tc, nc] = await Promise.all([pickFont(design?.titleFont ?? pair[0], `${title} ${kicker}`), pickFont(design?.nameFont ?? pair[1], list.map((p) => p.name).join(" "))]);
   const TF = tc.font, NF = nc.font;
@@ -267,10 +268,11 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   };
 
   /** Portrait d'une personne dans une case (cadrage et zoom de la fiche ou de l'admin). */
-  const Portrait = ({ p, w, h, face, inset }: { p: Person; w: number; h: number; face?: Face | null; inset?: number }) => {
+  /** `shape` : contour de découpe, en pixels de la case. */
+  const Portrait = ({ p, w, h, face, inset, shape }: { p: Person; w: number; h: number; face?: Face | null; inset?: number; shape?: number[][] }) => {
     const f = face === undefined ? p.main : face;
     if (!f || !f.pic) return <Plate p={p} w={w} h={h} inset={inset} />;
-    return <Photo pic={f.pic} w={Math.round(w)} h={Math.round(h)} focus={f.focus} zoom={f.zoom} />;
+    return <Photo pic={f.pic} w={Math.round(w)} h={Math.round(h)} focus={f.focus} zoom={f.zoom} shape={shape} />;
   };
 
   /** Second portrait (« Anime et réel ») en médaillon, jamais en vignette minuscule. */
@@ -297,7 +299,7 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
     return (
       <div style={{ display: "flex", flexDirection: "column", width, alignItems: jc }}>
         {p.role && <div style={ui(20, color === INK ? INK : mix(c1, PAPER, 0.55), { marginBottom: 4 * u })}>{p.role}</div>}
-        <div style={{ display: "flex", alignItems: "center", flexDirection: align === "right" ? "row-reverse" : "row", justifyContent: jc, width }}>
+        <div style={{ display: "flex", alignItems: "center", flexDirection: align === "right" ? "row-reverse" : "row", justifyContent: align === "right" ? "flex-start" : jc, width }}>
           {show.names && <div style={{ display: "flex", flexWrap: "wrap", ...fontCss(NF), fontSize: size, lineHeight: NF === "caveat" || NF === "kaushan" ? 1.05 : 0.95, color, justifyContent: jc, textAlign: align, maxWidth: width - (show.emblems && p.rankLogo ? 70 * u : 0), textShadow: color === INK ? "none" : `${Math.max(2, Math.round(size / 22))}px ${Math.max(2, Math.round(size / 22))}px 0 ${hexA(INK, 0.9)}` }}>{up(NF, p.name)}</div>}
           {show.emblems && p.rankLogo && <div style={{ display: "flex", margin: align === "right" ? `0 ${12 * u}px 0 0` : `0 0 0 ${12 * u}px` }}><Seal p={p} size={Math.round(56 * u)} /></div>}
         </div>
@@ -388,7 +390,18 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
 
   let main: React.ReactNode;
 
+  const coupleCtx: CoupleCtx = { W, H, u, M, landscape, c1, c2, list, showNames: show.names, metaH, abs, img, Portrait, Inset, NameTag, Title, Meta };
+
   switch (composition) {
+    case "love-eternal": case "love-story": case "love-thread": case "love-cinema":
+    case "love-manga": case "love-worlds": case "love-royal": case "love-everyday":
+      main = coupleLayout(composition, coupleCtx);
+      break;
+
+    case "illustration":
+      main = illustrationLayout(illustration, coupleCtx);
+      break;
+
     /* -------- Côte à côte : un seul tableau, colonnes inclinées, titre commun. */
     case "cote": {
       const squat = !landscape && H / W < 1.15;
@@ -790,12 +803,14 @@ export async function renderBondCard(input: BondRenderInput): Promise<{ png: Buf
   const root = (
     <div style={{ position: "relative", display: "flex", width: W, height: H, background: bg, overflow: "hidden" }}>
       {bgLayer}
-      {illustration && img(illustration, 0, 0, W, H, { objectFit: "cover", opacity: 0.35 })}
+      {composition !== "illustration" && illustration && img(illustration, 0, 0, W, H, { objectFit: "cover", opacity: 0.35 })}
       {effSrc && img(effSrc)}
       {ornSrc && img(ornSrc)}
       {main}
       {tex && abs(0, 0, W, H, tex)}
       {grain && img(grain)}
+      {/* Liseré du type de lien : les styles de couple et la carte collector ont déjà leur cadre. */}
+      {composition !== "collector" && !COMPOSITION_INFO[composition].couple && img(identityEdge(identity, W, H, u, idColor))}
     </div>
   );
 
