@@ -144,7 +144,7 @@ function gallery(c: Ctx, media: Media[], area: Box, tone: string, first: boolean
   const cw = (area.w - (cols - 1) * gap) / cols, ch = (area.h - (rows - 1) * gap) / rows;
   // Une case trop large couperait les visages : on la resserre et on centre l'ensemble.
   const w = covers ? Math.min(cw, (ch * 2) / 3) : Math.min(cw, ch * 1.05);
-  const h = covers ? (w * 3) / 2 : Math.min(ch, w * (sit ? 1.9 : 1.55));
+  const h = covers ? (w * 3) / 2 : Math.min(ch, w * 1.55);
   const totalH = rows * h + (rows - 1) * gap;
   list.forEach((m, i) => {
     const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols;
@@ -371,7 +371,9 @@ function slot(c: Ctx, place: Place, b: Box) {
   else if (c.style === "cinematic") { rect(c, b.x, y, b.w, 3 * u, metal); rect(c, b.x, y + barH - 2 * u, b.w, u, metal, { opacity: 0.5 }); }
   else rect(c, b.x, y, b.w, barH, metal);
   const rank = `${place.place === 1 ? "1RE" : `${place.place}E`} PLACE  ·  ${METAL_NAME[place.place - 1]}${list.length > 1 ? "  ·  EX AEQUO" : ""}`;
-  label(c, rank, b.x + 10 * u, y + barH / 2 - (first ? 16 : 13) * u, b.w - 20 * u, (first ? 31 : 25) * u, c.style === "cinematic" ? metal : "#15110a", { font: "black", align: "center", spacing: 3 * u });
+  // Le texte tient dans le bandeau, plus étroit que la marche en Duo.
+  const inset = c.style === "duo" ? b.w * 0.08 + 8 * u : 10 * u;
+  label(c, rank, b.x + inset, y + barH / 2 - (first ? 16 : 13) * u, b.w - 2 * inset, (first ? 31 : 25) * u, c.style === "cinematic" ? metal : "#15110a", { font: "black", align: "center", spacing: 3 * u });
 
   let top = y + barH + 6 * u;
   rect(c, b.x, top, b.w, capH, c.style === "manga" ? theme.accent2 : theme.bg, { opacity: c.style === "manga" ? 1 : 0.8 });
